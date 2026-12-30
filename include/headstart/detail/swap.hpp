@@ -37,9 +37,9 @@ inline constexpr bool copies = __is_assignable(
 } // namespace detail
 
 /// Exchanges two values.
-template <class T, enable_if_t<detail::moves<T>, int> = 0>
-constexpr void swap(T &a, T &b) noexcept(is_nothrow_constructible_v<T, T &&> &&
-                                         detail::assigns_quietly<T &, T &&>) {
+template <class T, class... Never, enable_if_t<detail::moves<T>, int> = 0>
+constexpr void swap(T &a, T &b, detail::never<Never>...) noexcept(
+    is_nothrow_constructible_v<T, T &&> && detail::assigns_quietly<T &, T &&>) {
   T old(static_cast<T &&>(a));
   a = static_cast<T &&>(b);
   b = static_cast<T &&>(old);
@@ -49,9 +49,11 @@ namespace detail {
 template <class T> struct array_swaps;
 } // namespace detail
 /// Exchanges the elements of two arrays, one after the other.
-template <class T, size_t N, enable_if_t<detail::array_swaps<T>::can, int> = 0>
-constexpr void swap(T (&a)[N],
-                    T (&b)[N]) noexcept(detail::array_swaps<T>::nothrow);
+template <class T, size_t N, class... Never,
+          enable_if_t<detail::array_swaps<T>::can, int> = 0>
+constexpr void
+swap(T (&a)[N], T (&b)[N],
+     detail::never<Never>...) noexcept(detail::array_swaps<T>::nothrow);
 
 namespace detail {
 // Here a swap that comes with a type is found by its arguments, and the one
@@ -102,9 +104,11 @@ namespace detail {
 template <class T> struct array_swaps : swapping::swaps<T &, T &> {};
 } // namespace detail
 
-template <class T, size_t N, enable_if_t<detail::array_swaps<T>::can, int>>
-constexpr void swap(T (&a)[N],
-                    T (&b)[N]) noexcept(detail::array_swaps<T>::nothrow) {
+template <class T, size_t N, class... Never,
+          enable_if_t<detail::array_swaps<T>::can, int>>
+constexpr void
+swap(T (&a)[N], T (&b)[N],
+     detail::never<Never>...) noexcept(detail::array_swaps<T>::nothrow) {
   for (size_t i = 0; i < N; ++i) {
     detail::swap_values(a[i], b[i]);
   }

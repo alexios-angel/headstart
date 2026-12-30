@@ -118,19 +118,31 @@ template <class T> using remove_cvref_t = typename remove_cvref<T>::type;
 template <class T> inline constexpr bool is_lvalue_reference_v = false;
 template <class T> inline constexpr bool is_lvalue_reference_v<T &> = true;
 
+namespace detail {
+/// The last parameter of a function that takes everything, like swap(a, b). No
+/// argument fits it. A call without a namespace may find the function of std as
+/// well, because one of its arguments has to do with both: a std::vector of our
+/// pairs, for example. The one with this parameter then is the second choice,
+/// and the call isn't ambiguous.
+template <class> class never;
+} // namespace detail
+
 /// Says that an object may be moved from.
-template <class T>
-[[nodiscard]] constexpr remove_reference_t<T> &&move(T &&value) noexcept {
+template <class T, class... Never>
+[[nodiscard]] constexpr remove_reference_t<T> &&
+move(T &&value, detail::never<Never>...) noexcept {
   return static_cast<remove_reference_t<T> &&>(value);
 }
 
 /// Passes an argument on as it came: a temporary stays one.
-template <class T>
-[[nodiscard]] constexpr T &&forward(remove_reference_t<T> &value) noexcept {
+template <class T, class... Never>
+[[nodiscard]] constexpr T &&forward(remove_reference_t<T> &value,
+                                    detail::never<Never>...) noexcept {
   return static_cast<T &&>(value);
 }
-template <class T>
-[[nodiscard]] constexpr T &&forward(remove_reference_t<T> &&value) noexcept {
+template <class T, class... Never>
+[[nodiscard]] constexpr T &&forward(remove_reference_t<T> &&value,
+                                    detail::never<Never>...) noexcept {
   static_assert(!is_lvalue_reference_v<T>,
                 "headstart::forward: a temporary can't become an lvalue");
   return static_cast<T &&>(value);
@@ -209,10 +221,13 @@ inline constexpr bool is_convertible_v =
 #endif
 
 /// Where an object is, also if its type has an operator & of its own.
-template <class T> [[nodiscard]] constexpr T *addressof(T &value) noexcept {
+template <class T, class... Never>
+[[nodiscard]] constexpr T *addressof(T &value,
+                                     detail::never<Never>...) noexcept {
   return __builtin_addressof(value);
 }
-template <class T> const T *addressof(const T &&) = delete;
+template <class T, class... Never>
+const T *addressof(const T &&, detail::never<Never>...) = delete;
 
 /// Whether the compiler works out a constant right now.
 [[nodiscard]] constexpr bool is_constant_evaluated() noexcept {

@@ -75,8 +75,9 @@ template <class T>
 
 /// A reference_wrapper for a variable, so that a function that copies its
 /// arguments gets a reference.
-template <class T>
-[[nodiscard]] constexpr reference_wrapper<T> ref(T &value) noexcept {
+template <class T, class... Never>
+[[nodiscard]] constexpr reference_wrapper<T>
+ref(T &value, detail::never<Never>...) noexcept {
   return reference_wrapper<T>(value);
 }
 template <class T>
@@ -84,11 +85,12 @@ template <class T>
 ref(reference_wrapper<T> value) noexcept {
   return value;
 }
-template <class T> void ref(const T &&) = delete;
+template <class T, class... Never>
+void ref(const T &&, detail::never<Never>...) = delete;
 /// The same, only to be read.
-template <class T>
+template <class T, class... Never>
 [[nodiscard]] constexpr reference_wrapper<const T>
-cref(const T &value) noexcept {
+cref(const T &value, detail::never<Never>...) noexcept {
   return reference_wrapper<const T>(value);
 }
 template <class T>
@@ -96,7 +98,8 @@ template <class T>
 cref(reference_wrapper<T> value) noexcept {
   return value;
 }
-template <class T> void cref(const T &&) = delete;
+template <class T, class... Never>
+void cref(const T &&, detail::never<Never>...) = delete;
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

@@ -16,37 +16,40 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 /// Gives an object a new value and returns the old one.
-template <class T, class U = T>
-constexpr T exchange(T &object,
-                     U &&value) noexcept(is_nothrow_move_constructible_v<T> &&
-                                         detail::assigns_quietly<T &, U>) {
+template <class T, class U = T, class... Never>
+constexpr T exchange(T &object, U &&value, detail::never<Never>...) noexcept(
+    is_nothrow_move_constructible_v<T> && detail::assigns_quietly<T &, U>) {
   T old(static_cast<T &&>(object));
   object = static_cast<U &&>(value);
   return old;
 }
 
 /// The same object, only to be read.
-template <class T>
-[[nodiscard]] constexpr const T &as_const(T &value) noexcept {
+template <class T, class... Never>
+[[nodiscard]] constexpr const T &as_const(T &value,
+                                          detail::never<Never>...) noexcept {
   return value;
 }
-template <class T> void as_const(const T &&) = delete;
+template <class T, class... Never>
+void as_const(const T &&, detail::never<Never>...) = delete;
 
 /// Moves only if that can't throw, or if the type can't be copied.
-template <class T>
+template <class T, class... Never>
 [[nodiscard]] constexpr conditional_t<!is_nothrow_move_constructible_v<T> &&
                                           __is_constructible(T, const T &),
                                       const T &, T &&>
-move_if_noexcept(T &value) noexcept {
+move_if_noexcept(T &value, detail::never<Never>...) noexcept {
   return static_cast<T &&>(value);
 }
 
 /// A member with the reference and const of the object to which it belongs.
-template <class T, class U>
-[[nodiscard]] constexpr auto forward_like(U &&member) noexcept -> conditional_t<
-    is_lvalue_reference_v<T &&>,
-    detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &,
-    detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &&> {
+template <class T, class U, class... Never>
+[[nodiscard]] constexpr auto forward_like(U &&member,
+                                          detail::never<Never>...) noexcept
+    -> conditional_t<
+        is_lvalue_reference_v<T &&>,
+        detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &,
+        detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &&> {
   return static_cast<conditional_t<
       is_lvalue_reference_v<T &&>,
       detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &,

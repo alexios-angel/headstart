@@ -15,6 +15,7 @@ S:	Growing
 F:	include/headstart/config.hpp
 F:	include/headstart/headstart.hpp
 F:	include/headstart/detail/*.hpp
+T:	tests/support/beside_std
 D:	docs/*.md
 D:	docs/design/*.md
 

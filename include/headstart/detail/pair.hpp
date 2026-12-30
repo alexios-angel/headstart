@@ -237,9 +237,9 @@ constexpr auto swap(const pair<T, U> &a,
 }
 
 /// A pair of these two values. A reference_wrapper becomes a reference.
-template <class T, class U>
+template <class T, class U, class... Never>
 [[nodiscard]] constexpr pair<unwrap_ref_decay_t<T>, unwrap_ref_decay_t<U>>
-make_pair(T &&a, U &&b) {
+make_pair(T &&a, U &&b, detail::never<Never>...) {
   return pair<unwrap_ref_decay_t<T>, unwrap_ref_decay_t<U>>(
       static_cast<T &&>(a), static_cast<U &&>(b));
 }
