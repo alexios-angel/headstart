@@ -137,6 +137,13 @@ class HEADSTART_ONE_PER_PROGRAM bad_expected_access
 public:
   constexpr explicit bad_expected_access(E error)
       : error_(static_cast<E &&>(error)) {}
+  bad_expected_access(const bad_expected_access &) = default;
+  bad_expected_access(bad_expected_access &&) = default;
+  bad_expected_access &operator=(const bad_expected_access &) = default;
+  bad_expected_access &operator=(bad_expected_access &&) = default;
+  // GCC before version 13 finds it in a constant only if it has a body.
+  // NOLINTNEXTLINE(modernize-use-equals-default)
+  HEADSTART_CONSTEXPR20 ~bad_expected_access() override {}
   [[nodiscard]] constexpr const E &error() const & noexcept { return error_; }
   [[nodiscard]] constexpr E &error() & noexcept { return error_; }
   [[nodiscard]] constexpr const E &&error() const && noexcept {
