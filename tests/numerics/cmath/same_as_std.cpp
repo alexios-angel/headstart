@@ -130,10 +130,10 @@ TEST(cmath, nan_like_std) {
   }
 }
 
-// Only rint and its relatives follow the direction that a program has set.
+// Only rint and its relatives follow the direction that a program has set, and
+// sqrt where it is an instruction of the processor.
 TEST(cmath, other_directions) {
   const double sine = hs::sin(0.7);
-  const float root = hs::sqrt(3.0F);
   for (const int direction : {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
     std::fesetround(direction);
     for (volatile double x : {2.5, -2.5, 0.25, -0.25, 4503599627370495.5}) {
@@ -143,9 +143,11 @@ TEST(cmath, other_directions) {
       EXPECT_EQ(hs::llrint(x), std::llrint(x)) << x;
     }
     volatile double angle = 0.7;
-    volatile float square = 3.0F;
     EXPECT_EQ(hs::sin(angle), sine);
-    EXPECT_EQ(hs::sqrt(square), root);
+#if defined(__x86_64__) || defined(__aarch64__)
+    volatile float square = 3.0F;
+    EXPECT_EQ(hs::sqrt(square), std::sqrt(square));
+#endif
   }
   std::fesetround(FE_TONEAREST);
 }

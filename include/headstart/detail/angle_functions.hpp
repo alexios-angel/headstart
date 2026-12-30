@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_ANGLE_FUNCTIONS_HPP
 
 #include "quarter_turns.hpp"
+#include "quick_functions.hpp"
 #include "whole_parts.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -25,7 +26,7 @@ constexpr wide_float<Words> turn_sine(const turned_angle<Words> &angle,
   return quarters % 4 < 2 ? result : -result;
 }
 
-template <class T> constexpr T find_sin(T x) noexcept {
+template <class T> HEADSTART_COLD constexpr T find_exact_sin(T x) noexcept {
   if (x == 0 || !detail::is_finite(x)) {
     return x == 0 ? x : not_a_number<T>;
   }
@@ -33,12 +34,30 @@ template <class T> constexpr T find_sin(T x) noexcept {
   const auto result = detail::turn_sine(detail::take_quarters(size), 0);
   return detail::nearest<T>(x < 0 ? -result : result);
 }
-template <class T> constexpr T find_cos(T x) noexcept {
+template <class T> constexpr T find_sin(T x) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::sin_quickly(x, 0, result)) {
+      return result;
+    }
+  }
+  return detail::find_exact_sin(x);
+}
+template <class T> HEADSTART_COLD constexpr T find_exact_cos(T x) noexcept {
   if (!detail::is_finite(x)) {
     return not_a_number<T>;
   }
   const auto size = detail::widen<words_for<T>>(detail::absolute(x));
   return detail::nearest<T>(detail::turn_sine(detail::take_quarters(size), 1));
+}
+template <class T> constexpr T find_cos(T x) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::sin_quickly(x, 1, result)) {
+      return result;
+    }
+  }
+  return detail::find_exact_cos(x);
 }
 template <class T> constexpr T find_tan(T x) noexcept {
   if (x == 0 || !detail::is_finite(x)) {

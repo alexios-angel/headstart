@@ -1,6 +1,9 @@
 #ifndef HEADSTART_DETAIL_POWER_FUNCTIONS_HPP
 #define HEADSTART_DETAIL_POWER_FUNCTIONS_HPP
 
+#include "../arch/arm64_math.hpp"
+#include "../arch/x86_64_math.hpp"
+#include "quick_functions.hpp"
 #include "whole_parts.hpp"
 #include "wide_functions.hpp"
 
@@ -31,7 +34,7 @@ template <class T> constexpr T overflow(bool large, bool negative) noexcept {
   return negative ? -size : size;
 }
 
-template <class T> constexpr T find_exp(T x) noexcept {
+template <class T> HEADSTART_COLD constexpr T find_exact_exp(T x) noexcept {
   if (!detail::is_finite(x)) {
     return detail::is_less(x, T(0)) ? T(0) : x;
   }
@@ -40,6 +43,16 @@ template <class T> constexpr T find_exp(T x) noexcept {
     return detail::overflow<T>(x > 0, false);
   }
   return detail::nearest<T>(detail::exponential(wide));
+}
+
+template <class T> constexpr T find_exp(T x) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::exp_quickly(x, result)) {
+      return result;
+    }
+  }
+  return detail::find_exact_exp(x);
 }
 
 template <class T> constexpr T find_exp2(T x) noexcept {
@@ -84,8 +97,17 @@ constexpr T find_log(T x, const wide_float<Words> &factor) noexcept {
   return detail::nearest<T>(detail::logarithm(detail::widen<Words>(x)) *
                             factor);
 }
-template <class T> constexpr T find_log(T x) noexcept {
+template <class T> HEADSTART_COLD constexpr T find_exact_log(T x) noexcept {
   return detail::find_log(x, wide_one<words_for<T>>);
+}
+template <class T> constexpr T find_log(T x) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::log_quickly(x, result)) {
+      return result;
+    }
+  }
+  return detail::find_exact_log(x);
 }
 template <class T> constexpr T find_log2(T x) noexcept {
   return detail::find_log(
@@ -110,6 +132,29 @@ template <class T> constexpr T find_log1p(T x) noexcept {
       detail::logarithm_of_one_plus(detail::widen<words_for<T>>(x)));
 }
 
+/// x^y for finite numbers that aren't 0. Below 0 it is as above, with a minus.
+template <class T>
+HEADSTART_COLD constexpr T find_exact_pow(T x, T y, bool negative) noexcept {
+  constexpr int words = words_for<T>;
+  const auto exponent =
+      detail::logarithm(detail::widen<words>(x)) * detail::widen<words>(y);
+  if (exponent.exponent > 14) {
+    return detail::overflow<T>(!exponent.negative, negative);
+  }
+  auto result = detail::without_noise(detail::exponential(exponent));
+  result.negative = negative;
+  return detail::nearest<T>(result);
+}
+template <class T>
+constexpr T find_finite_pow(T x, T y, bool negative) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::pow_quickly(x, y, negative, result)) {
+      return result;
+    }
+  }
+  return detail::find_exact_pow(x, y, negative);
+}
 template <class T> constexpr T find_pow(T x, T y) noexcept {
   if (y == 0 || x == 1) {
     return 1;
@@ -119,22 +164,17 @@ template <class T> constexpr T find_pow(T x, T y) noexcept {
   }
   const T size = detail::absolute(x);
   const bool negative = detail::is_negative(x) && detail::is_odd(y);
-  if (size == 0 || !detail::is_finite(x) || !detail::is_finite(y)) {
-    return size == 1 ? T(1)
-                     : detail::overflow<T>((size > 1) == (y > 0), negative);
+  if (size == 0 || !detail::is_finite(x) ||
+      (size != 1 && !detail::is_finite(y))) {
+    return detail::overflow<T>((size > 1) == (y > 0), negative);
   }
   if (x < 0 && detail::cut_off(y) != y) {
     return not_a_number<T>;
   }
-  constexpr int words = words_for<T>;
-  const auto exponent =
-      detail::logarithm(detail::widen<words>(size)) * detail::widen<words>(y);
-  if (exponent.exponent > 14) {
-    return detail::overflow<T>(!exponent.negative, negative);
+  if (size == 1) {
+    return negative ? T(-1) : T(1);
   }
-  auto result = detail::without_noise(detail::exponential(exponent));
-  result.negative = negative;
-  return detail::nearest<T>(result);
+  return detail::find_finite_pow(size, y, negative);
 }
 
 /// sqrt(x), or 1 / x^(1/3) times x^(2/3).
@@ -142,6 +182,13 @@ template <class T> constexpr T find_sqrt(T x) noexcept {
   if (detail::is_less(x, T(0))) {
     return not_a_number<T>;
   }
+#if defined(__x86_64__) || defined(__aarch64__)
+  if constexpr (mantissa_bits<T> == 24 || mantissa_bits<T> == 53) {
+    if (!__builtin_is_constant_evaluated()) {
+      return arch::square_root(x);
+    }
+  }
+#endif
   if (x == 0 || !detail::is_finite(x)) {
     return x;
   }

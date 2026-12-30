@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_WHOLE_PARTS_HPP
 #define HEADSTART_DETAIL_WHOLE_PARTS_HPP
 
-#include "digits.hpp"
+#include "characters.hpp"
 #include "number_kinds.hpp"
 #include "wide_float.hpp"
 
@@ -235,8 +235,30 @@ template <class T> constexpr T add_special_product(T x, T y, T z) noexcept {
   return is_zero ? product + z : z;
 }
 
+#if defined(__FMA__) || defined(__FP_FAST_FMA)
+/// x * y + z as one instruction.
+inline double fuse(double x, double y, double z) noexcept {
+  return __builtin_fma(x, y, z);
+}
+inline float fuse(float x, float y, float z) noexcept {
+  return __builtin_fmaf(x, y, z);
+}
+#endif
+
 /// x * y + z, rounded once.
 template <class T> constexpr T multiply_and_add(T x, T y, T z) noexcept {
+#if defined(__FMA__) || defined(__FP_FAST_FMA)
+  if constexpr (mantissa_bits<T> == 24 || mantissa_bits<T> == 53) {
+    // What a NaN looks like differs between processors.
+    T result = not_a_number<T>;
+    if (!__builtin_is_constant_evaluated()) {
+      result = detail::fuse(x, y, z);
+    }
+    if (!detail::is_nan(result)) {
+      return result;
+    }
+  }
+#endif
   if (x == 0 || y == 0 || !detail::is_finite(x) || !detail::is_finite(y) ||
       !detail::is_finite(z)) {
     return detail::add_special_product(x, y, z);

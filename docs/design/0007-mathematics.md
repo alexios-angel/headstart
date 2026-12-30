@@ -5,7 +5,7 @@
 The functions of `<cmath>` are in a library that is built before the program. So a constant can't
 use them before C++26, a program without a C library doesn't have them, and every C library gives
 some results that another one doesn't. Reading the header of the usual libraries takes 275 to 818
-million instructions of the compiler. Ours takes 103 to 113 million.
+million instructions of the compiler. Ours takes 117 to 128 million.
 
 ## What "right" means here
 
@@ -20,8 +20,9 @@ processor and with every option for floating point. One number can't have two si
 | `sqrt` `fma` `fdim` `ldexp` `scalbn` and all others | rounded once, to the nearest number |
 | `lerp` | what the standard asks for: exact at both ends, never backwards, never outside. It isn't the nearest number |
 
-- `rint`, `nearbyint`, `lrint` and `llrint` round the way that the program has set. No other function
-  looks at that.
+- `rint`, `nearbyint`, `lrint` and `llrint` round the way that the program has set. So do `sqrt` and
+  `fma` where they are an instruction of the processor, as `+` and `*` do. No other function looks at
+  that.
 - A result that doesn't exist, such as `sqrt(-1)`, is a NaN, also in a constant, where `std` refuses
   it. No function sets `errno`. Nothing is said about the flags of the processor.
 - A `long double` of PowerPC is two doubles. It counts as a number of 106 bits, as the compiler does.
@@ -51,6 +52,27 @@ c`, the 80 bits of an i386 and the rounding mode change nothing.
 134217729^2 does. A calculation misses such a point by its last bits. So these are cut off before
 rounding, which makes exact again what was exact.
 
+### The quick way
+
+The exact way takes 2 to 5 microseconds. So `exp`, `log`, `sin`, `cos` and `pow` of a `float` or
+`double` first go a quick one, in `detail/quick_functions.hpp`. It calculates about 70 bits with a few
+products of 64-bit numbers, and knows how far off it can be. If every number within that distance
+rounds to the same result, that is the right one, and else the exact way decides (Ziv). Of 4,000,000
+random numbers from 0.01 to 100 that were 155 for `exp`, none for `log`, 718 for `sin`, 787 for `cos`
+and 132 for `pow`.
+
+- **exp.** x is n / 256 of ln(2) and a rest. The power of two for n comes from a table, that of the rest
+  from a polynomial. Off by less than 9 / 2^72.
+- **log.** A table has an inverse of the first bits of x. The product of both is almost 1, and exact, so
+  a short polynomial does the rest. Off by less than 4 / 2^80, and near 1 by that part of the result.
+- **sin and cos.** The bits of 2 / pi give the quarter turn, 1 / 256 of it, and a rest. The sines of the
+  parts come from a table. Off by less than 6 / 2^71. Below 2^-7 it is x - x^3 / 6 + ..., off by less than
+  2^-77 of x.
+- **pow** is exp(y log(x)) with all 128 bits in between.
+
+A constant goes the same way, so it needs less work of the compiler, too. `sqrt` and `fma` are one
+instruction at run time where the processor has it (x86-64 and 64-bit ARM, `fma` with FMA3).
+
 ## How we know that it is right
 
 GNU MPFR rounds every function to the nearest number, too. No result of `float`, `double` and the
@@ -60,6 +82,7 @@ GNU MPFR rounds every function to the nearest number, too. No result of `float`,
 |---|---|---|
 | 30 functions in three types, random numbers of all sizes | 2,340,000 | 0 |
 | exact functions against `std` of GCC 16, random bits and special numbers | 54,555,086 | 2 |
+| quick ways against the exact ones: `exp`, `log`, `sin`, `cos`, `pow`, random numbers of all sizes and those near a multiple of pi / 2, near 1, and below the normal ones | 86,922,836 | 0 |
 
 The two are `fmin` of 0 and -0, which may give either. The C library itself isn't always at the
 nearest number: its `cbrt`, `sinh`, `tanh`, `lgamma` and others are off by one unit or more at times.
