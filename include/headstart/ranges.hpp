@@ -8,9 +8,11 @@
 #if HEADSTART_CONCEPTS
 #include "detail/all_view.hpp"
 #include "detail/dangling.hpp"
+#include "detail/empty_view.hpp"
 #include "detail/range_adaptor.hpp"
 #include "detail/range_concepts.hpp"
 #include "detail/range_ends.hpp"
+#include "detail/single_view.hpp"
 #include "detail/subrange.hpp"
 #include "detail/view_interface.hpp"
 #endif
