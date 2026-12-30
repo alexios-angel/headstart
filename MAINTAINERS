@@ -146,3 +146,11 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/algorithm.hpp
 T:	tests/algorithms/algorithm
+
+VECTOR AND THE LAYERS OF ALL CONTAINERS
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/vector.hpp
+F:	tests/same.hpp
+T:	tests/containers/vector
+D:	docs/design/0003-containers.md

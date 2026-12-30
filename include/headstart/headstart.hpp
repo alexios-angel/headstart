@@ -26,5 +26,6 @@
 #include "tuple.hpp"
 #include "type_traits.hpp"
 #include "utility.hpp"
+#include "vector.hpp"
 
 #endif
