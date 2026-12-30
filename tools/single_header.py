@@ -42,6 +42,8 @@ def inlined(path, seen, inside=frozenset()):
             # The first one is the #ifndef of the header itself.
             here = inside | set(conditions[1:])
             line = inlined((path.parent / found[1]).resolve(), seen, here)
+        elif line == "#include CTC_STD_HEADER\n":
+            continue  # inplace_vector.hpp has just included the file that this names
         lines.append(line)
     return "".join(lines)
 
