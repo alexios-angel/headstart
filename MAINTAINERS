@@ -244,6 +244,12 @@ F:	tests/containers/nodes.hpp
 T:	tests/containers/list
 D:	docs/design/0006-nodes.md
 
+NUMERIC
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/numeric.hpp
+T:	tests/numerics/numeric
+
 ATOMIC OBJECTS
 M:	Alexios Angel
 S:	Complete

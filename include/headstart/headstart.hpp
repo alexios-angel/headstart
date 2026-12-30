@@ -31,6 +31,7 @@
 #include "memory.hpp"
 #include "new.hpp"
 #include "numbers.hpp"
+#include "numeric.hpp"
 #include "optional.hpp"
 #include "ratio.hpp"
 #include "set.hpp"
