@@ -17,6 +17,7 @@ The first version. [status.md](status.md) lists what it has.
   | Linux | arm64 | `-nostdlib -static` | ran in QEMU |
   | Windows | x86-64 | `-nostdlib -Wl,/subsystem:console -lkernel32` | ran in wine |
   | Windows | arm64 | the same | only linked |
+  | macOS | arm64 | `-nostdlib -lSystem` | only linked |
 
   - For Windows only clang was tried. There such a program has no files, no `thread_local` and no
     variables of the environment yet. Its arguments are in UTF-8.

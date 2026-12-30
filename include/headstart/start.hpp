@@ -8,6 +8,7 @@
 #include "detail/start_output.hpp"
 #include "detail/start_steps.hpp"
 #include "system/linux_start.hpp"
+#include "system/macos_start.hpp"
 #include "system/windows_start.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -18,11 +19,15 @@
 /// For a program without a C library: where it begins, and what compilers
 /// expect such a library to have. One file of the program includes this, and
 /// it is linked with `-nostdlib`. No other header includes it.
+///
+/// On macOS each program has the library of the system, and that one has most
+/// of this.
 
 /// One of each is enough for a program. If a compiler puts one into its caller,
 /// it also warns about ways through it that are never taken there.
 #define HEADSTART_ONCE HEADSTART_KEPT __attribute__((__noinline__))
 
+#ifndef HEADSTART_SYSTEM_HAS_C
 extern "C" {
 HEADSTART_ONCE void *memcpy(void *to, const void *from,
                             headstart::size_t size) noexcept {
@@ -75,8 +80,6 @@ int add_ending(void (*)(void *), void *, void *) __asm__("__cxa_atexit");
 HEADSTART_KEPT void *this_program __asm__("__dso_handle");
 // <cstring> has two functions with this name.
 const void *find_byte(const void *, int, size_t) __asm__("memchr");
-[[noreturn]] void broken_stack() __asm__("__stack_chk_fail");
-[[noreturn]] void function_without_body() __asm__("__cxa_pure_virtual");
 int count_ones(unsigned long long bits) __asm__("__popcountdi2");
 
 HEADSTART_KEPT int add_ending(void (*run)(void *), void *with, void *) {
@@ -86,18 +89,31 @@ HEADSTART_ONCE const void *find_byte(const void *from, int value, size_t size) {
   return start::find(static_cast<const char *>(from),
                      static_cast<unsigned char>(value), size);
 }
-[[noreturn]] HEADSTART_KEPT void broken_stack() {
-  HEADSTART_ABORT("something wrote behind an array on the stack");
-}
-[[noreturn]] HEADSTART_KEPT void function_without_body() {
-  HEADSTART_ABORT("a function without a body was called");
-}
 HEADSTART_KEPT int count_ones(unsigned long long bits) {
   int ones = 0;
   for (; bits != 0; bits &= bits - 1) {
     ++ones;
   }
   return ones;
+}
+
+} // namespace detail::start
+} // namespace HEADSTART_ABI
+} // namespace headstart
+#endif
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+namespace detail::start {
+
+[[noreturn]] void broken_stack() HEADSTART_FROM_C(__stack_chk_fail);
+[[noreturn]] void no_body() HEADSTART_FROM_C(__cxa_pure_virtual);
+
+[[noreturn]] HEADSTART_KEPT void broken_stack() {
+  HEADSTART_ABORT("something wrote behind an array on the stack");
+}
+[[noreturn]] HEADSTART_KEPT void no_body() {
+  HEADSTART_ABORT("a function without a body was called");
 }
 
 } // namespace detail::start
