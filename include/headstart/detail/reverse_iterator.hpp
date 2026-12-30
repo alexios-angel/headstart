@@ -128,10 +128,9 @@ HEADSTART_REVERSE_RELATION(>=, <=)
 // NOLINTEND(bugprone-macro-parentheses)
 #if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
 template <class It, class Other>
-  requires detail::three_way<Other, It>
 [[nodiscard]] constexpr auto operator<=>(const reverse_iterator<It> &a,
                                          const reverse_iterator<Other> &b)
-    -> decltype(b.base() <=> a.base()) {
+    -> detail::three_way_of<Other, It> {
   return b.base() <=> a.base();
 }
 #endif

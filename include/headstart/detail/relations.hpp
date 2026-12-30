@@ -28,40 +28,53 @@ template <class T, class...> struct later {
 };
 
 #if HEADSTART_CONCEPTS && HEADSTART_SPACESHIP
-template <class T, class U>
-concept three_way = requires(const T &a, const U &b) {
-  a <=> b;
-  b <=> a;
-};
-template <class T, class U>
-concept two_way = requires(const T &a, const U &b) {
-  static_cast<bool>(a < b);
-  static_cast<bool>(b < a);
-};
-/// Whether the program has read <compare>. Without it no type of ours has a
-/// <=>, and the other comparisons are there all the same.
-template <class... T>
-concept knows_orders =
-    requires { later<std::strong_ordering, T...>::type::less; };
+// Nothing here is a concept, because a compiler remembers whether a concept
+// holds. A program may include <compare> only after its first comparison, and
+// then the answer changes.
 
-/// a <=> b, or the same made of two uses of < for types that have no more.
+/// The type of a <=> b, if b <=> a works as well.
 template <class T, class U>
-  requires three_way<T, U>
-constexpr auto compare(const T &a, const U &b) {
+using three_way_of =
+    decltype(static_cast<void>(declval<const U &>() <=> declval<const T &>()),
+             declval<const T &>() <=> declval<const U &>());
+/// An ordering of std, if the program has read <compare>. Without it no type of
+/// ours has a <=>, and the other comparisons are there all the same.
+template <class Order, class... T>
+using known = remove_cv_t<decltype(later<Order, T...>::type::less)>;
+/// std::weak_ordering, if two values can be compared with <.
+template <class T, class U>
+using order_by_less = known<
+    conditional_t<is_same_v<decltype(static_cast<bool>(declval<const T &>() <
+                                                       declval<const U &>()) &&
+                                     static_cast<bool>(declval<const U &>() <
+                                                       declval<const T &>())),
+                            bool>,
+                  std::weak_ordering, void>,
+    T, U>;
+
+/// compare(a, b, 0) is a <=> b, or the same made of two uses of < for types
+/// that have no more. The last argument prefers the first way.
+template <class T, class U>
+constexpr auto compare(const T &a, const U &b, int /*preferred*/)
+    -> three_way_of<T, U> {
   return a <=> b;
 }
 template <class T, class U>
-  requires(!three_way<T, U>) && two_way<T, U> && knows_orders<T, U>
-constexpr auto compare(const T &a, const U &b) {
-  using order = typename later<std::weak_ordering, T, U>::type;
+constexpr auto compare(const T &a, const U &b, long /*otherwise*/)
+    -> order_by_less<T, U> {
+  using order = order_by_less<T, U>;
   return a < b ? order::less : b < a ? order::greater : order::equivalent;
 }
-#endif
-
-#if HEADSTART_CONCEPTS && HEADSTART_SPACESHIP
 template <class T, class U>
 using order_of =
-    decltype(detail::compare(declval<const T &>(), declval<const U &>()));
+    decltype(detail::compare(declval<const T &>(), declval<const U &>(), 0));
+/// The same as an object, for algorithms.
+struct by_order {
+  template <class T, class U>
+  constexpr auto operator()(const T &a, const U &b) const {
+    return detail::compare(a, b, 0);
+  }
+};
 /// The weakest of several orderings.
 template <class... Orders> struct weakest;
 template <class Order> struct weakest<Order> {
@@ -83,29 +96,31 @@ using pointer_of = decltype(declval<const Owner &>().get());
 } // namespace detail
 
 /// HEADSTART_RELATIONS(name) defines !=, >, <= and >= for a class template that
-/// has == and <.
-#define HEADSTART_RELATIONS(name)                                              \
-  template <class... T>                                                        \
-  [[nodiscard]] constexpr bool operator!=(const name<T...> &a,                 \
-                                          const name<T...> &b) {               \
+/// has == and <. HEADSTART_RELATIONS_OF((template <...>), (type)) does it for a
+/// template whose parameters aren't all types.
+// NOLINTBEGIN(bugprone-macro-parentheses): it is a type.
+#define HEADSTART_UNPACK(...) __VA_ARGS__
+#define HEADSTART_RELATIONS_OF(head, type)                                     \
+  HEADSTART_UNPACK head [[nodiscard]] constexpr bool operator!=(               \
+      const HEADSTART_UNPACK type &a, const HEADSTART_UNPACK type &b) {        \
     return !(a == b);                                                          \
   }                                                                            \
-  template <class... T>                                                        \
-  [[nodiscard]] constexpr bool operator>(const name<T...> &a,                  \
-                                         const name<T...> &b) {                \
+  HEADSTART_UNPACK head [[nodiscard]] constexpr bool operator>(                \
+      const HEADSTART_UNPACK type &a, const HEADSTART_UNPACK type &b) {        \
     return b < a;                                                              \
   }                                                                            \
-  template <class... T>                                                        \
-  [[nodiscard]] constexpr bool operator<=(const name<T...> &a,                 \
-                                          const name<T...> &b) {               \
+  HEADSTART_UNPACK head [[nodiscard]] constexpr bool operator<=(               \
+      const HEADSTART_UNPACK type &a, const HEADSTART_UNPACK type &b) {        \
     return !(b < a);                                                           \
   }                                                                            \
-  template <class... T>                                                        \
-  [[nodiscard]] constexpr bool operator>=(const name<T...> &a,                 \
-                                          const name<T...> &b) {               \
+  HEADSTART_UNPACK head [[nodiscard]] constexpr bool operator>=(               \
+      const HEADSTART_UNPACK type &a, const HEADSTART_UNPACK type &b) {        \
     return !(a < b);                                                           \
   }                                                                            \
   static_assert(true)
+#define HEADSTART_RELATIONS(name)                                              \
+  HEADSTART_RELATIONS_OF((template <class... T>), (name<T...>))
+// NOLINTEND(bugprone-macro-parentheses)
 
 /// The same for two objects that may have different types in them.
 #define HEADSTART_MIXED_RELATIONS(name)                                        \
@@ -156,16 +171,16 @@ using pointer_of = decltype(declval<const Owner &>().get());
 #if HEADSTART_CONCEPTS && HEADSTART_SPACESHIP
 #define HEADSTART_POINTER_ORDER(name)                                          \
   template <class... T, class... U>                                            \
-    requires detail::three_way<detail::pointer_of<name<T...>>,                 \
-                               detail::pointer_of<name<U...>>>                 \
   [[nodiscard]] constexpr auto operator<=>(const name<T...> &a,                \
-                                           const name<U...> &b) {              \
+                                           const name<U...> &b)                \
+      ->detail::three_way_of<detail::pointer_of<name<T...>>,                   \
+                             detail::pointer_of<name<U...>>> {                 \
     return a.get() <=> b.get();                                                \
   }                                                                            \
   template <class... T>                                                        \
-    requires detail::three_way<detail::pointer_of<name<T...>>,                 \
-                               detail::pointer_of<name<T...>>>                 \
-  [[nodiscard]] constexpr auto operator<=>(const name<T...> &a, nullptr_t) {   \
+  [[nodiscard]] constexpr auto operator<=>(const name<T...> &a, nullptr_t)     \
+      ->detail::three_way_of<detail::pointer_of<name<T...>>,                   \
+                             detail::pointer_of<name<T...>>> {                 \
     return a.get() <=> static_cast<decltype(a.get())>(nullptr);                \
   }                                                                            \
   static_assert(true)

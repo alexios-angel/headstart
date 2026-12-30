@@ -470,7 +470,7 @@ template <class Order, class T, class U, size_t... I>
 constexpr Order compare_parts(const T &a, const U &b, index_sequence<I...>) {
   Order order = Order::equivalent;
   static_cast<void>(
-      (((order = detail::compare(get<I>(a), get<I>(b))) != 0) || ...));
+      (((order = detail::compare(get<I>(a), get<I>(b), 0)) != 0) || ...));
   return order;
 }
 } // namespace detail
@@ -483,10 +483,10 @@ template <class... T, class... U>
       a, b, index_sequence_for<T...>());
 }
 template <class... None>
-  requires(sizeof...(None) == 0) && detail::knows_orders<None...>
+  requires(sizeof...(None) == 0)
 [[nodiscard]] constexpr auto operator<=>(const tuple<None...> &,
-                                         const tuple<None...> &) noexcept ->
-    typename detail::later<std::strong_ordering, None...>::type {
+                                         const tuple<None...> &) noexcept
+    -> detail::known<std::strong_ordering, None...> {
   return detail::later<std::strong_ordering, None...>::type::equal;
 }
 

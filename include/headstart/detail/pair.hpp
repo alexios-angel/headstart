@@ -266,10 +266,10 @@ template <class T, class U, class V, class W>
 [[nodiscard]] constexpr auto operator<=>(const pair<T, U> &a,
                                          const pair<V, W> &b)
     -> detail::common_order<detail::order_of<T, V>, detail::order_of<U, W>> {
-  if (auto first = detail::compare(a.first, b.first); first != 0) {
+  if (auto first = detail::compare(a.first, b.first, 0); first != 0) {
     return first;
   }
-  return detail::compare(a.second, b.second);
+  return detail::compare(a.second, b.second, 0);
 }
 #endif
 

@@ -600,23 +600,22 @@ template <class T>
 }
 #if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
 template <class T, class U>
-  requires detail::three_way<T, U>
 [[nodiscard]] constexpr auto operator<=>(const optional<T> &a,
                                          const optional<U> &b)
-    -> decltype(*a <=> *b) {
+    -> detail::three_way_of<T, U> {
   return a.has_value() && b.has_value() ? *a <=> *b
                                         : a.has_value() <=> b.has_value();
 }
 template <class T, class U>
-  requires(!detail::is_optional<U>) && detail::three_way<T, U>
+  requires(!detail::is_optional<U>)
 [[nodiscard]] constexpr auto operator<=>(const optional<T> &a, const U &b)
-    -> decltype(*a <=> b) {
+    -> detail::three_way_of<T, U> {
   return a.has_value() ? *a <=> b : decltype(*a <=> b)::less;
 }
 template <class T>
-  requires detail::knows_orders<T>
 [[nodiscard]] constexpr auto operator<=>(const optional<T> &a,
-                                         nullopt_t) noexcept {
+                                         nullopt_t) noexcept
+    -> detail::known<std::strong_ordering, T> {
   return a.has_value() <=> false;
 }
 #endif

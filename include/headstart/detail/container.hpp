@@ -167,12 +167,6 @@ operator<(const ordered_container<Self, Rest...> &a,
 }
 HEADSTART_RELATIONS(ordered_container);
 #if HEADSTART_CONCEPTS && HEADSTART_SPACESHIP
-struct by_order {
-  template <class T, class U>
-  constexpr auto operator()(const T &a, const U &b) const {
-    return detail::compare(a, b);
-  }
-};
 template <class Self, class T, class... Rest>
 [[nodiscard]] constexpr auto
 operator<=>(const ordered_container<Self, T, Rest...> &a,
