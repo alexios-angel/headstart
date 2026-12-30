@@ -3,6 +3,7 @@
 
 #include "detail/error_code.hpp"
 #include "detail/hash.hpp"
+#include "detail/immortal.hpp"
 #include "string.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -64,20 +65,6 @@ public:
 };
 // NOLINTEND(modernize-use-equals-default)
 
-/// An object that lives as long as the program, also for the destructors of
-/// other global objects.
-template <class T> union immortal {
-  constexpr immortal() noexcept : value() {}
-  HEADSTART_CONSTEXPR20 ~immortal() {}
-  T value;
-};
-// Before C++20 clang still has each of them ended when the program ends, and
-// that takes functions of a C++ library.
-#if __has_cpp_attribute(clang::no_destroy)
-#define HEADSTART_NEVER_ENDED [[clang::no_destroy]]
-#else
-#define HEADSTART_NEVER_ENDED
-#endif
 struct HEADSTART_ONE_PER_PROGRAM categories {
   HEADSTART_NEVER_ENDED static HEADSTART_CONSTEXPR20 const
       immortal<posix_category>
@@ -86,7 +73,6 @@ struct HEADSTART_ONE_PER_PROGRAM categories {
       immortal<native_category>
           native{};
 };
-#undef HEADSTART_NEVER_ENDED
 } // namespace detail
 
 /// The category of POSIX's errors, whose names are in errc.
