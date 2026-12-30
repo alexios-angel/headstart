@@ -16,6 +16,27 @@ using kinds::place;
 namespace {
 constexpr bool is_same_way(int a, int b) { return a % 2 == b % 2; }
 
+/// An iterator that can count to no more than 127.
+struct near_sighted {
+  using value_type = int;
+  using difference_type = signed char;
+
+  const int *at = nullptr;
+
+  constexpr const int &operator*() const { return *at; }
+  constexpr near_sighted &operator++() {
+    ++at;
+    return *this;
+  }
+  constexpr near_sighted operator++(int) {
+    const near_sighted old = *this;
+    ++at;
+    return old;
+  }
+  friend constexpr bool operator==(const near_sighted &,
+                                   const near_sighted &) = default;
+};
+
 /// A range that knows its size, but whose end doesn't tell it.
 template <class It> struct counted {
   It first;
@@ -118,6 +139,9 @@ CONSTEXPR_TEST(ranges_compare, both_ends) {
   CHECK(!ranges::ends_with(a, a + 1, front, front + 2));
   CHECK(ranges::ends_with(count_once(a), count_once(back)));
   CHECK(!ranges::ends_with(count_once(back), count_once(a)));
+  int long_row[200] = {};
+  const near_sighted it{a};
+  CHECK(!ranges::ends_with(it, ranges::next(it, 1), long_row, long_row + 200));
   int less[] = {-4, -1};
   CHECK(ranges::ends_with(a, less, {}, hs::negate<>()));
   CHECK(!ranges::starts_with(a, less, {}, {}, hs::negate<>()));

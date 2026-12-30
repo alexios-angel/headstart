@@ -172,13 +172,15 @@ struct has_all : for_two_in_order {
 /// Whether the first range ends with the second one. Its class is one of its
 /// own because a range may know its size when its ends don't tell it.
 struct end_checker {
-  template <class A, class AEnd, class B, class BEnd, class Calls>
-  static constexpr bool run(A a, const AEnd &a_end, iter_difference_t<A> more,
-                            B b, const BEnd &b_end, const Calls &calls) {
+  /// `more` says how much longer the first range is. That may be a number that
+  /// its iterator can't count to, if the second one is much longer.
+  template <class A, class AEnd, class More, class B, class BEnd, class Calls>
+  static constexpr bool run(A a, const AEnd &a_end, const More more, B b,
+                            const BEnd &b_end, const Calls &calls) {
     if (more < 0) {
       return false;
     }
-    ranges::advance(a, more);
+    ranges::advance(a, static_cast<iter_difference_t<A>>(more));
     return checks_beginning::run(static_cast<A &&>(a), a_end,
                                  static_cast<B &&>(b), b_end, calls);
   }
@@ -194,8 +196,7 @@ struct end_checker {
                                           ByB by_b = {}) const {
     const auto a_end = detail_algorithms::end_of(a, a_last);
     const auto b_end = detail_algorithms::end_of(b, b_last);
-    const auto more = static_cast<iter_difference_t<A>>(
-        ranges::distance(a, a_end) - ranges::distance(b, b_end));
+    const auto more = ranges::distance(a, a_end) - ranges::distance(b, b_end);
     return run(static_cast<A &&>(a), a_end, more, static_cast<B &&>(b), b_end,
                two_sided<F, ByA, ByB>{f, by_a, by_b});
   }
@@ -206,8 +207,7 @@ struct end_checker {
             indirectly_comparable<iterator_t<A>, iterator_t<B>, F, ByA, ByB>
   [[nodiscard]] constexpr bool operator()(A &&a, B &&b, F f = {}, ByA by_a = {},
                                           ByB by_b = {}) const {
-    const auto more = static_cast<range_difference_t<A>>(ranges::distance(a) -
-                                                         ranges::distance(b));
+    const auto more = ranges::distance(a) - ranges::distance(b);
     return run(ranges::begin(a), ranges::end(a), more, ranges::begin(b),
                ranges::end(b), two_sided<F, ByA, ByB>{f, by_a, by_b});
   }
