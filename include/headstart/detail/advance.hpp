@@ -14,7 +14,12 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
-template <class It> constexpr void walk(It &it, iter_difference<It> count) {
+/// Moves an iterator by a number of steps, whose type is one that it takes.
+template <class It, class Count> constexpr void walk(It &it, Count count) {
+  if constexpr (level_of<It> >= level::random_access) {
+    it += count;
+    return;
+  }
   for (; count > 0; --count) {
     ++it;
   }
@@ -30,12 +35,7 @@ template <class It> constexpr void walk(It &it, iter_difference<It> count) {
 /// back.
 template <class It, class Distance, class... Never>
 constexpr void advance(It &it, Distance count, detail::never<Never>...) {
-  const auto steps = static_cast<detail::iter_difference<It>>(count);
-  if constexpr (detail::level_of<It> >= detail::level::random_access) {
-    it += steps;
-  } else {
-    detail::walk(it, steps);
-  }
+  detail::walk(it, static_cast<detail::iter_difference<It>>(count));
 }
 
 /// How many steps lead from the first iterator to the last.

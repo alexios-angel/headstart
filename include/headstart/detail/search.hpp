@@ -60,15 +60,15 @@ It find_letters(It first, It last, Word word, Word word_end) {
       static_cast<size_t>(word_end - word));
   return first + static_cast<iter_difference<It>>(found - begin);
 }
-/// Where a range has a word in it for the last time, or the end. It begins to
-/// look from behind.
-template <class It, class Word, class Same>
-constexpr It find_last_word(It first, It last, Word word, Word word_end,
-                            Same &same) {
+/// Where a range has a word in it for the last time, or nothing at the end. It
+/// begins to look from behind.
+template <class It, class Word, class WordEnd, class Same>
+constexpr part_of<It> find_last_word(It first, It last, Word word,
+                                     const WordEnd &word_end, Same &same) {
   It at = last;
-  for (auto left = headstart::distance(word, word_end); left != 0; --left) {
+  for (Word it = word; it != word_end; ++it) {
     if (at == first) {
-      return last; // The word is longer.
+      return {last, last}; // The word is longer.
     }
     --at;
   }
@@ -77,12 +77,25 @@ constexpr It find_last_word(It first, It last, Word word, Word word_end,
     Word part = word;
     detail::skip_same(here, last, part, word_end, same);
     if (part == word_end) {
-      return at;
+      return {at, here};
     }
     if (at == first) {
-      return last;
+      return {last, last};
     }
   }
+}
+/// The same for iterators that have no way back.
+template <class It, class S, class Word, class WordEnd, class Same>
+constexpr part_of<It> walk_to_last_word(It first, const S &last, Word word,
+                                        const WordEnd &word_end, Same &same) {
+  part_of<It> found = detail::find_word(first, last, word, word_end, same);
+  part_of<It> next = found;
+  while (next.first != last) {
+    found = next;
+    ++next.first;
+    next = detail::find_word(next.first, last, word, word_end, same);
+  }
+  return found;
 }
 } // namespace detail
 
@@ -121,16 +134,9 @@ template <class It, class Word, class Same, class... Never>
     return last;
   }
   if constexpr (detail::level_of<It> >= detail::level::bidirectional) {
-    return detail::find_last_word(first, last, word, word_end, same);
+    return detail::find_last_word(first, last, word, word_end, same).first;
   } else {
-    It found = last;
-    first = detail::find_word(first, last, word, word_end, same).first;
-    while (first != last) {
-      found = first;
-      ++first;
-      first = detail::find_word(first, last, word, word_end, same).first;
-    }
-    return found;
+    return detail::walk_to_last_word(first, last, word, word_end, same).first;
   }
 }
 template <class It, class Word, class... Never>
@@ -143,13 +149,12 @@ template <class It, class Word, class... Never>
 namespace detail {
 /// Where the first `count` elements in a row are that pass a test. Each element
 /// is asked once at most, and most of them never if `count` is large.
-template <class It, class Test>
-constexpr It find_run(It first, It last, iter_difference<It> count, Test test) {
-  using difference = iter_difference<It>;
-  difference known = 0; // So many of the next elements have passed already.
+template <class It, class Count, class Test>
+constexpr It find_run(It first, It last, Count count, Test test) {
+  Count known = 0; // So many of the next elements have passed already.
   while (last - first >= count) {
-    difference left = count;
-    while (left > known && test(first + static_cast<difference>(left - 1))) {
+    Count left = count;
+    while (left > known && test(first + static_cast<Count>(left - 1))) {
       --left;
     }
     if (left == known) {
@@ -157,13 +162,15 @@ constexpr It find_run(It first, It last, iter_difference<It> count, Test test) {
     }
     // The element before these has not passed, so a run can only begin here.
     first += left;
-    known = static_cast<difference>(count - left);
+    known = static_cast<Count>(count - left);
   }
   return last;
 }
-/// The same for iterators that can't jump.
-template <class It, class Count, class Test>
-constexpr It walk_to_run(It first, It last, const Count count, Test test) {
+/// The same for iterators that can't jump. If there is none, it gives nothing
+/// at the end.
+template <class It, class S, class Count, class Test>
+constexpr part_of<It> walk_to_run(It first, const S &last, const Count count,
+                                  Test test) {
   It begin = first;
   Count left = count;
   while (first != last) {
@@ -173,10 +180,10 @@ constexpr It walk_to_run(It first, It last, const Count count, Test test) {
       begin = first;
       left = count;
     } else if (--left == 0) {
-      return begin;
+      return {begin, first};
     }
   }
-  return last;
+  return {first, first};
 }
 } // namespace detail
 /// Where this many elements in a row have the same value for the first time, or
@@ -199,7 +206,7 @@ template <class It, class Count, class T, class Same, class... Never>
     return detail::find_run(
         first, last, static_cast<detail::iter_difference<It>>(wanted), passes);
   } else {
-    return detail::walk_to_run(first, last, wanted, passes);
+    return detail::walk_to_run(first, last, wanted, passes).first;
   }
 }
 template <class It, class Count, class T = detail::iter_value<It>,
