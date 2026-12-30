@@ -39,11 +39,6 @@ using if_no_place =
                     !is_convertible_v<K, typename Container::const_iterator>,
                 int>;
 
-/// Keeps one out that takes something else than a key, unless a comparison or a
-/// hash takes it, too.
-template <class K, class F, class Container>
-using if_like_key = enable_if_t<is_transparent<F>, if_no_place<K, Container>>;
-
 /// Whether one of the arguments that an element T is made of is its key, and
 /// which one. If so, one can look for it before there is an element.
 template <class T, class Key, class... Args> struct key_among {

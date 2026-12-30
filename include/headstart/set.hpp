@@ -37,25 +37,8 @@ public:
   // GCC 10 to 12 want it here, or `set{a, b}` has no type.
   HEADSTART_CONSTEXPR20 set(std::initializer_list<Key> values)
       : layers(values) {}
-  using layers::insert;
-  using typename layers::const_iterator;
-  using typename layers::iterator;
-  using insert_return_type =
-      detail::inserted_node<iterator, typename layers::node_type>;
-
-  /// Makes an element of something that the comparison takes in place of one,
-  /// unless there is an element that is equal to it.
-  template <class K, detail::if_like_key<K, Less, set> = 0>
-  HEADSTART_CONSTEXPR20 pair<iterator, bool> insert(K &&key) {
-    return this->emplace_at(this->find_spot(key), static_cast<K &&>(key));
-  }
-  template <class K, detail::if_like_key<K, Less, set> = 0>
-  HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, K &&key) {
-    return this
-        ->emplace_at(this->find_spot(where.place(), key),
-                     static_cast<K &&>(key))
-        .first;
-  }
+  using insert_return_type = detail::inserted_node<typename layers::iterator,
+                                                   typename layers::node_type>;
 };
 
 template <class It, class Less = less<detail::iter_value<It>>,

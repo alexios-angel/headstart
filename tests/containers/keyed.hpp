@@ -123,9 +123,18 @@ struct ask {
   int *made;
   constexpr operator label() const { return {number, made}; }
 };
+/// Stands for a key, but it becomes a place when it moves.
+template <class It> struct key_or_place {
+  int number;
+  It place;
+  constexpr operator It() && { return place; }
+};
 constexpr int number_of(int one) { return one; }
 constexpr int number_of(const label &one) { return one.number; }
 constexpr int number_of(const ask &one) { return one.number; }
+template <class It> constexpr int number_of(const key_or_place<It> &one) {
+  return one.number;
+}
 
 struct smaller_number {
   using is_transparent = void;
@@ -281,6 +290,16 @@ HEADSTART_CONSTEXPR20 void takes_away_what_passes_a_test(C &all) {
   CHECK_EQ(erase_if(all, [](const auto &) { return true; }), 5U);
   CHECK_EQ(digits(all), 0);
 }
+/// What can be both a key and a place is what its value category says.
+template <class C> HEADSTART_CONSTEXPR20 void tells_a_key_from_a_place(C &all) {
+  using both = key_or_place<typename C::const_iterator>;
+  all = {element<C>(1), element<C>(2), element<C>(3), element<C>(4)};
+  both three{3, all.begin()};
+  CHECK_EQ(all.erase(three), 1U);
+  three.place = all.find(4);
+  all.erase(static_cast<both &&>(three));
+  CHECK_EQ(digits(all), 12);
+}
 /// The key may be that of an element that goes.
 template <class C> HEADSTART_CONSTEXPR20 void takes_a_key_of_its_own(C &all) {
   all = {element<C>(1), element<C>(2), element<C>(2), element<C>(3)};
@@ -326,6 +345,15 @@ template <class C> HEADSTART_CONSTEXPR20 void takes_nodes_out_and_in(C &all) {
   CHECK_EQ(digits(all), 23);
   const auto one = all.extract(all.cbegin());
   CHECK_EQ(digits(all), 5 - key_in<C>(one));
+}
+template <class C>
+HEADSTART_CONSTEXPR20 void takes_out_what_is_a_key_or_a_place(C &all) {
+  using both = key_or_place<typename C::const_iterator>;
+  all = {element<C>(1), element<C>(2), element<C>(3), element<C>(4)};
+  both three{3, all.find(4)};
+  CHECK_EQ(key_in<C>(all.extract(three)), 3);
+  CHECK_EQ(key_in<C>(all.extract(static_cast<both &&>(three))), 4);
+  CHECK_EQ(digits(all), 12);
 }
 template <class Map>
 HEADSTART_CONSTEXPR20 void says_what_became_of_a_node(Map &all) {

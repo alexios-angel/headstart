@@ -24,6 +24,8 @@ namespace detail {
 ///     places_of(key)         that node, and the one behind the last
 ///     find_spot(near, key)   where an element with this key belongs. `near`
 ///                            is a node to look at first, or null
+///     emplace_at(spot, args...)
+///                            makes an element there, unless one is in the way
 ///     add(near, args...)     makes an element unless another one is in the
 ///                            way, and gives its place and whether it is new
 ///     add_from(first, last)  adds many
@@ -35,6 +37,10 @@ template <class Base> class keyed_functions : public Base {
 
 protected:
   template <class K> using key_arg = typename Base::template key_arg<K>;
+  /// Keeps a function out if its argument is no key and can't stand for one.
+  template <class K>
+  using if_like_key =
+      enable_if_t<is_same_v<K, key_arg<K>>, if_no_place<K, Base>>;
 
 public:
   using Base::Base;
@@ -118,6 +124,18 @@ public:
   HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, P &&value) {
     return emplace_hint(where, static_cast<P &&>(value));
   }
+  /// For a set also from something that stands for a key.
+  template <class K, enable_if_t<is_set && is_unique, if_like_key<K>> = 0>
+  HEADSTART_CONSTEXPR20 added insert(K &&key) {
+    return this->emplace_at(this->find_spot(key), static_cast<K &&>(key));
+  }
+  template <class K, enable_if_t<is_set && is_unique, if_like_key<K>> = 0>
+  HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, K &&key) {
+    return this
+        ->emplace_at(this->find_spot(where.place(), key),
+                     static_cast<K &&>(key))
+        .first;
+  }
   /// Adds many elements.
   template <class From, if_reads<From> = 0>
   HEADSTART_CONSTEXPR20 void insert(From first, From last) {
@@ -162,14 +180,12 @@ public:
                      "there is no element to extract here");
     return node_type(this->take_out(where.place()), this->alloc_);
   }
-  template <class K = key_type, if_no_place<K, keyed_functions> = 0>
-  HEADSTART_CONSTEXPR20 node_type extract(const key_arg<K> &key) {
-    // Not as one expression: GCC 11 and 12 end the node twice in a constant.
-    const const_iterator at = find(key);
-    if (at == this->end()) {
-      return node_type();
-    }
-    return extract(at);
+  HEADSTART_CONSTEXPR20 node_type extract(const key_type &key) {
+    return extract_equal(key);
+  }
+  template <class K, if_like_key<K> = 0>
+  HEADSTART_CONSTEXPR20 node_type extract(K &&key) {
+    return extract_equal(key);
   }
 
   /// Takes one element away, and gives the place of the next one.
@@ -185,19 +201,12 @@ public:
     return erase(const_iterator(where));
   }
   /// Takes the elements with this key away, and says how many there were.
-  template <class K = key_type, if_no_place<K, keyed_functions> = 0>
-  HEADSTART_CONSTEXPR20 size_type erase(const key_arg<K> &key) {
-    const size_type old = this->size();
-    if constexpr (is_unique && is_same_v<key_arg<K>, key_type>) {
-      const const_iterator at = find(key);
-      if (at != this->end()) {
-        erase(at);
-      }
-    } else {
-      const auto places = this->places_of(key);
-      erase(const_iterator(places.first), const_iterator(places.second));
-    }
-    return old - this->size();
+  HEADSTART_CONSTEXPR20 size_type erase(const key_type &key) {
+    return erase_equal(key);
+  }
+  template <class K, if_like_key<K> = 0>
+  HEADSTART_CONSTEXPR20 size_type erase(K &&key) {
+    return erase_equal(key);
   }
   /// Takes these elements away, and gives the place of the one behind them.
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator first,
@@ -213,6 +222,28 @@ public:
   }
 
 private:
+  template <class K>
+  HEADSTART_CONSTEXPR20 node_type extract_equal(const K &key) {
+    // Not as one expression: GCC 11 and 12 end the node twice in a constant.
+    const const_iterator at = find(key);
+    if (at == this->end()) {
+      return node_type();
+    }
+    return extract(at);
+  }
+  template <class K> HEADSTART_CONSTEXPR20 size_type erase_equal(const K &key) {
+    const size_type old = this->size();
+    if constexpr (is_unique && is_same_v<K, key_type>) {
+      const const_iterator at = find(key);
+      if (at != this->end()) {
+        erase(at);
+      }
+    } else {
+      const pair<const_iterator, const_iterator> all = equal_range(key);
+      erase(all.first, all.second);
+    }
+    return old - this->size();
+  }
   [[nodiscard]] static constexpr added
   tell(const pair<iterator, bool> &done) noexcept {
     if constexpr (is_unique) {

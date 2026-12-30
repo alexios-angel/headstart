@@ -91,6 +91,11 @@ CONSTEXPR_20_TEST(map, takes_elements_away) {
 CONSTEXPR_20_TEST(map, takes_away_what_passes_a_test) {
   with_each_tree([](auto &all) { takes_away_what_passes_a_test(all); });
 }
+CONSTEXPR_20_TEST(map, tells_a_key_from_a_place) {
+  hs::multiset<int, smaller_number> all;
+  tells_a_key_from_a_place(all);
+  takes_out_what_is_a_key_or_a_place(all);
+}
 CONSTEXPR_20_TEST(map, takes_a_key_of_its_own) {
   with_each_tree([](auto &all) { takes_a_key_of_its_own(all); });
 }

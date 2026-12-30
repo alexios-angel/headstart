@@ -33,8 +33,6 @@ class unordered_set
                         Equal, Alloc, false_type>> {
   using layers = detail::keyed_functions<
       detail::table<unordered_set, Key, Key, Hash, Equal, Alloc, false_type>>;
-  /// One of the two that takes only keys, if there is one.
-  using stricter = conditional_t<detail::is_transparent<Hash>, Equal, Hash>;
 
 public:
   using layers::layers;
@@ -46,22 +44,8 @@ public:
                                       typename layers::size_type count = 0,
                                       const Hash &hash = Hash())
       : layers(values, count, hash) {}
-  using layers::insert;
-  using typename layers::const_iterator;
-  using typename layers::iterator;
-  using insert_return_type =
-      detail::inserted_node<iterator, typename layers::node_type>;
-
-  /// Makes an element of something that the hash and the comparison take in
-  /// place of one, unless there is an element that is equal to it.
-  template <class K, detail::if_like_key<K, stricter, unordered_set> = 0>
-  HEADSTART_CONSTEXPR20 pair<iterator, bool> insert(K &&key) {
-    return this->emplace_at(this->find_spot(key), static_cast<K &&>(key));
-  }
-  template <class K, detail::if_like_key<K, stricter, unordered_set> = 0>
-  HEADSTART_CONSTEXPR20 iterator insert(const_iterator /*where*/, K &&key) {
-    return insert(static_cast<K &&>(key)).first;
-  }
+  using insert_return_type = detail::inserted_node<typename layers::iterator,
+                                                   typename layers::node_type>;
 };
 
 template <class It, class... Args, detail::if_reads<It> = 0,
