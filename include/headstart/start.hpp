@@ -8,6 +8,7 @@
 #include "detail/start_output.hpp"
 #include "detail/start_steps.hpp"
 #include "system/linux_start.hpp"
+#include "system/windows_start.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -16,7 +17,7 @@
 /// \file
 /// For a program without a C library: where it begins, and what compilers
 /// expect such a library to have. One file of the program includes this, and
-/// it is linked with `-nostdlib -static`. No other header includes it.
+/// it is linked with `-nostdlib`. No other header includes it.
 
 /// One of each is enough for a program. If a compiler puts one into its caller,
 /// it also warns about ways through it that are never taken there.

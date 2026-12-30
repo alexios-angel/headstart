@@ -8,9 +8,18 @@ The first version. [status.md](status.md) lists what it has.
   nearest to the exact result. The C library's functions are off by one unit in the last place at
   times, so a program that changes from one to the other can see a different last digit.
 - A program can do without a C library: it includes `headstart/start.hpp` once, in the file with
-  `main`, and is linked with `-nostdlib -static`. So far on Linux, for x86-64 and arm64. On i386,
-  armv7, ppc64le, riscv64 and s390x it still needs one.
-  - On arm64 such programs have only run in QEMU so far, not on a real processor.
+  `main`, and is linked with these flags. On i386, armv7, ppc64le, riscv64 and s390x it still needs
+  one.
+
+  | System | Processor | Flags of the linker | Tried |
+  |---|---|---|---|
+  | Linux | x86-64 | `-nostdlib -static` | ran for real |
+  | Linux | arm64 | `-nostdlib -static` | ran in QEMU |
+  | Windows | x86-64 | `-nostdlib -Wl,/subsystem:console -lkernel32` | ran in wine |
+  | Windows | arm64 | the same | only linked |
+
+  - For Windows only clang was tried. There such a program has no files, no `thread_local` and no
+    variables of the environment yet. Its arguments are in UTF-8.
   - Compile all of its files with `-ffreestanding`. Without it a compiler may call functions of
     `<cstring>` that `start.hpp` doesn't have.
   - It needs no header of the compiler either: `-nostdinc -nostdinc++` work, too. Then `<=>` and
@@ -20,6 +29,8 @@ The first version. [status.md](status.md) lists what it has.
     block has a size of a power of two, and the system gets nothing back before the program ends.
   - Exceptions don't work there. Compile with `-fno-exceptions`, and what would throw one ends the
     program instead.
+  - Exceptions and `typeid` don't work there. Compile with `-fno-exceptions -fno-rtti`, and what
+    would throw an exception ends the program instead.
 - `<cstdio>` has only `puts` so far. It is the function of the C library, so what both write comes
   out in the right order. In a program without that library it is one of `start.hpp`, which writes
   each line at once.

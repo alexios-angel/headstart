@@ -21,6 +21,7 @@ namespace detail::start {
 /// A constructor or a destructor. Each is given what main() is given.
 using constructor = void (*)(int, const char *const *, const char *const *);
 
+#ifdef __ELF__
 // The linker collects them, and has these names for the begin and the end of
 // each list.
 #define HEADSTART_STEPS(name, symbol)                                          \
@@ -34,7 +35,9 @@ HEADSTART_STEPS(destructors, "__fini_array_start");
 HEADSTART_STEPS(destructors_end, "__fini_array_end");
 #undef HEADSTART_STEPS
 
-/// How many steps are in one of these lists.
+#endif
+
+/// How many steps are in one of these lists. On Windows some of them are zero.
 inline size_t count_steps(const constructor *from, const constructor *to) {
   return (reinterpret_cast<size_t>(to) - reinterpret_cast<size_t>(from)) /
          sizeof(constructor);
@@ -44,13 +47,17 @@ inline void run_constructors(const constructor *from, const constructor *to,
                              const char *const *variables) {
   const size_t steps = start::count_steps(from, to);
   for (size_t i = 0; i < steps; ++i) {
-    from[i](count, arguments, variables);
+    if (from[i] != nullptr) {
+      from[i](count, arguments, variables);
+    }
   }
 }
 /// The last one is the first.
 inline void run_destructors(const constructor *from, const constructor *to) {
   for (size_t left = start::count_steps(from, to); left != 0; --left) {
-    from[left - 1](0, nullptr, nullptr);
+    if (from[left - 1] != nullptr) {
+      from[left - 1](0, nullptr, nullptr);
+    }
   }
 }
 

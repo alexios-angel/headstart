@@ -6,7 +6,7 @@
 /// instructions on a processor of version 8.1. These are for a program without
 /// libgcc, and take the ones of version 8.0, which every processor has.
 
-#ifdef __aarch64__
+#if defined(__aarch64__) && defined(__ELF__)
 // `a` makes the load an acquire and `l` the store a release. `b` says how many
 // bytes they take, and `w` which part of a register.
 #define HEADSTART_CHANGE(name, bits, b, w, order, a, l, end, work)             \
