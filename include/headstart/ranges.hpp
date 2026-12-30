@@ -16,6 +16,7 @@
 #include "detail/range_concepts.hpp"
 #include "detail/range_ends.hpp"
 #include "detail/range_rbegin.hpp"
+#include "detail/reverse_view.hpp"
 #include "detail/single_view.hpp"
 #include "detail/subrange.hpp"
 #include "detail/take_view.hpp"
