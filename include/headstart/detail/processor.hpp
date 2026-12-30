@@ -7,6 +7,7 @@
 
 #include "../arch/arm64.hpp"
 #include "../arch/riscv64.hpp"
+#include "../arch/s390x.hpp"
 #include "../arch/x86_64.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
