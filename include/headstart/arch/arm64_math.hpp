@@ -12,6 +12,7 @@
 /// would call the C library for numbers below 0.
 
 #ifdef __aarch64__
+#define HEADSTART_ARCH_MATH 1
 namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail::arch {
