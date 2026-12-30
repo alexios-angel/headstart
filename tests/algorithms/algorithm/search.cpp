@@ -55,6 +55,14 @@ constexpr void search_word(Make it, const int *row, const int *word,
         row + first);
   CHECK(place(hs::find_end(it(row), it(row + 6), it(word),
                            it(word + length))) == row + last);
+  int asked = 0;
+  const auto is_same = [&asked](int a, int b) {
+    ++asked;
+    return kinds::answer{a == b};
+  };
+  CHECK(place(hs::find_end(it(row), it(row + 6), it(word), it(word + length),
+                           is_same)) == row + last);
+  CHECK(asked <= length * (7 - length)); // each letter once for each place
 }
 } // namespace
 
@@ -66,6 +74,11 @@ CONSTEXPR_TEST(algorithm, finds_words) {
       const bits word(number / 7);
       search_word(it, row.of, word.of, number % 4);
     }
+    // Only its last letter is another one, so each question gets a yes first.
+    const int row[] = {1, 1, 1, 1, 1, 1};
+    const int word[] = {1, 1, 1, 1, 1, 2};
+    search_word(it, row, word, 6);
+    search_word(it, row, word + 2, 4);
   });
 }
 namespace {

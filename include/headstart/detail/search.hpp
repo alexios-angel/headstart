@@ -84,18 +84,32 @@ constexpr part_of<It> find_last_word(It first, It last, Word word,
     }
   }
 }
-/// The same for iterators that have no way back.
+/// The same for iterators that have no way back. The word has a letter.
 template <class It, class S, class Word, class WordEnd, class Same>
 constexpr part_of<It> walk_to_last_word(It first, const S &last, Word word,
                                         const WordEnd &word_end, Same &same) {
-  part_of<It> found = detail::find_word(first, last, word, word_end, same);
-  part_of<It> next = found;
-  while (next.first != last) {
-    found = next;
-    ++next.first;
-    next = detail::find_word(next.first, last, word, word_end, same);
+  // It stays as far ahead as the word is long. So no place is looked at behind
+  // which there isn't room for the word.
+  It end = first;
+  for (Word it = word; it != word_end; ++it) {
+    if (end == last) {
+      return {end, end};
+    }
+    ++end;
   }
-  return found;
+  part_of<It> found{end, end};
+  for (;; ++first) {
+    It at = first;
+    Word part = word;
+    detail::skip_same(at, last, part, word_end, same);
+    if (part == word_end) {
+      found = {first, at};
+    }
+    if (end == last) {
+      return found.first == found.last ? part_of<It>{end, end} : found;
+    }
+    ++end;
+  }
 }
 } // namespace detail
 
