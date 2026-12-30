@@ -96,6 +96,11 @@ template <class Pointer>
 inline constexpr bool traits_know_address<
     Pointer, void_t<decltype(pointer_traits<Pointer>::to_address(
                  declval<const Pointer &>()))>> = true;
+template <class Pointer, class = void>
+inline constexpr bool arrow_known = false;
+template <class Pointer>
+inline constexpr bool arrow_known<
+    Pointer, void_t<decltype(declval<const Pointer &>().operator->())>> = true;
 } // namespace detail
 
 /// The plain pointer behind one that is a class. It needn't point to an object.
@@ -105,7 +110,11 @@ template <class T, class... Never>
   static_assert(is_const_v<const T>, "a function has no address of this kind");
   return pointer;
 }
-template <class Pointer, class... Never>
+template <class Pointer,
+          enable_if_t<detail::traits_know_address<Pointer> ||
+                          detail::arrow_known<Pointer>,
+                      int> = 0,
+          class... Never>
 [[nodiscard]] constexpr auto to_address(const Pointer &pointer,
                                         detail::never<Never>...) noexcept {
   if constexpr (detail::traits_know_address<Pointer>) {

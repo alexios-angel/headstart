@@ -106,3 +106,34 @@ CONSTEXPR_TEST(pointer_traits, work_with_a_class) {
   const auto pointer = hs::pointer_traits<fancy<int>>::pointer_to(object);
   CHECK_EQ(hs::to_address(pointer), &object);
 }
+
+namespace {
+/// An allocator with pointers that say nothing about themselves.
+template <class T> struct silent {
+  using value_type = T;
+  struct pointer {};
+  struct const_pointer {};
+  struct void_pointer {};
+  struct const_void_pointer {};
+  using difference_type = short;
+};
+template <class T, class = void> inline constexpr bool has_address = false;
+template <class T>
+inline constexpr bool has_address<
+    T, hs::void_t<decltype(hs::to_address(hs::declval<const T &>()))>> = true;
+/// With this a comma behind a call can mean anything.
+struct comma {
+  using value_type = int;
+  struct nothing {
+    template <class T> friend void operator,(nothing, T) {
+      static_assert(sizeof(T) == 0, "nobody may use this comma");
+    }
+  };
+  static nothing max_size() { return {}; }
+};
+} // namespace
+static_assert(
+    same<hs::allocator_traits<silent<int>>::size_type, unsigned short>);
+static_assert(has_address<fancy<int>> && has_address<int *>);
+static_assert(!has_address<int>);
+static_assert(decltype(hs::detail::has_max_size<comma>(0))::value);
