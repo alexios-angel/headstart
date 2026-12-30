@@ -28,6 +28,7 @@
 #include "map.hpp"
 #include "memory.hpp"
 #include "new.hpp"
+#include "numbers.hpp"
 #include "optional.hpp"
 #include "set.hpp"
 #include "source_location.hpp"

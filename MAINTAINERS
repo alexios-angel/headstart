@@ -244,6 +244,12 @@ F:	tests/containers/nodes.hpp
 T:	tests/containers/list
 D:	docs/design/0006-nodes.md
 
+NUMBERS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/numbers.hpp
+T:	tests/numerics/numbers
+
 MAP AND SET
 M:	Alexios Angel
 S:	Growing
