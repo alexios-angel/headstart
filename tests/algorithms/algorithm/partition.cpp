@@ -156,6 +156,43 @@ CONSTEXPR_TEST(algorithm, splits_numbers) {
   CHECK(hs::stable_partition(other, other + 8, is_small) == other + 4);
   CHECK(kinds::holds(other, {3, 1, 4, 2, 8, 6, 7, 5}));
 }
+
+namespace {
+/// Splits numbers below 100 around one of them, and counts them.
+void split_around(int border, int size, kinds::dice &dice) {
+  std::vector<short> row;
+  int counts[100] = {};
+  int expected = 0;
+  for (int i = 0; i < size; ++i) {
+    row.push_back(static_cast<short>(dice.below(100)));
+    ++counts[row.back()];
+    expected += row.back() < border ? 1 : 0;
+  }
+  int asked = 0;
+  const auto is_low = [border, &asked](short x) {
+    ++asked;
+    return x < border;
+  };
+  const auto found = hs::partition(row.begin(), row.end(), is_low);
+  CHECK_EQ(asked, size);
+  CHECK_EQ(found - row.begin(), expected);
+  CHECK(hs::is_partitioned(row.begin(), row.end(), is_low));
+  for (const short x : row) {
+    --counts[x];
+  }
+  CHECK(hs::count(counts, counts + 100, 0) == 100);
+}
+} // namespace
+
+// Many numbers are looked at in blocks of 64, but only at run time.
+TEST(algorithm, splits_many_numbers) {
+  kinds::dice dice;
+  for (const int border : {0, 1, 20, 50, 80, 99, 100}) {
+    for (int size = 120; size < 420; ++size) {
+      split_around(border, size, dice);
+    }
+  }
+}
 CONSTEXPR_TEST(algorithm, copies_both_sides) {
   kinds::each<level::input>([](auto it) {
     const int row[] = {1, 2, 3, 4, 5};

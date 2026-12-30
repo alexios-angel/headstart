@@ -1,6 +1,8 @@
 #ifndef HEADSTART_DETAIL_LIGHT_HPP
 #define HEADSTART_DETAIL_LIGHT_HPP
 
+#include "bits.hpp"
+#include "blocks.hpp"
 #include "construct.hpp"
 #include "contiguous.hpp"
 #include "unforeseen.hpp"
@@ -144,6 +146,96 @@ HEADSTART_CONSTEXPR20 void sort_few(T *row, size_t count, Compare &less) {
   }
 }
 
+/// Asks a test about up to 64 elements. Each answer that isn't the right one
+/// for this side sets a bit.
+///
+/// The answers are bytes at first, because compilers know how a processor gives
+/// many of these at once.
+template <bool Right, class T, class Test>
+HEADSTART_ALWAYS_INLINE uint64 find_misplaced(const T *from, size_t count,
+                                              Test &test) {
+  unsigned char answers[64] = {};
+  for (size_t i = 0; i < count; ++i) {
+    answers[i] = static_cast<unsigned char>(test(from[i]) != Right);
+  }
+  uint64 bits = 0;
+  for (unsigned i = 0; i < 64; i += 8) {
+    uint64 eight = 0;
+    detail::copy_bytes(&eight, answers + i, sizeof(eight));
+    // The product has the eight of them side by side in its first byte.
+    constexpr uint64 factor =
+        HEADSTART_BIG_ENDIAN ? 0x8040201008040201U : 0x0102040810204080U;
+    bits |= ((eight * factor) >> 56U) << i;
+  }
+  return bits;
+}
+/// Exchanges two small elements, which may be the same one.
+template <class T> void swap_light(T *a, T *b) {
+  const T old_a = *a;
+  const T old_b = *b;
+  detail::make(a, old_b);
+  detail::make(b, old_a);
+}
+/// Exchanges elements of two blocks until all in one of them are right.
+template <class T> void swap_misplaced(T *a, uint64 &in_a, T *b, uint64 &in_b) {
+  while (in_a != 0 && in_b != 0) {
+    detail::swap_light(a + detail::trailing_zeros(in_a),
+                       b + detail::trailing_zeros(in_b));
+    in_a &= in_a - 1;
+    in_b &= in_b - 1;
+  }
+}
+/// Does what split() does for many elements. It looks at 64 of them at a time
+/// and exchanges only those that are on the wrong side.
+///
+/// Edelkamp and Weiss, BlockQuicksort, 2016. libc++ keeps bits, too.
+template <class T, class Test> T *split_many(T *first, T *last, Test &test) {
+  constexpr ptrdiff_t block = 64;
+  uint64 in_left = 0;
+  uint64 in_right = 0;
+  while (last - first >= 2 * block) {
+    if (in_left == 0) {
+      in_left = detail::find_misplaced<true>(first, 64, test);
+    }
+    if (in_right == 0) {
+      in_right = detail::find_misplaced<false>(last - block, 64, test);
+    }
+    detail::swap_misplaced(first, in_left, last - block, in_right);
+    first += in_left == 0 ? block : 0;
+    last -= in_right == 0 ? block : 0;
+  }
+  // One of the blocks may be waiting. What nobody has looked at yet is less
+  // than another one, or than both.
+  const ptrdiff_t count = last - first;
+  ptrdiff_t lefts = count < block ? count : block;
+  if (in_right != 0) {
+    lefts = count - block;
+  }
+  T *middle = first + lefts;
+  if (in_left == 0) {
+    in_left =
+        detail::find_misplaced<true>(first, static_cast<size_t>(lefts), test);
+  }
+  if (in_right == 0) {
+    in_right = detail::find_misplaced<false>(
+        middle, static_cast<size_t>(last - middle), test);
+  }
+  detail::swap_misplaced(first, in_left, middle, in_right);
+  // Those that are still misplaced are all on one side, and go to its border.
+  T *const right = middle;
+  for (; in_right != 0; in_right &= in_right - 1) {
+    detail::swap_light(right + detail::trailing_zeros(in_right), middle);
+    ++middle;
+  }
+  while (in_left != 0) {
+    const int at = 63 - detail::leading_zeros(in_left);
+    --middle;
+    detail::swap_light(first + at, middle);
+    in_left ^= uint64{1} << static_cast<unsigned>(at);
+  }
+  return middle;
+}
+
 /// Moves all elements to the front that pass a test, and gives the end of
 /// those. The others follow in any order.
 ///
@@ -155,6 +247,9 @@ template <class T, class Test>
 constexpr T *split(T *first, T *last, Test test) {
   if (first == last) {
     return first;
+  }
+  if (last - first >= 128 && !__builtin_is_constant_evaluated()) {
+    return detail::split_many(first, last, test);
   }
   const T kept = *first;
   T *border = first;
