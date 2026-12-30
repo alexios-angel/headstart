@@ -41,6 +41,7 @@
 #include "detail/take_view.hpp"
 #include "detail/transform_view.hpp"
 #include "detail/view_interface.hpp"
+#include "detail/zip_transform_view.hpp"
 #include "detail/zip_view.hpp"
 #endif
 
