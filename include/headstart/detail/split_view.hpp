@@ -58,7 +58,7 @@ constexpr subrange<It> find_value(It first, const S &last, const T &value) {
 }
 template <class It, class S, class Mark>
 constexpr subrange<It> find_mark(It first, const S &last, Mark &mark) {
-  if constexpr (is_one_value<Mark>) {
+  if constexpr (is_one_value<remove_cv_t<Mark>>) {
     return detail_split::find_value(static_cast<It &&>(first), last,
                                     *ranges::begin(mark));
   } else {

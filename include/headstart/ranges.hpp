@@ -19,6 +19,7 @@
 #include "detail/from_range.hpp"
 #include "detail/iota_view.hpp"
 #include "detail/join_view.hpp"
+#include "detail/lazy_split_view.hpp"
 #include "detail/range_adaptor.hpp"
 #include "detail/range_concepts.hpp"
 #include "detail/range_ends.hpp"

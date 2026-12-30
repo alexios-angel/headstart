@@ -39,11 +39,18 @@ template <class It, class Other> consteval bool have_same_iterators() {
                                std::iter_rvalue_reference_t<Other>>);
   return true;
 }
-template <class Ours, class Theirs> consteval bool are_alike() {
+/// What can be said of views whose elements are views of each library's own.
+template <class Ours, class Theirs> consteval bool have_alike_parts() {
   namespace sr = std::ranges;
   static_assert(sr::common_range<Ours> == sr::common_range<Theirs>);
   static_assert(sr::sized_range<Ours> == sr::sized_range<Theirs>);
   static_assert(sr::range<const Ours> == sr::range<const Theirs>);
+  return std::is_same_v<decltype(like_std::levels<sr::iterator_t<Ours>>()),
+                        decltype(like_std::levels<sr::iterator_t<Theirs>>())>;
+}
+template <class Ours, class Theirs> consteval bool are_alike() {
+  namespace sr = std::ranges;
+  static_assert(like_std::have_alike_parts<Ours, Theirs>());
   if constexpr (sr::range<const Ours>) {
     static_assert(
         like_std::have_same_iterators<sr::iterator_t<const Ours>,
