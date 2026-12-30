@@ -196,10 +196,9 @@ struct careful {
     return *this;
   }
   constexpr careful &operator=(careful &&other) noexcept {
-    const int number = other.value;
-    other.is_moved = true; // It may be this one.
-    value = number;
+    value = other.value;
     is_moved = false;
+    other.is_moved = true; // If it is this one, it is lost, as in a vector.
     return *this;
   }
   void operator&() const = delete;
