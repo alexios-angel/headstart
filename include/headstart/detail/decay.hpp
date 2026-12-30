@@ -81,7 +81,7 @@ namespace detail {
 template <class From, class T>
 using copy_const = conditional_t<is_const_v<From>, const T, T>;
 template <class From, class T>
-using copy_cv = conditional_t<is_volatile_v<From>, volatile copy_const<From, T>,
+using copy_cv = conditional_t<is_volatile_v<From>, copy_const<From, volatile T>,
                               copy_const<From, T>>;
 } // namespace detail
 
