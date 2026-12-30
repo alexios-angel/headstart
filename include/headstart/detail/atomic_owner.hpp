@@ -58,6 +58,16 @@ HEADSTART_CONSTEXPR20 bool same_owner(const Owner &a, const Owner &b) noexcept {
   return a.owner_equal(b) && share_access::object(a) == share_access::object(b);
 }
 
+/// Takes an argument over, so that the caller ends an empty one. clang 11 ends
+/// it in a constant as it was handed over, so there it stays as it is.
+template <class Owner>
+HEADSTART_CONSTEXPR20 Owner take_over(Owner &given) noexcept {
+  if (HEADSTART_CLANG_11 && HEADSTART_IN_CONSTANT20) {
+    return given;
+  }
+  return static_cast<Owner &&>(given);
+}
+
 // What was there before always ends outside of the lock. It may be the last
 // owner of its object, and the destructor of that may come back to the lock.
 
@@ -71,7 +81,7 @@ HEADSTART_CONSTEXPR20 Owner load_owner(const Owner &place,
 template <class Owner, class Guarded>
 HEADSTART_CONSTEXPR20 Owner exchange_owner(Owner &place, Owner &next,
                                            const Guarded &guarded) noexcept {
-  Owner result(static_cast<Owner &&>(next));
+  Owner result(detail::take_over(next));
   guarded([&] { place.swap(result); });
   return result;
 }
@@ -79,7 +89,7 @@ template <class Owner, class Guarded>
 HEADSTART_CONSTEXPR20 bool
 compare_exchange_owner(Owner &place, Owner &expected, Owner &next,
                        const Guarded &guarded) noexcept {
-  Owner other(static_cast<Owner &&>(next));
+  Owner other(detail::take_over(next));
   bool as_expected = false;
   guarded([&] {
     as_expected = detail::same_owner(place, expected);
@@ -106,11 +116,11 @@ public:
 
   constexpr atomic_owner() noexcept = default;
   HEADSTART_CONSTEXPR20 atomic_owner(Owner first) noexcept
-      : value_(static_cast<Owner &&>(first)) {}
+      : value_(detail::take_over(first)) {}
   atomic_owner(const atomic_owner &) = delete;
   atomic_owner &operator=(const atomic_owner &) = delete;
   HEADSTART_CONSTEXPR20 void operator=(Owner desired) noexcept {
-    static_cast<void>(exchange(static_cast<Owner &&>(desired)));
+    static_cast<void>(exchange(detail::take_over(desired)));
   }
   HEADSTART_CONSTEXPR20 operator Owner() const noexcept { return load(); }
 
@@ -121,7 +131,7 @@ public:
   }
   HEADSTART_CONSTEXPR20 void store(Owner desired,
                                    order /*how*/ = order::seq_cst) noexcept {
-    static_cast<void>(exchange(static_cast<Owner &&>(desired)));
+    static_cast<void>(exchange(detail::take_over(desired)));
   }
   HEADSTART_CONSTEXPR20 Owner
   exchange(Owner desired, order /*how*/ = order::seq_cst) noexcept {
@@ -140,7 +150,7 @@ public:
   compare_exchange_weak(Owner &expected, Owner desired,
                         order /*how*/ = order::seq_cst,
                         order /*how_else*/ = order::seq_cst) noexcept {
-    return compare_exchange_strong(expected, static_cast<Owner &&>(desired));
+    return compare_exchange_strong(expected, detail::take_over(desired));
   }
 
   /// Sleeps while this one is there. Somebody has to call notify_one() or
