@@ -81,11 +81,18 @@ struct no_iterator {
   no_iterator() = delete;
 };
 
+/// Whether the links of a node also know the way to the one before it.
+template <class Links, class = void> inline constexpr bool goes_back = false;
+template <class Links>
+inline constexpr bool
+    goes_back<Links, void_t<decltype(declval<Links &>().step_back())>> = true;
+
 /// The place of a node. T is const if the iterator only reads. The links know
 /// the way to the next one.
 template <class Links, class T> class node_iterator {
 public:
-  using iterator_category = std_tag<level::bidirectional>;
+  using iterator_category =
+      std_tag<goes_back<Links> ? level::bidirectional : level::forward>;
   using value_type = remove_cv_t<T>;
   using difference_type = ptrdiff_t;
   using pointer = T *;
@@ -114,10 +121,12 @@ public:
     ++*this;
     return old;
   }
+  template <class L = Links, enable_if_t<goes_back<L>, int> = 0>
   constexpr node_iterator &operator--() noexcept {
     place_ = place_->step_back();
     return *this;
   }
+  template <class L = Links, enable_if_t<goes_back<L>, int> = 0>
   constexpr node_iterator operator--(int) noexcept {
     const node_iterator old = *this;
     --*this;

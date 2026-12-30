@@ -61,22 +61,44 @@ leads there, and tells the nodes if not. A running program has none of that.
 
 ## The table
 
-The elements of the unordered containers are a ring, as in a list, with equal keys side by side.
-Iterators, copies and `clear` come from there, and growing moves nothing. Beside the ring is an index:
-groups of 64 bytes, with places for seven nodes and a tag of 8 bits for each.
+The elements of the unordered containers are one chain, with equal keys side by side. A null is at both
+ends, so no node leads to its container, and an empty table has no memory. To copy or to clear a table is a
+walk along the chain, and growing moves no element.
 
-1. The hash is multiplied, because the hash of a number is the number itself. Some bits of the
-   product choose the group, others are the tag.
-2. All seven tags are compared at once, as one number of 64 bits. The code is the same in a constant
-   and on every machine. Only nodes whose tag fits are looked at.
-3. The eighth byte says for which elements this group had no place left. Only then a search goes on
-   to the next group. So a key that isn't there mostly costs one line of the cache, and no node.
+Beside the chain is an index, `detail/table_index.hpp`: groups of 64 bytes, with places for seven nodes and
+a tag of 8 bits for each. Of equal keys, only the first one is in it.
+
+1. The hash is multiplied once, because the hash of a number is the number itself. Some bits of the product
+   choose the group, others are the tag. A hash of texts mixes them well, and is multiplied all the same.
+2. All seven tags are compared at once, as one number of 64 bits. The code is the same in a constant and on
+   every machine. Only nodes whose tag fits are looked at.
+3. The eighth byte has marks. There are eight kinds of hashes, and a mark says that an element of this kind
+   had to go on to the next group, because this one was full. So a search ends at the first group without a
+   mark of its kind. A key that isn't there mostly costs one line of the cache, and no node.
+4. A mark stays when its element goes, because nobody knows whether it was the only one. So a table counts how
+   many elements may still come until it makes a new index, and one that leaves a group with marks still counts.
+   That keeps some groups without marks, and each search ends.
+
+**Buckets.** The standard lets one walk through a bucket. Here it is all elements of one group and one kind: a
+search for one of them looks at the same groups as a search for another one. So there are eight buckets for
+each group, and at most six elements.
+
+**The hash in a node.** A node of a text keeps its hash, already multiplied. So nothing is hashed again when the
+table grows, and two texts are compared only if their hashes are equal. For a number that would only cost
+memory. The type of the key decides it, and not the hash function, because `merge` and `extract` move nodes to a
+table with another one.
+
+**Growing.** The next index has twice as many groups, but up to 64 it has four times as many: a small one is
+cheap, and most tables are small. So a table of 100 elements makes three of them and not five.
+
+**A bad hash.** If many keys have the same hash, they fill one group after another, and a search looks at all of
+them, as in every table. Nothing is wrong then, only slow.
 
 ## What was tried
 
-Programs with nothing but the structure, 1,000 numbers in a tree and 10,000 in a table, in
-microseconds. std is libstdc++ 16 with GCC 16, and the better one of libstdc++ and libc++ with clang 23.
-The last three rows of the tree are from the finished `map`, with keys in an order that never repeats.
+1,000 numbers in a tree and 10,000 in a table, in microseconds. std is libstdc++ 16 with GCC 16, and the
+better one of libstdc++ and libc++ with clang 23. The first two rows are from programs with nothing but the
+structure, the others from the finished containers, with keys in an order that never repeats.
 
 | | std | this one | the other way |
 |---|---|---|---|
@@ -85,13 +107,17 @@ The last three rows of the tree are from the finished `map`, with keys in an ord
 | tree: find | 39.0 / 26.6 | **20.9 / 19.9** | with guesses: 44.6 / 42.7 |
 | tree: find what isn't there | 33.6 / 27.0 | **23.2 / 22.1** | with guesses: 41.0 / 40.6 |
 | tree: put in order | 38.0 / 30.4 | **18.9 / 22.0** | without a look at the ends: 44.1 / 43.1 |
-| table: put | 479 / 565 | **347 / 354** | |
-| table: find | 34.6 / 23.9 | **27.6 / 26.1** | |
-| table: find what isn't there | 47.2 / 51.6 | **24.3 / 24.1** | |
-| table: walk | 40.7 / 41.2 | **13.3 / 12.7** | |
+| table: put | 463 / 557 | **399 / 440** | groups on whole lines of the cache: 496 / 503 |
+| table: put, reserved | 399 / 453 | **270 / 290** | |
+| table: find | 71.6 / 114 | **42.2 / 38.7** | |
+| table: find what isn't there | 133 / 224 | **32.0 / 31.0** | |
+| table: walk | 28.0 / 27.8 | **12.3 / 11.8** | |
 
 A program that asks for the same few keys again and again, in the same order, is better off with guesses: the
 processor learns the order, and a search takes 8 instead of 13 microseconds. We took the form for keys
 that nobody can foresee, because the other one loses more there than it wins here.
 
 Without a guess, a search for texts is 15 to 20 % slower than with one.
+
+A group of a table takes six elements before the table grows, and one with a single group takes seven. With five,
+searches are no faster, and the table grows earlier.

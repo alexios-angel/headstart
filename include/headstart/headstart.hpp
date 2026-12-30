@@ -45,6 +45,8 @@
 #include "tuple.hpp"
 #include "type_traits.hpp"
 #include "typeindex.hpp"
+#include "unordered_map.hpp"
+#include "unordered_set.hpp"
 #include "utility.hpp"
 #include "variant.hpp"
 #include "vector.hpp"

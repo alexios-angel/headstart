@@ -44,6 +44,8 @@ from the code.
 | `<tuple>` | 15 of 16 | 0 of 1 |  |  | `basic_common_reference`, `common_type` |
 | `<type_traits>` | 205 of 205 | 18 of 18 | 8 of 8 | 2 of 3 | `is_within_lifetime` |
 | `<typeindex>` | 2 of 2 |  |  |  |  |
+| `<unordered_map>` | 3 of 5 | 1 of 1 |  |  | `pmr::unordered_map`, `pmr::unordered_multimap` |
+| `<unordered_set>` | 3 of 5 | 1 of 1 |  |  | `pmr::unordered_multiset`, `pmr::unordered_set` |
 | `<utility>` | 25 of 26 | 7 of 8 | 3 of 3 | 0 of 2 | `basic_common_reference`, `common_type`, `constant_wrapper`, `cw` |
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 2 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash`, `pmr::vector` |

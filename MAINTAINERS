@@ -293,6 +293,16 @@ T:	tests/containers/map
 T:	tests/containers/set
 D:	docs/design/0006-nodes.md
 
+UNORDERED_MAP AND UNORDERED_SET
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/unordered_map.hpp
+F:	include/headstart/unordered_set.hpp
+F:	tests/containers/tables.hpp
+T:	tests/containers/unordered_map
+T:	tests/containers/unordered_set
+D:	docs/design/0006-nodes.md
+
 VECTOR WITH A FIXED ROOM
 M:	Alexios Angel
 S:	Complete
