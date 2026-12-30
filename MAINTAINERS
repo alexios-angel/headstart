@@ -30,6 +30,12 @@ S:	Complete
 F:	include/headstart/cstdint.hpp
 T:	tests/support/cstdint
 
+LIMITS OF NUMBERS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/limits.hpp
+T:	tests/support/limits
+
 BITS
 M:	Alexios Angel
 S:	Complete

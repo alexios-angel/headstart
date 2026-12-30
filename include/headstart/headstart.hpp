@@ -8,5 +8,6 @@
 #include "bit.hpp"
 #include "cstddef.hpp"
 #include "cstdint.hpp"
+#include "limits.hpp"
 
 #endif
