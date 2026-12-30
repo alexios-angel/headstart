@@ -76,7 +76,8 @@ constexpr It split_around(It first, It last, Test test) {
   It place = first;
   if constexpr (Light) {
     place = detail::split(first + 1, last, comes_before) - 1;
-    detail::make(first, *place);
+    // It may be the first one itself, whose value ends when a new one begins.
+    detail::make(first, value(*place));
   } else {
     place = detail::split_from_both_ends(first, last, comes_before);
   }
