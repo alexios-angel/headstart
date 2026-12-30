@@ -255,8 +255,14 @@ constexpr bool append_digits(T &value, uint64 factor, uint64 more) noexcept {
 }
 
 /// Eight characters as one number, the first one in its lowest byte.
-inline uint64 load_word(const char *from) noexcept {
+constexpr uint64 load_word(const char *from) noexcept {
   uint64 word = 0;
+  if (__builtin_is_constant_evaluated()) {
+    for (int i = 7; i >= 0; --i) {
+      word = (word << 8U) | (static_cast<uint64>(from[i]) & 255U);
+    }
+    return word;
+  }
   detail::copy_bytes(&word, from, 8);
   return HEADSTART_BIG_ENDIAN ? detail::swap_bytes(word) : word;
 }
