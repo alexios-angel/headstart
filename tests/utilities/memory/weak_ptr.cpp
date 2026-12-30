@@ -59,8 +59,8 @@ TEST(memory, watcher_of_a_virtual_base) {
   CHECK(late.expired() && same.expired());
 }
 
-// Clang 11 and GCC 11 can't read a `mutable` member in a constant.
-#if (defined(__clang__) && __clang_major__ < 12) || HEADSTART_GCC == 11
+// Clang 11 and GCC before 13 can't read a `mutable` member in a constant.
+#if HEADSTART_CLANG_11 || (HEADSTART_GCC && HEADSTART_GCC < 13)
 TEST(memory, object_gives_out_owners) {
 #else
 CONSTEXPR_20_TEST(memory, object_gives_out_owners) {
