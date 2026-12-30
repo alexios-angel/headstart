@@ -28,6 +28,9 @@ int join_for(size_t number, void **result) HEADSTART_FROM_C(pthread_join);
 int detach(size_t number) HEADSTART_FROM_C(pthread_detach);
 size_t self() HEADSTART_FROM_C(pthread_self);
 inline int join(size_t thread) { return threads::join_for(thread, nullptr); }
+/// The same value is good for joining and for comparing.
+constexpr size_t id_of(size_t thread) { return thread; }
+constexpr size_t handle_of(size_t thread) { return thread; }
 
 /// Has a value for each thread. When a thread ends, the system calls a function
 /// with its value, up to four times if the function sets a new one.

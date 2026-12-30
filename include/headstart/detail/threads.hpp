@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_THREADS_HPP
 
 #include "../system/unix_threads.hpp"
+#include "../system/windows_threads.hpp"
 #include "deadline.hpp"
 #include "errc.hpp"
 
@@ -23,6 +24,8 @@ inline int begin(size_t *, const void *, void *(*)(void *), void *) {
 inline int join(size_t) { return 0; }
 inline int detach(size_t) { return 0; }
 inline size_t self() { return 1; }
+constexpr size_t id_of(size_t thread) { return thread; }
+constexpr size_t handle_of(size_t thread) { return thread; }
 #endif
 
 /// Sleeps until the end. Nobody wakes it, because nobody else knows the place.

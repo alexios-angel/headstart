@@ -46,7 +46,8 @@ These functions are in `detail::system`, the same for each system, and none of t
 | `give_way`, `count_processors` | `sched_yield`, … | `SwitchToThread`, … | libSystem |
 
 A thread that only sleeps waits at a place that nobody else knows, until its time is over. Threads
-themselves are in `detail/threads.hpp`, because every Unix begins and joins them in the same way.
+themselves are in `system/unix_threads.hpp` and `system/windows_threads.hpp`, because every Unix
+begins and joins them in the same way.
 
 What can fail gives an `answer`: a number that isn't negative, or an error. It is no `expected`,
 because each lock would have to read that header, too. Names of files are UTF-8 everywhere, and the

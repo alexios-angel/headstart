@@ -15,6 +15,7 @@
 #ifdef _WIN64
 #include "../detail/start_arguments.hpp"
 #include "../detail/start_steps.hpp"
+#include "windows_threads.hpp"
 
 extern "C" {
 /// Compilers want to find it in a program that has numbers with a point.
@@ -72,6 +73,20 @@ void end_process(unsigned status) HEADSTART_FROM_C(ExitProcess);
 }
 
 } // namespace detail::system
+
+namespace detail::threads {
+
+size_t create_thread(void *rules, size_t stack, void *(*run)(void *),
+                     void *with, unsigned how, unsigned *number)
+    HEADSTART_FROM_C(CreateThread);
+/// There is no C library that would have to know the thread.
+HEADSTART_KEPT size_t begin_thread(void *rules, unsigned stack,
+                                   void *(*run)(void *), void *with,
+                                   unsigned how, unsigned *number) {
+  return threads::create_thread(rules, stack, run, with, how, number);
+}
+
+} // namespace detail::threads
 
 namespace detail::start {
 

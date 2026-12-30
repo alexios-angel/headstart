@@ -110,7 +110,7 @@ struct thread_work<index_sequence<I...>, T...>
 class thread_owner {
 public:
   using id = thread_id;
-  /// What the functions of the system call a thread, such as a pthread_t.
+  /// What the functions of the system call a thread: a pthread_t, or a HANDLE.
   using native_handle_type = size_t;
 
   /// Whether this stands for a thread that nobody has joined or detached. The
@@ -123,9 +123,11 @@ public:
   /// Lets the thread go on alone.
   constexpr void detach() { expect_none(leave(threads::detach)); }
 
-  [[nodiscard]] constexpr id get_id() const noexcept { return id(number_); }
+  [[nodiscard]] constexpr id get_id() const noexcept {
+    return id(threads::id_of(number_));
+  }
   [[nodiscard]] constexpr native_handle_type native_handle() const noexcept {
-    return number_;
+    return threads::handle_of(number_);
   }
   /// How many threads can run at the same time, or 0 if nobody knows. It isn't
   /// constexpr, or a compiler would set a global variable to its own answer.
