@@ -236,9 +236,7 @@ public:
       return *place;
     }
     if (end_ == limit_) {
-      return *move_apart(end(), 1, room_for(1), [&](row &made) {
-        made.add(static_cast<Args &&>(args)...);
-      });
+      return emplace_in_larger(static_cast<Args &&>(args)...);
     }
     T *const place = raw(end_);
     traits::construct(alloc_, place, static_cast<Args &&>(args)...);
@@ -525,6 +523,15 @@ private:
     bigger.end_ = old.begin;
     bigger.limit_ = old.limit;
     return result;
+  }
+  /// The rare part of emplace_back(). It stays outside, so that the other part
+  /// is short enough to go into the loop of a caller.
+  template <class... Args>
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 T &
+  emplace_in_larger(Args &&...args) {
+    return *move_apart(end(), 1, room_for(1), [&](row &made) {
+      made.add(static_cast<Args &&>(args)...);
+    });
   }
   HEADSTART_CONSTEXPR20 void move_to_block_of(size_type capacity) {
     move_apart(end(), 0, capacity, [](row &) {});

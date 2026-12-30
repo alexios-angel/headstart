@@ -648,9 +648,15 @@ private:
   /// Makes this empty string one of so many characters, which aren't there yet.
   HEADSTART_CONSTEXPR20 Char *start(size_t count) {
     if (count > capacity()) {
-      allocate(count);
+      start_outside(count);
     }
     return set_size(count);
+  }
+  /// As a function that is called, it keeps the constructors short. Then a
+  /// compiler sees how long a text is, and copies it without a call.
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
+  start_outside(size_t count) {
+    allocate(count);
   }
   HEADSTART_CONSTEXPR20 void allocate(size_t count) {
     if (count > max_size()) {
@@ -704,7 +710,10 @@ private:
   HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
   copy_outside(const basic_string &other) {
     store_ = {};
-    Traits::copy(start(other.size()), other.data(), other.size());
+    if (other.size() > capacity()) {
+      allocate(other.size());
+    }
+    Traits::copy(set_size(other.size()), other.data(), other.size());
   }
   HEADSTART_COLD HEADSTART_CONSTEXPR20 void
   append_in_new_block(const Char *text, size_t count) {
