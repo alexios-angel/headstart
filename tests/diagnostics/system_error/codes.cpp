@@ -20,7 +20,7 @@ CONSTEXPR_20_TEST(error_code, is_no_error_at_first) {
 
 CONSTEXPR_20_TEST(error_code, says_what_it_means) {
   const auto code = hs::make_error_code(hs::errc::no_such_file_or_directory);
-  CHECK(code.message() == "no such file or directory");
+  CHECK(code.message() == "No such file or directory");
   CHECK(code.default_error_condition().message() == code.message());
   const hs::error_code none(-5, hs::system_category());
   CHECK(!none.message().empty());
@@ -49,7 +49,7 @@ CONSTEXPR_20_TEST(error_condition, is_what_a_program_asks_for) {
   CHECK(static_cast<bool>(condition));
   CHECK(condition == hs::make_error_condition(hs::errc::bad_address));
   CHECK(condition != hs::error_condition(hs::errc::io_error));
-  CHECK(condition.message() == "bad address");
+  CHECK(condition.message() == "Bad address");
   condition.assign(5, hs::system_category());
   CHECK(condition.category() == hs::system_category());
   condition.clear();

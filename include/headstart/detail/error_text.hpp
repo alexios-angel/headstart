@@ -118,6 +118,9 @@ inline constexpr unsigned char linux_errors[] =
 #endif
 #endif
 
+/// What a number means that belongs to no error.
+inline constexpr char unknown_error[] = "Unknown error";
+
 /// What the number of an error means. The text lives as long as the program.
 template <int = 0>
 [[nodiscard]] constexpr const char *error_text(int code) noexcept {
@@ -130,7 +133,7 @@ template <int = 0>
   for (; code > 0 && at != end; ++at) {
     code -= *at == '\0' ? 1 : 0;
   }
-  return code == 0 && at != end && *at != '\0' ? at : "Unknown error";
+  return code == 0 && at != end && *at != '\0' ? at : unknown_error;
 }
 
 } // namespace detail
