@@ -24,8 +24,7 @@
 ///     ordered_container      ==, <, <=> and the others, element by element
 ///     reversible_container   rbegin() and rend()
 ///     sequence               push_back(), insert(), assign() and others, in
-///     all
-///                            the forms that stand for one or two of them
+///                            all the forms that stand for one or two of them
 ///
 /// A container derives from the last one that fits, and names itself as Self.
 /// It has begin(), end(), size() and clear(), and for these layers:
@@ -90,6 +89,8 @@ public:
   }
 
 protected:
+  // Only a container can use it, as it asks for the members of one.
+  // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
   container() = default;
 
   /// What `self = other` does.
@@ -99,7 +100,12 @@ protected:
     }
     if constexpr (traits::propagate_on_container_copy_assignment::value) {
       if (!this->shares_memory_with(other)) {
-        self().give_back(); // The new allocator couldn't do it.
+        // The new allocator can't give back the old memory, so both stay until
+        // the copy is there.
+        Self copy(other, other.get_allocator());
+        detail::swap_values(self().alloc_, copy.alloc_);
+        self().swap_elements(copy);
+        return self();
       }
       self().alloc_ = other.alloc_;
     }
