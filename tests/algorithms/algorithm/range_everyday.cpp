@@ -18,10 +18,25 @@ namespace hs = headstart;
 namespace ranges = headstart::ranges;
 namespace views = headstart::views;
 
+namespace {
+/// A text that is compared with strings. Two arrays can't be compared any more
+/// in C++26, so the functions of ranges:: refuse a text in quotes there. std
+/// does the same with GCC 16.
+#if HEADSTART_STANDARD > 202302L
+constexpr hs::string_view text(hs::string_view letters) { return letters; }
+#else
+template <hs::size_t Count>
+constexpr auto text(const char (&letters)[Count]) -> const char (&)[Count] {
+  return letters;
+}
+#endif
+} // namespace
+
 CONSTEXPR_20_TEST(ranges_everyday, words) {
   hs::vector<hs::string> words = {"pear", "fig", "apple", "fig", "kiwi"};
-  CHECK(ranges::find(words, "fig") == words.begin() + 1);
-  CHECK(ranges::count(words, "fig") == 2 && ranges::contains(words, "kiwi"));
+  CHECK(ranges::find(words, text("fig")) == words.begin() + 1);
+  CHECK(ranges::count(words, text("fig")) == 2 &&
+        ranges::contains(words, text("kiwi")));
   ranges::sort(words);
   // The concepts compare the value with itself, too, and GCC warns of that if
   // it is an array.
@@ -41,13 +56,13 @@ CONSTEXPR_20_TEST(ranges_everyday, words) {
   CHECK(words.front() == "pear" && words.back() == "apple");
   const hs::string_view wanted[] = {"pear", "kiwi", "fig", "apple"};
   CHECK(ranges::equal(words, wanted) && ranges::starts_with(words, wanted));
-  const auto others = ranges::remove(words, "fig");
+  const auto others = ranges::remove(words, text("fig"));
   words.erase(others.begin(), others.end());
-  ranges::replace(words, "kiwi", "banana");
+  ranges::replace(words, text("kiwi"), "banana");
   CHECK(words.size() == 3U && words[1] == "banana" && words[2] == "apple");
-  CHECK(ranges::search_n(words, 1, "apple").begin() == words.begin() + 2);
+  CHECK(ranges::search_n(words, 1, text("apple")).begin() == words.begin() + 2);
   ranges::fill(words, "plum");
-  CHECK_EQ(ranges::count(words, "plum"), 3);
+  CHECK_EQ(ranges::count(words, text("plum")), 3);
 }
 
 CONSTEXPR_20_TEST(ranges_everyday, characters) {
@@ -93,7 +108,7 @@ CONSTEXPR_20_TEST(ranges_everyday, maps) {
   hs::map<hs::string, int> ages = {{"Ann", 31}, {"Bob", 25}, {"Zoe", 40}};
   using person = hs::map<hs::string, int>::value_type;
   CHECK(ranges::max_element(ages, {}, &person::second)->first == "Zoe");
-  CHECK(ranges::find(ages, "Bob", &person::first)->second == 25);
+  CHECK(ranges::find(ages, text("Bob"), &person::first)->second == 25);
   const auto is_low = [](int age) { return age < 32; };
   CHECK_EQ(ranges::count_if(ages, is_low, &person::second), 2);
   ranges::for_each(ages, [](int &age) { ++age; }, &person::second);
