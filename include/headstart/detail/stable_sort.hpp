@@ -91,21 +91,23 @@ void sort_rows(T *row, T *other, size_t count, bool goes_over, Compare &less) {
   }
 }
 
-/// A whole number without a sign for each number, in the same order.
+/// A whole number without a sign for each number, in the same order, or in the
+/// opposite one if it `falls`.
 template <class T>
 using digits_of = typename sized_integer<sizeof(T)>::without_sign;
-template <class T> digits_of<T> to_digits(T value) noexcept {
+template <bool Falls, class T> digits_of<T> to_digits(T value) noexcept {
   using digits = digits_of<T>;
   constexpr auto sign = static_cast<digits>(digits{1} << ((8 * sizeof(T)) - 1));
+  digits result = 0;
   if constexpr (is_float<T>) {
     value += T(0); // Now -0 has the same digits as 0, which it is equal to.
-    digits bits = 0;
-    detail::copy_bytes(&bits, &value, sizeof bits);
-    return (bits & sign) != 0 ? ~bits : bits | sign;
+    detail::copy_bytes(&result, &value, sizeof result);
+    result = (result & sign) != 0 ? ~result : result | sign;
   } else {
-    return static_cast<digits>(static_cast<digits>(value) ^
-                               (has_sign<T> ? sign : digits{0}));
+    result = static_cast<digits>(static_cast<digits>(value) ^
+                                 (has_sign<T> ? sign : digits{0}));
   }
+  return static_cast<digits>(Falls ? ~result : result);
 }
 /// Where the elements go whose digit is the first one, the second one and so
 /// on. Before that, how many there are of each.
@@ -113,9 +115,9 @@ struct digit_places {
   size_t place[256];
 };
 /// Moves elements into another row, in the order of one digit.
-template <class T>
+template <bool Falls, class T>
 void sort_by_digit(const T *from, size_t count, T *to, digit_places &places,
-                   size_t shift, digits_of<T> flip) {
+                   size_t shift) {
   size_t sum = 0;
   for (size_t &place : places.place) {
     const size_t many = place;
@@ -123,29 +125,28 @@ void sort_by_digit(const T *from, size_t count, T *to, digit_places &places,
     sum += many;
   }
   for (size_t i = 0; i < count; ++i) {
-    const auto digits = static_cast<digits_of<T>>(to_digits(from[i]) ^ flip);
+    const auto digits = detail::to_digits<Falls>(from[i]);
     to[places.place[(digits >> shift) & 255U]++] = from[i];
   }
 }
 /// Sorts numbers by one digit after the other, beginning with the last one.
-/// With `flip` all bits are turned round, so the greatest one comes first.
-template <class T>
-void sort_by_digits(T *row, T *other, size_t count, digits_of<T> flip) {
+template <bool Falls, class T>
+void sort_by_digits(T *row, T *other, size_t count) {
   digit_places places[sizeof(T)] = {};
   for (size_t i = 0; i < count; ++i) {
-    const auto digits = static_cast<digits_of<T>>(to_digits(row[i]) ^ flip);
+    const auto digits = detail::to_digits<Falls>(row[i]);
     for (size_t digit = 0; digit < sizeof(T); ++digit) {
       ++places[digit].place[(digits >> (8 * digit)) & 255U];
     }
   }
   T *from = row;
   T *to = other;
-  const auto digits = static_cast<digits_of<T>>(to_digits(*row) ^ flip);
+  const auto digits = detail::to_digits<Falls>(*row);
   for (size_t digit = 0; digit < sizeof(T); ++digit) {
     if (places[digit].place[(digits >> (8 * digit)) & 255U] == count) {
       continue; // They all have the same one.
     }
-    detail::sort_by_digit(from, count, to, places[digit], 8 * digit, flip);
+    detail::sort_by_digit<Falls>(from, count, to, places[digit], 8 * digit);
     T *const kept = from;
     from = to;
     to = kept;
@@ -176,10 +177,8 @@ void sort_stably(T *row, size_t count, Compare &less) {
   }
   if constexpr (sorts_by_digits<T, Compare>) {
     if (count >= enough_for_digits<T>) {
-      const bool is_up = is_plain_less<Compare, T>;
-      detail::sort_by_digits(
-          row, room.first, count,
-          static_cast<digits_of<T>>(is_up ? 0 : ~digits_of<T>{0}));
+      detail::sort_by_digits<!is_plain_less<Compare, T>>(row, room.first,
+                                                         count);
       return;
     }
   }
