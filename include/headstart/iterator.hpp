@@ -14,6 +14,7 @@
 // from the single header in C++17.
 #if HEADSTART_CONCEPTS
 #include "detail/common_iterator.hpp"
+#include "detail/const_iterator.hpp"
 #include "detail/counted_iterator.hpp"
 #include "detail/move_sentinel.hpp"
 #include "detail/range_rbegin.hpp"

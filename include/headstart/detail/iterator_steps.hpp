@@ -21,6 +21,27 @@ namespace detail_walk {
 using detail::level;
 
 constexpr level weaker(level a, level b) noexcept { return a < b ? a : b; }
+/// What an iterator can do that takes the steps of an It. Not every one shows
+/// objects in memory, so that this is never more than random access.
+template <class It> constexpr level find_strength() noexcept {
+  if constexpr (!forward_iterator<It>) {
+    return level::input;
+  } else if constexpr (!bidirectional_iterator<It>) {
+    return level::forward;
+  } else if constexpr (!random_access_iterator<It>) {
+    return level::bidirectional;
+  } else {
+    return level::random_access;
+  }
+}
+/// The same for algorithms of C++17, with level::none if they can't use it.
+/// They go by the category, which may be weaker than the concept.
+template <class It> constexpr level find_old_strength() noexcept {
+  return forward_iterator<It>
+             ? detail_walk::weaker(detail::find_level<It>::value,
+                                   level::random_access)
+             : level::none;
+}
 
 template <class Self, level Old> struct old_name {
   using iterator_category = detail::std_tag<Old>;

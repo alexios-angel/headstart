@@ -27,28 +27,12 @@ namespace ranges {
 namespace detail_walk {
 using detail::level;
 
-/// What the iterators of a range can do. An iterator of a view gives no object
-/// in memory, or not the next one, so that it is never more than random.
-template <class R> constexpr level find_strength() noexcept {
-  if constexpr (!forward_range<R>) {
-    return level::input;
-  } else if constexpr (!bidirectional_range<R>) {
-    return level::forward;
-  } else if constexpr (!random_access_range<R>) {
-    return level::bidirectional;
-  } else {
-    return level::random_access;
-  }
-}
+/// What the iterators of a range can do.
 template <class R>
-inline constexpr level strength = detail_walk::find_strength<R>();
-/// The same for algorithms of C++17, with level::none if they can't use it.
-/// They go by the category, which may be weaker than the concept.
+inline constexpr level strength = detail_walk::find_strength<iterator_t<R>>();
 template <class R>
 inline constexpr level old_strength =
-    forward_range<R>
-        ? weaker(detail::find_level<iterator_t<R>>::value, level::random_access)
-        : level::none;
+    detail_walk::find_old_strength<iterator_t<R>>();
 /// And for a view that gives a Result for each element. An algorithm of C++17
 /// wants objects behind an iterator, unless it reads each of them only once.
 template <class R, class Result>
