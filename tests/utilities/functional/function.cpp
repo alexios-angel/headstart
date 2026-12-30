@@ -43,6 +43,27 @@ CONSTEXPR_20_TEST(functional, function_keeps_all_kinds) {
   CHECK_EQ(copy(4), 5);
 }
 
+namespace {
+struct handler {
+  int before;
+  hs::function<int(int)> act;
+};
+template <class F> HEADSTART_CONSTEXPR20 handler make_handler(F act) {
+  return {1, hs::function<int(int)>(act)};
+}
+} // namespace
+
+// In a constant, GCC gives what a function returns another address than its
+// constructor saw.
+CONSTEXPR_20_TEST(functional, function_is_returned_inside_of_another_object) {
+  handler a = make_handler([](int number) { return number + 1; });
+  CHECK_EQ(a.act(2), 3);
+  const long long parts[] = {1, 2, 3, 4};
+  a = make_handler([parts](int number) {
+    return static_cast<int>(parts[0] + parts[3]) + number;
+  });
+  CHECK_EQ(a.act(2), 7);
+}
 CONSTEXPR_20_TEST(functional, function_ends_what_it_keeps) {
   int alive = 0;
   {

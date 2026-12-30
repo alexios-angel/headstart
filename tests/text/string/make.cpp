@@ -76,6 +76,28 @@ CONSTEXPR_20_TEST(string, moves_without_a_copy) {
   CHECK(small.empty()); // NOLINT(bugprone-use-after-move)
 }
 
+namespace {
+struct named {
+  int before;
+  hs::string name;
+};
+HEADSTART_CONSTEXPR20 named make_named(const char *name) {
+  return {1, hs::string(name)};
+}
+} // namespace
+
+// In a constant, GCC gives what a function returns another address than its
+// constructor saw.
+CONSTEXPR_20_TEST(string, is_returned_inside_of_another_object) {
+  named a = make_named("short");
+  a.name += "er";
+  CHECK(a.name == "shorter");
+  named b = make_named("a text that is too long to stay inside");
+  b.name += "!";
+  CHECK(b.name == "a text that is too long to stay inside!");
+  a = make_named("other");
+  CHECK(a.name == "other");
+}
 CONSTEXPR_20_TEST(string, is_assigned) {
   const hs::string all = letters;
   hs::string text = "abc";

@@ -53,6 +53,24 @@ CONSTEXPR_20_TEST(any, keeps_values_of_any_type) {
   CHECK(!a.has_value());
 }
 
+namespace {
+struct boxed {
+  int before;
+  hs::any value;
+};
+template <class T> HEADSTART_CONSTEXPR20 boxed make_boxed(T value) {
+  return {1, hs::any(value)};
+}
+} // namespace
+
+// In a constant, GCC gives what a function returns another address than its
+// constructor saw.
+CONSTEXPR_20_TEST(any, is_returned_inside_of_another_object) {
+  boxed a = make_boxed(3);
+  CHECK_EQ(hs::any_cast<int>(a.value), 3);
+  a = make_boxed(hs::string(long_text));
+  CHECK(hs::any_cast<const hs::string &>(a.value) == long_text);
+}
 CONSTEXPR_20_TEST(any, copies_moves_and_swaps) {
   hs::any a = hs::string(long_text);
   hs::any b = a;
