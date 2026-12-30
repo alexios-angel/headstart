@@ -369,3 +369,11 @@ F:	include/headstart/deque.hpp
 F:	tests/containers/pages.hpp
 T:	tests/containers/deque
 D:	docs/design/0006-nodes.md
+
+STACK
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/stack.hpp
+F:	tests/containers/adaptors.hpp
+T:	tests/containers/stack
+D:	docs/design/0006-nodes.md

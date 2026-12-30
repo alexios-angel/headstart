@@ -46,6 +46,7 @@ from the code.
 | `<shared_mutex>` | 4 of 4 |  |  |  |  |
 | `<source_location>` |  | 1 of 1 |  |  |  |
 | `<span>` |  | 4 of 6 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
+| `<stack>` | 3 of 3 |  |  |  |  |
 | `<stdexcept>` | 9 of 9 |  |  |  |  |
 | `<string>` | 17 of 24 | 3 of 4 |  |  | `getline`, `pmr::basic_string`, `pmr::string`, `pmr::u16string`, `pmr::u32string`, `pmr::u8string`, `pmr::wstring`, `stold` |
 | `<string_view>` | 6 of 6 | 1 of 3 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
@@ -59,4 +60,4 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 2 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash`, `pmr::vector` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<memory_resource>`, `<ostream>`, `<print>`, `<queue>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<stack>`, `<stop_token>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<memory_resource>`, `<ostream>`, `<print>`, `<queue>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<stop_token>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.

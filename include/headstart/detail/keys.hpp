@@ -98,11 +98,6 @@ template <class It, class Node> struct inserted_node {
 // tuple or an array of two.
 template <class Pair> using pair_key = remove_cv_t<tuple_element_t<0, Pair>>;
 template <class Pair> using pair_mapped = tuple_element_t<1, Pair>;
-/// Keeps a guide out if a comparison or a hash is an allocator.
-template <class A, class = int> inline constexpr bool is_allocator = false;
-template <class A>
-inline constexpr bool is_allocator<A, if_allocator<A>> = true;
-template <class F> using if_no_allocator = enable_if_t<!is_allocator<F>, int>;
 
 } // namespace detail
 } // namespace HEADSTART_ABI

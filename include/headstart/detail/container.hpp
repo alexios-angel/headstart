@@ -215,6 +215,17 @@ template <class Range, class T>
 using if_range_of =
     enable_if_t<is_convertible_v<iter_reference<range_iterator<Range>>, T>,
                 int>;
+// Functions and no specialisation, because a container may have an allocate()
+// that is private, and GCC 10 takes that for an error there.
+template <class A, if_allocator<A> = 0> true_type asks_for_allocator(int);
+template <class A> false_type asks_for_allocator(long);
+template <class A>
+inline constexpr bool is_allocator =
+    decltype(detail::asks_for_allocator<A>(0))::value;
+/// Keeps a deduction guide out if a comparison, a hash or a container is an
+/// allocator.
+template <class... F>
+using if_no_allocator = enable_if_t<!(is_allocator<F> || ...), int>;
 
 /// A sequence has emplace_back(args...), emplace(where, args...),
 /// erase(first, last), insert(where, count, value), assign(count, value), and

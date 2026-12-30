@@ -47,6 +47,7 @@
 #include "shared_mutex.hpp"
 #include "source_location.hpp"
 #include "span.hpp"
+#include "stack.hpp"
 #include "stdexcept.hpp"
 #include "string.hpp"
 #include "string_view.hpp"
