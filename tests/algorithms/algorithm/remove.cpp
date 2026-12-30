@@ -50,6 +50,16 @@ CONSTEXPR_TEST(algorithm, removes_every_choice) {
   }
 }
 
+// At run time simple elements take another way, if they are side by side.
+CONSTEXPR_TEST(algorithm, removes_simple_elements) {
+  const double row[] = {1, 2, 1, 3, 1};
+  double other[] = {1, 2, 1, 3, 1};
+  CHECK(hs::remove(other, other + 5, 1) == other + 2);
+  CHECK(other[0] == 2 && other[1] == 3);
+  hs::copy(row, row + 5, other);
+  CHECK(hs::remove(other + 1, other + 4, 3) == other + 3);
+  CHECK(hs::equal(other, other + 3, row) && other[4] == 1);
+}
 CONSTEXPR_TEST(algorithm, removes_one_of_the_elements) {
   int row[] = {1, 2, 1, 3};
   CHECK(hs::remove(row, row + 4, row[0]) == row + 2);

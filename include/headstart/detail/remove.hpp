@@ -14,6 +14,17 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
+/// Copies simple elements from `next` on to `first`, but goes on there only
+/// behind those that stay. So nothing has to be foreseen.
+template <class It, class Test>
+constexpr It keep_simple(It first, It next, It last, Test goes) {
+  for (; next != last; ++next) {
+    const bool stays = !goes(next);
+    *first = *next;
+    first += static_cast<iter_difference<It>>(stays ? 1 : 0);
+  }
+  return first;
+}
 /// Moves the elements to the front for which goes(iterator) is false. They keep
 /// their order.
 template <class It, class Test>
@@ -25,6 +36,11 @@ constexpr It keep_others(It first, It last, Test goes) {
     return first;
   }
   It next = first;
+  if constexpr (copies_block<It, It> && is_simple<iter_value<It>>) {
+    if (!__builtin_is_constant_evaluated()) {
+      return detail::keep_simple(first, ++next, last, goes);
+    }
+  }
   for (++next; next != last; ++next) {
     if (!goes(next)) {
       *first = static_cast<iter_moved<It>>(*next);
