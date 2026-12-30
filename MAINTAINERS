@@ -172,3 +172,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/array.hpp
 T:	tests/containers/array
+
+ROWS THAT BELONG TO SOMEBODY ELSE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/span.hpp
+T:	tests/containers/span
