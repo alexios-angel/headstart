@@ -9,6 +9,7 @@
 #include "any.hpp"
 #include "array.hpp"
 #include "atomic.hpp"
+#include "barrier.hpp"
 #include "bit.hpp"
 #include "bitset.hpp"
 #include "cctype.hpp"

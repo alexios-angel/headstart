@@ -10,6 +10,7 @@ from the code.
 | `<any>` | 5 of 5 |  |  |  |  |
 | `<array>` | 5 of 5 | 1 of 1 |  |  |  |
 | `<atomic>` | 85 of 85 | 12 of 12 |  |  |  |
+| `<barrier>` |  | 1 of 1 |  |  |  |
 | `<bit>` |  | 13 of 13 | 1 of 1 |  |  |
 | `<bitset>` | 2 of 2 |  |  |  |  |
 | `<cctype>` | 14 of 14 |  |  |  |  |

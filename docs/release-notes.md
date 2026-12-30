@@ -39,6 +39,8 @@ The first version. [status.md](status.md) lists what it has.
   for.
 - `<mutex>`, `<shared_mutex>`, `<condition_variable>`, `<semaphore>` and `<latch>` work in a
   constant, too. There is only one thread there, so a wait that nobody can end is an error that
+- `<mutex>`, `<shared_mutex>`, `<condition_variable>`, `<semaphore>`, `<latch>` and `<barrier>` work
+  in a constant, too. There is only one thread there, so a wait that nobody can end is an error that
   names what it waits for.
   - A wait with an end takes any duration and point in time that has the members of those in
     `<chrono>`, so also those of `std`.

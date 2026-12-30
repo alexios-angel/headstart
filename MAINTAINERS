@@ -304,6 +304,12 @@ S:	Complete
 F:	include/headstart/latch.hpp
 T:	tests/threads/latch
 
+BARRIERS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/barrier.hpp
+T:	tests/threads/barrier
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete
