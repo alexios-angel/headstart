@@ -2,6 +2,7 @@
 #define HEADSTART_TYPE_TRAITS_HPP
 
 #include "detail/arithmetic.hpp"
+#include "detail/array_types.hpp"
 #include "detail/common_type.hpp"
 #include "detail/destructible.hpp"
 #include "detail/invoke.hpp"
@@ -42,6 +43,9 @@ HEADSTART_STRUCT(is_const);
 HEADSTART_STRUCT(is_volatile);
 HEADSTART_STRUCT(is_reference);
 HEADSTART_STRUCT(is_lvalue_reference);
+HEADSTART_STRUCT(is_array);
+HEADSTART_STRUCT(is_bounded_array);
+HEADSTART_STRUCT(is_unbounded_array);
 
 HEADSTART_TRAIT(is_rvalue_reference,
                 is_reference_v<T> && !is_lvalue_reference_v<T>);
@@ -51,10 +55,6 @@ HEADSTART_TRAIT(is_pointer, __is_pointer(T));
 HEADSTART_TRAIT(is_member_pointer, __is_member_pointer(T));
 HEADSTART_TRAIT(is_member_function_pointer, __is_member_function_pointer(T));
 HEADSTART_TRAIT(is_member_object_pointer, __is_member_object_pointer(T));
-HEADSTART_TRAIT(is_array, __is_array(T));
-/// An array whose length is known, such as int[3].
-HEADSTART_TRAIT(is_bounded_array, __is_bounded_array(T));
-HEADSTART_TRAIT(is_unbounded_array, __is_unbounded_array(T));
 HEADSTART_TRAIT(is_scoped_enum, __is_scoped_enum(T));
 HEADSTART_TRAIT(is_object, __is_object(T));
 #else
@@ -77,14 +77,6 @@ HEADSTART_TRAIT(is_member_function_pointer,
                 detail::is_plain_member_function<remove_cv_t<T>>);
 HEADSTART_TRAIT(is_member_object_pointer,
                 is_member_pointer_v<T> && !is_member_function_pointer_v<T>);
-template <class T> inline constexpr bool is_bounded_array_v = false;
-template <class T, size_t N>
-inline constexpr bool is_bounded_array_v<T[N]> = true;
-HEADSTART_STRUCT(is_bounded_array);
-template <class T> inline constexpr bool is_unbounded_array_v = false;
-template <class T> inline constexpr bool is_unbounded_array_v<T[]> = true;
-HEADSTART_STRUCT(is_unbounded_array);
-HEADSTART_TRAIT(is_array, is_bounded_array_v<T> || is_unbounded_array_v<T>);
 HEADSTART_TRAIT(is_scoped_enum, detail::is_enum_class<T>);
 HEADSTART_TRAIT(is_object, !is_function_v<T> && !is_reference_v<T> &&
                                !is_same_v<remove_cv_t<T>, void>);
@@ -104,16 +96,6 @@ inline constexpr bool is_scalar_v =
     is_member_pointer_v<T> || is_null_pointer_v<T>;
 HEADSTART_STRUCT(is_scalar);
 
-template <class T> struct remove_extent {
-  using type = T;
-};
-template <class T> struct remove_extent<T[]> {
-  using type = T;
-};
-template <class T, size_t N> struct remove_extent<T[N]> {
-  using type = T;
-};
-template <class T> using remove_extent_t = typename remove_extent<T>::type;
 /// The type of a single element, also if the array has arrays in it.
 template <class T> struct remove_all_extents {
   using type = T;
