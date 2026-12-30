@@ -7,6 +7,7 @@
 #include "detail/fill.hpp"
 #include "detail/find.hpp"
 #include "detail/heap.hpp"
+#include "detail/merge.hpp"
 #include "detail/min_max.hpp"
 #include "detail/pair.hpp"
 #include "detail/remove.hpp"
