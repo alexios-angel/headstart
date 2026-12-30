@@ -26,6 +26,7 @@
 #include "detail/range_ends.hpp"
 #include "detail/range_rbegin.hpp"
 #include "detail/range_to.hpp"
+#include "detail/repeat_view.hpp"
 #include "detail/reverse_view.hpp"
 #include "detail/single_view.hpp"
 #include "detail/split_view.hpp"
