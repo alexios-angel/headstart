@@ -178,7 +178,8 @@ template <class T> volatile bits_of<T> *bits_at(volatile T &place) noexcept {
 }
 template <class T> bits_of<T> to_bits(const T &value) noexcept {
   bits_of<T> bits = 0;
-  detail::copy_bytes(&bits, __builtin_addressof(value), sizeof(T));
+  detail::copy_bytes(
+      &bits, static_cast<const void *>(__builtin_addressof(value)), sizeof(T));
   return bits;
 }
 /// Space for a T that isn't there yet.
@@ -190,13 +191,14 @@ template <class T> union space {
 /// A T from its bytes.
 template <class T> T from_bytes(const volatile void *bytes) noexcept {
   space<T> result;
-  detail::copy_bytes(__builtin_addressof(result.value),
+  detail::copy_bytes(static_cast<void *>(__builtin_addressof(result.value)),
                      const_cast<const void *>(bytes), sizeof(T));
   return result.value;
 }
 template <class T> void write(volatile T &place, const T &value) noexcept {
-  detail::copy_bytes(const_cast<T *>(__builtin_addressof(place)),
-                     __builtin_addressof(value), sizeof(T));
+  detail::copy_bytes(
+      static_cast<void *>(const_cast<T *>(__builtin_addressof(place))),
+      static_cast<const void *>(__builtin_addressof(value)), sizeof(T));
 }
 
 template <class T>

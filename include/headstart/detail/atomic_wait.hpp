@@ -33,7 +33,8 @@ inline constexpr bool has_own_bed = lock_free<T> && sizeof(T) == sizeof(int);
 /// system for nothing.
 template <class T>
 void real_notify(const volatile T &place, bool everybody) noexcept {
-  const volatile void *const here = __builtin_addressof(place);
+  const auto *const here =
+      static_cast<const volatile void *>(__builtin_addressof(place));
   bed &at = beds[atoms::slot_of(here)];
   // This thread has changed the value and looks at the count now. One that
   // wants to sleep counts itself and looks at the value then. Both have a fence
@@ -79,7 +80,8 @@ struct no_end {
 template <class T, class End>
 bool sleep_at_object(const volatile T &place, const T &old, memory_order order,
                      const End &end) noexcept {
-  const volatile void *const here = __builtin_addressof(place);
+  const auto *const here =
+      static_cast<const volatile void *>(__builtin_addressof(place));
   while (true) {
     const bits_of<T> now = atoms::load_bits(place, order);
     if (!atoms::same(atoms::from_bytes<T>(&now), old)) {
@@ -112,7 +114,8 @@ bool sleep_at_counter(const int &counter, const volatile T &place, const T &old,
 template <class T, class End>
 bool sleep_while_same(const volatile T &place, const T &old, memory_order order,
                       const End &end) noexcept {
-  bed &at = beds[atoms::slot_of(__builtin_addressof(place))];
+  bed &at = beds[atoms::slot_of(
+      static_cast<const volatile void *>(__builtin_addressof(place)))];
   const sleeper counted(at);
   if constexpr (has_own_bed<T>) {
     return atoms::sleep_at_object(place, old, order, end);
