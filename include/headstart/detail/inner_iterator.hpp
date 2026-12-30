@@ -16,14 +16,21 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
+/// The tag of std for an iterator with one inside that has this tag. The tag of
+/// a user stays if it doesn't promise random access.
+template <class Tag, level S = level_from<Tag>::value>
+using outer_tag =
+    conditional_t<(S >= level::random_access ||
+                   is_same_v<typename own_tag<std_tag<S>>::type, Tag>),
+                  std_tag<S>, Tag>;
 /// The iterator_category for an iterator with this one inside. There is none if
 /// only the concepts of C++20 know it.
 template <class It, class = void> struct category_of_inner {};
 template <class It>
 struct category_of_inner<
     It, void_t<typename iterator_traits<It>::iterator_category>> {
-  using iterator_category = std_tag<
-      level_from<typename iterator_traits<It>::iterator_category>::value>;
+  using iterator_category =
+      outer_tag<typename iterator_traits<It>::iterator_category>;
 };
 
 #if HEADSTART_CONCEPTS

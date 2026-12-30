@@ -155,6 +155,25 @@ static_assert(std::is_same_v<given<const int *>, const int &&>);
 static_assert(std::is_same_v<given<squares>, int>);
 static_assert(std::is_same_v<given<std::vector<bool>::iterator>,
                              std::vector<bool>::reference>);
+// The tag of a user stays if it doesn't promise random access.
+namespace {
+struct own_tag : hs::bidirectional_iterator_tag {};
+struct own_jumping_tag : hs::random_access_iterator_tag {};
+template <class Tag, class Outer>
+constexpr bool becomes =
+    std::is_same_v<
+        typename hs::move_iterator<kinds::walker<int, Tag>>::iterator_category,
+        Outer> &&
+    std::is_same_v<typename hs::reverse_iterator<
+                       kinds::walker<int, Tag>>::iterator_category,
+                   Outer>;
+} // namespace
+static_assert(becomes<own_tag, own_tag>);
+static_assert(becomes<own_jumping_tag, std::random_access_iterator_tag>);
+static_assert(
+    becomes<hs::contiguous_iterator_tag, std::random_access_iterator_tag>);
+static_assert(
+    becomes<hs::bidirectional_iterator_tag, std::bidirectional_iterator_tag>);
 static_assert(std::is_same_v<hs::move_iterator<int *>::pointer, int *>);
 static_assert(!std::is_convertible_v<int *, hs::move_iterator<int *>>);
 static_assert(!std::is_convertible_v<hs::move_iterator<const int *>,
