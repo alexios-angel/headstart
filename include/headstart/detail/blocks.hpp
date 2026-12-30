@@ -44,7 +44,9 @@ inline void fill_bytes(void *to, unsigned char value, size_t count) noexcept {
                                        size_t count) noexcept {
   return HEADSTART_BLOCK_FUNCTION(memcmp)(a, b, count);
 }
-/// Where a byte is, or nullptr.
+/// Where a byte is, or nullptr. It has to stay a function that isn't constexpr:
+/// GCC 10, 11, and 14 to 16 in C++26 work out __builtin_memchr(text + 3, ...)
+/// in a constexpr function while they compile, and add the 3 twice.
 [[nodiscard]] inline const void *
 find_byte(const void *from, unsigned char value, size_t count) noexcept {
   return HEADSTART_BLOCK_FUNCTION(memchr)(from, value, count);
