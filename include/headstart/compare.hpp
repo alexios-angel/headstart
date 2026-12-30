@@ -1,8 +1,8 @@
 #ifndef HEADSTART_COMPARE_HPP
 #define HEADSTART_COMPARE_HPP
 
-#include "concepts.hpp"
 #include "detail/arithmetic.hpp"
+#include "detail/concepts.hpp"
 #include "detail/relations.hpp"
 
 #if HEADSTART_SYSTEM_HEADER

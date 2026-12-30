@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_MOVE_ITERATOR_HPP
 #define HEADSTART_DETAIL_MOVE_ITERATOR_HPP
 
-#include "../concepts.hpp"
+#include "concepts.hpp"
 #include "inner_iterator.hpp"
 #include "iter_move.hpp"
 

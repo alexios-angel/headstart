@@ -1,11 +1,11 @@
-#ifndef HEADSTART_CONCEPTS_HPP
-#define HEADSTART_CONCEPTS_HPP
+#ifndef HEADSTART_DETAIL_CONCEPTS_HPP
+#define HEADSTART_DETAIL_CONCEPTS_HPP
 
-#include "detail/arithmetic.hpp"
-#include "detail/common_type.hpp"
-#include "detail/destructible.hpp"
-#include "detail/invoke.hpp"
-#include "detail/swap.hpp"
+#include "arithmetic.hpp"
+#include "common_type.hpp"
+#include "destructible.hpp"
+#include "invoke.hpp"
+#include "swap.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

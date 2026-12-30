@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_COMMON_ITERATOR_HPP
 #define HEADSTART_DETAIL_COMMON_ITERATOR_HPP
 
-#include "../expected.hpp"
+#include "expected.hpp"
 #include "iterator_concepts.hpp"
 
 #if HEADSTART_SYSTEM_HEADER

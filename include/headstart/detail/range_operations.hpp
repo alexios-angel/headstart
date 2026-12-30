@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_RANGE_OPERATIONS_HPP
 #define HEADSTART_DETAIL_RANGE_OPERATIONS_HPP
 
-#include "../concepts.hpp"
+#include "concepts.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
