@@ -80,7 +80,7 @@ CONSTEXPR_TEST(functional, zeros_have_one_hash) {
 }
 
 namespace {
-template <int N, class Char> constexpr bool every_byte_counts() {
+template <hs::size_t N, class Char> constexpr bool every_byte_counts() {
   Char text[N] = {};
   const auto before = hs::detail::hash_text(text, N);
   for (Char &c : text) {
