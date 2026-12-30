@@ -6,5 +6,6 @@
 /// headers that it needs.
 
 #include "bit.hpp"
+#include "cstddef.hpp"
 
 #endif

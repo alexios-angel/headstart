@@ -18,6 +18,12 @@ F:	include/headstart/detail/*.hpp
 D:	docs/*.md
 D:	docs/design/*.md
 
+SIZES AND BYTES
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/cstddef.hpp
+T:	tests/support/cstddef
+
 BITS
 M:	Alexios Angel
 S:	Complete
