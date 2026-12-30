@@ -20,8 +20,12 @@ constant.
 | `world.hpp` | `world`, `real_world`, `pretend_world` | |
 | `cstdio.hpp`, `print.hpp`, `filesystem.hpp`, `chrono.hpp`, … | names and behaviour of std | |
 
-Only `detail/target.hpp` chooses a file of the first two layers. No other header asks which system
-or processor it is for, so a new system is one new file and one line.
+`detail/processor.hpp` lists the files of the first layer, and `detail/target.hpp` those of the
+second. Each of them is empty in a program for another target. No other header asks which system or
+processor it is for, so a new one is one new file and one line.
+
+Where Headstart knows neither, `system/unknown.hpp` steps in: threads wait by looking again, and
+there are no files. So atomics and locks compile everywhere, for example in firmware.
 
 ## What a system offers
 
@@ -29,23 +33,31 @@ These functions are in `detail::system`, the same for each system, and none of t
 
 | Function | Linux | Windows | macOS |
 |---|---|---|---|
-| `end_program`, `stop_now` | `exit_group`, a trap | `ExitProcess` | `exit`, `abort` |
+| `end_program` | `exit` | `ExitProcess` | `exit` |
 | `read_some`, `write_some`, `open_file`, `close_file`, `move_to` | the calls of these names | `ReadFile`, … | libSystem |
-| `facts_of`, `remove_name`, `rename_file`, `make_folder`, `next_name` | `newfstatat`, `getdents64`, … | `GetFileAttributesExW`, … | libSystem |
+| `facts_of`, `remove_name`, `rename_file`, `make_folder`, `next_name` | `statx`, `getdents64`, … | `GetFileAttributesExW`, … | libSystem |
 | `get_pages`, `give_pages_back` | `mmap` | `VirtualAlloc` | libSystem |
 | `time_now`, `sleep_for` | `clock_gettime`, `clock_nanosleep` | `QueryPerformanceCounter`, … | libSystem |
 | `random_bytes` | `getrandom` | `ProcessPrng` | `getentropy` |
-| `wait_while`, `wake_one`, `wake_all` | `futex` | `WaitOnAddress`, … | `__ulock_wait`, … |
+| `wait_while`, `wake` | `futex` | `WaitOnAddress`, … | `__ulock_wait`, … |
 | `start_thread`, `join_thread`, `give_way`, `count_processors` | below | `CreateThread`, … | `pthread_create` |
 
-What can fail gives an `expected<value, errc>`. Names of files are UTF-8 everywhere, and the file
-for Windows turns them into UTF-16.
+What can fail gives an `answer`: a number that isn't negative, or an error. It is no `expected`,
+because each lock would have to read that header, too. Names of files are UTF-8 everywhere, and the
+file for Windows turns them into UTF-16. A program that finds a mistake of its own stops with
+`HEADSTART_ABORT`, which needs no system.
 
-**With a C library or without:** on Linux a call goes to the kernel directly in both cases, but not
-these two. `end_program` has to run what the C library wants to do at the end, and a thread that the
-C library doesn't know can't use it. So a hosted program uses `exit` and `pthread_create`, and a
-freestanding one the kernel. Such functions are declared under a name of ours that is bound to the
-symbol, because the program may have included the header of the C library, too.
+**With a C library or without:** on Linux a call goes to the kernel directly in both cases, but for
+three things that belong to the C library:
+
+- **the end of the program**, because the library has to write what is left in its buffers;
+- **threads**, because one that the library doesn't know can't use it;
+- **the clock**, because the library reads it without a call of the kernel: 23 ns and not 520.
+
+These are called by the symbols `exit`, `pthread_create` and `clock_gettime`, under names of ours,
+because the program may have included the headers of the library. `start.hpp` defines the same
+symbols for a program without a C library. So no code asks which kind of program it is in, and
+files that were compiled with and without `-ffreestanding` can be linked together.
 
 ## The world of a program
 
@@ -104,5 +116,6 @@ constexpr auto table = hs::keep([] { return hs::format("{:>8}", 42); });
 - `real_world` and `pretend_world` get the same sequence of random calls, and have to give the same
   answers, but for times and random numbers.
 - A mock of `world` checks what happens when a call fails in the middle.
-- A program without a C library runs on each system, see `HEADSTART_START` in `start.hpp`.
+- Programs without a C library run on each system. One of their files includes `start.hpp`, and
+  they are linked with `-nostdlib -static`.
 - Waits are tested by many threads that count together, with ThreadSanitizer, too.
