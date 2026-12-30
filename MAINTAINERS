@@ -16,6 +16,7 @@ F:	include/headstart/config.hpp
 F:	include/headstart/headstart.hpp
 F:	include/headstart/detail/*.hpp
 T:	tests/support/beside_std
+T:	tests/support/check
 D:	docs/*.md
 D:	docs/design/*.md
 

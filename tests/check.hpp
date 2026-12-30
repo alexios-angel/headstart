@@ -59,6 +59,14 @@ void not_equal(const A &, const B &, const char *file, int line,
 
 // `failed` and `not_equal` aren't constexpr. A constant that comes to one of
 // them is an error, and the compiler shows the line and the values.
+//
+// `holds` has to be a function. With `x ? void() : failed()` the compiler works
+// out an x that it knows, and nothing of it would ever run.
+constexpr void holds(bool good, const char *file, int line, const char *text) {
+  if (!good) {
+    check::failed(file, line, text);
+  }
+}
 template <class A, class B>
 constexpr void equal(const A &a, const B &b, const char *file, int line,
                      const char *text) {
@@ -75,9 +83,7 @@ template <class Test> void twice() {
 } // namespace check
 
 #define CHECK(...)                                                             \
-  (static_cast<bool>(__VA_ARGS__)                                              \
-       ? void()                                                                \
-       : check::failed(__FILE__, __LINE__, #__VA_ARGS__))
+  check::holds(static_cast<bool>(__VA_ARGS__), __FILE__, __LINE__, #__VA_ARGS__)
 #define CHECK_EQ(...)                                                          \
   check::equal(__VA_ARGS__, __FILE__, __LINE__, #__VA_ARGS__)
 
