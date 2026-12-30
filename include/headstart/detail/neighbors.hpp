@@ -119,9 +119,10 @@ template <class It, class... Never>
 
 namespace detail {
 /// Copies each element that isn't the same as the last one that was copied. An
-/// iterator remembers which one that was.
-template <class In, class Out, class Same>
-constexpr Out copy_changes(In first, In last, Out to, Same &same) {
+/// iterator remembers which one that was. The range has at least one element,
+/// and both iterators go on to the end.
+template <class In, class S, class Out, class Same>
+constexpr void copy_changes(In &first, const S &last, Out &to, Same &same) {
   In kept = first;
   *to = *first;
   while (++first != last) {
@@ -130,23 +131,25 @@ constexpr Out copy_changes(In first, In last, Out to, Same &same) {
       *++to = *first;
     }
   }
-  return ++to;
+  ++to;
 }
 /// The same if elements can be read only once, but their copies again.
-template <class In, class Out, class Same>
-constexpr Out copy_changes_back(In first, In last, Out to, Same &same) {
+template <class In, class S, class Out, class Same>
+constexpr void copy_changes_back(In &first, const S &last, Out &to,
+                                 Same &same) {
   *to = *first;
   while (++first != last) {
     if (!detail::truth(same(*to, *first))) {
       *++to = *first;
     }
   }
-  return ++to;
+  ++to;
 }
 /// The same if neither can be read again. Then a third copy is kept.
-template <class In, class Out, class Same>
-constexpr Out copy_changes_once(In first, In last, Out to, Same &same) {
-  iter_value<In> kept = *first;
+template <class T, class In, class S, class Out, class Same>
+constexpr void copy_changes_once(In &first, const S &last, Out &to,
+                                 Same &same) {
+  T kept(*first);
   *to = kept;
   while (++first != last) {
     if (!detail::truth(same(kept, *first))) {
@@ -154,7 +157,7 @@ constexpr Out copy_changes_once(In first, In last, Out to, Same &same) {
       *++to = kept;
     }
   }
-  return ++to;
+  ++to;
 }
 } // namespace detail
 /// Copies a range, but only the first of several elements in a row that are the
@@ -167,14 +170,15 @@ constexpr Out unique_copy(In first, In last, Out to, Same same,
     return to;
   }
   if constexpr (detail::level_of<In> >= level::forward) {
-    return detail::copy_changes(first, last, to, same);
+    detail::copy_changes(first, last, to, same);
   } else if constexpr (detail::level_of<Out> >= level::forward &&
                        is_same_v<detail::iter_value<In>,
                                  detail::iter_value<Out>>) {
-    return detail::copy_changes_back(first, last, to, same);
+    detail::copy_changes_back(first, last, to, same);
   } else {
-    return detail::copy_changes_once(first, last, to, same);
+    detail::copy_changes_once<detail::iter_value<In>>(first, last, to, same);
   }
+  return to;
 }
 template <class In, class Out, class... Never>
 constexpr Out unique_copy(In first, In last, Out to, detail::never<Never>...) {

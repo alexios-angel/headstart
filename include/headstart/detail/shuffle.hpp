@@ -60,9 +60,9 @@ constexpr Out sample_known(In first, unsigned long long left, Out to,
 }
 /// The same for a range that can be read only once. Each element after the
 /// first few takes the place of an earlier one, or of none.
-template <class In, class Out, class Random>
-constexpr Out sample_once(In first, In last, Out to, unsigned long long wanted,
-                          Random &random) {
+template <class In, class S, class Out, class Random>
+constexpr Out sample_once(In first, const S &last, Out to,
+                          unsigned long long wanted, Random &random) {
   using difference = iter_difference<Out>;
   unsigned long long seen = 0;
   for (; first != last && seen < wanted; ++first) {
