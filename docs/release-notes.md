@@ -48,9 +48,10 @@ The first version. [status.md](status.md) lists what it has.
   - A wait with an end takes any duration and point in time that has the members of those in
     `<chrono>`, so also those of `std`.
   - As with `<atomic>`, only x86-64 was tried on a real processor.
-  - Only on Linux and Windows with x86-64 or arm64 does a thread sleep while it waits, and only there
-    does a wait with an end last as long as it says. Elsewhere it looks again and again, for a time
-    that has nothing to do with a clock.
-  - What asks Windows was only built by clang and has only run in wine so far, for x86-64.
+  - Only on Linux, Windows and macOS with x86-64 or arm64 does a thread sleep while it waits, and
+    only there does a wait with an end last as long as it says. Elsewhere it looks again and again,
+    for a time that has nothing to do with a clock.
+  - What asks Windows was only built by clang and has only run in wine so far, for x86-64. What asks
+    macOS was only linked, for arm64, and has never run.
   - `native_handle()` is missing. The locks are Headstart's own and not those of a C library.
 - `<system_error>` works in a constant since C++20.
