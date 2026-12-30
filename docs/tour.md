@@ -193,6 +193,45 @@ Mars: not yet
 4 flags are set
 ```
 
+Some containers only show one element, the one that is next. And a `forward_list` is a `list` that
+saves a pointer in each element, because it only goes one way.
+
+```cpp
+#include <cstdio>
+#include <headstart/forward_list.hpp>
+#include <headstart/queue.hpp>
+#include <headstart/stack.hpp>
+
+namespace hs = headstart;
+
+int main() {
+  hs::priority_queue<int> waiting; // the largest one is next
+  for (const int points : {3, 9, 5}) {
+    waiting.push(points);
+  }
+  hs::stack<int> done; // the one that came last is next
+  while (!waiting.empty()) {
+    std::printf("%d ", waiting.top());
+    done.push(waiting.top());
+    waiting.pop();
+  }
+  std::printf("and %d on top\n", done.top());
+
+  hs::forward_list<int> small = {1, 2, 3};
+  small.remove(2);
+  small.push_front(0);
+  for (const int number : small) {
+    std::printf("%d ", number);
+  }
+  std::printf("\n");
+}
+```
+
+```text
+9 5 3 and 3 on top
+0 1 3 
+```
+
 ## Search and sort
 
 An algorithm takes the first element and the end of what it works on. That way each of them works
@@ -642,4 +681,36 @@ int main() {
 
 ```text
 5050
+```
+
+Whoever works for long looks at a `stop_token` from time to time. A `stop_callback` runs as soon as
+somebody asks to stop, for example to wake a thread that sleeps.
+
+```cpp
+#include <cstdio>
+#include <headstart/stop_token.hpp>
+
+namespace hs = headstart;
+
+int count_steps(hs::stop_source &source) {
+  const hs::stop_token token = source.get_token();
+  int steps = 0;
+  while (!token.stop_requested()) {
+    if (++steps == 3) {
+      source.request_stop(); // most of the time another thread does this
+    }
+  }
+  return steps;
+}
+
+int main() {
+  hs::stop_source source;
+  const hs::stop_callback goodbye(source.get_token(), [] { std::puts("tidying up"); });
+  std::printf("%d steps\n", count_steps(source));
+}
+```
+
+```text
+tidying up
+3 steps
 ```

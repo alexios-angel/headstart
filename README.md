@@ -93,11 +93,24 @@ constexpr hs::string longest(hs::vector<hs::string> words) {
            [](const hs::string &a, const hs::string &b) { return a.size() > b.size(); });
   return words.at(0);
 }
-static_assert(longest({"a", "head", "start"}) == "start"); // C++20, for the memory
+constexpr bool works() { return longest({"a", "head", "start"}) == "start"; }
+static_assert(works()); // C++20, for the memory
 ```
 
-**You wait less.** Each header reads only what it needs, so a compiler has a quarter or less to do
-for most of them.
+**You wait less.** Each header reads only what it needs. This is what one `#include` costs GCC 16 as
+C++20, in millions of instructions:
+
+| | std | Headstart |
+|---|---|---|
+| `<string>` | 1110 | 273 |
+| `<vector>` | 754 | 129 |
+| `<map>` | 722 | 189 |
+| `<algorithm>` | 753 | 358 |
+| `<functional>` | 1058 | 155 |
+| `<tuple>` | 473 | 52 |
+
+Of the 48 headers that were compared, 34 cost a quarter of std's or less. Two small ones cost more:
+`<compare>` and `<new>`.
 
 **It goes where std can't.** A program can do without any library at all, see
 [below](#a-program-without-any-library).
@@ -136,7 +149,8 @@ nothing but its libSystem. The [release notes](docs/release-notes.md) have the f
 
 This is a first version, and it isn't released. [Which names exist](docs/status.md) is counted by a
 program, header by header. These are missing altogether: streams, `format`, `print`, `chrono`,
-`thread`, `random`, `complex`, `filesystem`, `regex` and `locale`.
+`thread`, `future`, `random`, `complex`, `filesystem`, `flat_map`, `flat_set`, `mdspan`, `regex` and
+`locale`.
 
 ## What is different from std
 
@@ -148,7 +162,8 @@ program, header by header. These are missing altogether: streams, `format`, `pri
   `catch (const std::exception &)` doesn't catch it. Catch `const headstart::exception &`.
 - **`vector<bool>` is a vector of `bool`.** Its elements have addresses, and one takes a byte.
 - **`sin`, `exp`, `pow` and the others give the number that is nearest to the exact result**, so the
-  last digit can differ from the one of your libc.
+  last digit can differ from the one of your libc. In a program that sets another direction of
+  rounding, [some of them](docs/release-notes.md) can give the number beside it.
 - **The order in an `unordered_map` is another one**, and so are the numbers that `hash` gives.
 - **`-DHEADSTART_CHECKS=1`** ends the program at a broken promise, such as an index behind the end.
   Files that disagree about it don't link, instead of failing when they run.
@@ -158,7 +173,8 @@ program, header by header. These are missing altogether: streams, `format`, `pri
 | | Compilers | How |
 |---|---|---|
 | Linux, x86-64 | GCC 10 to 14 and 16, clang 11 to 18 and 23, C++17 to 26 | all tests, on a real processor |
-| Linux, i386, armv7, arm64, ppc64le, riscv64, s390x | GCC 13 | all tests, in QEMU |
+| Linux, i386, armv7, ppc64le, riscv64, s390x | GCC 13 | all tests, in QEMU |
+| Linux, arm64 | GCC 13, clang | what threads share, and programs without a library, in QEMU |
 | Windows, x86-64 | clang | programs without a library, in wine |
 | macOS, arm64 | clang | only linked |
 | MSVC and Xcode | | not yet. The code is written for MSVC 14.28 and Xcode 12.3 as well |
