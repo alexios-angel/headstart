@@ -27,6 +27,22 @@ struct counted {
   }
   ~counted() { --alive; }
 };
+/// Has no memory, but knows how much somebody wanted.
+class asked final : public pmr::memory_resource {
+  void *do_allocate(hs::size_t bytes, hs::size_t /*alignment*/) override {
+    wanted = bytes;
+    throw 1;
+  }
+  void do_deallocate(void * /*place*/, hs::size_t /*bytes*/,
+                     hs::size_t /*alignment*/) override {}
+  [[nodiscard]] bool
+  do_is_equal(const memory_resource &other) const noexcept override {
+    return this == &other;
+  }
+
+public:
+  hs::size_t wanted = 0;
+};
 } // namespace
 
 TEST(memory_resource, new_and_delete_align_as_they_are_told) {
@@ -83,6 +99,19 @@ TEST(memory_resource, a_buffer_gets_more_when_it_is_full) {
       place[j] = 'x'; // with a sanitizer: all of it is ours
     }
     from.deallocate(place, size, alignment);
+  }
+}
+
+TEST(memory_resource, a_size_does_not_wrap_around) {
+  const auto most = static_cast<hs::size_t>(-1);
+  for (const hs::size_t less : {0U, 1U, 7U, 8U, 9U, 24U, 40U, 5000U}) {
+    asked upstream;
+    pmr::monotonic_buffer_resource from(&upstream);
+    try {
+      static_cast<void>(from.allocate(most - less, 8));
+    } catch (int) {
+    }
+    CHECK(upstream.wanted >= most - less);
   }
 }
 

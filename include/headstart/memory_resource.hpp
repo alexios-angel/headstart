@@ -302,7 +302,7 @@ private:
   void *do_allocate(size_t bytes, size_t alignment) override {
     size_t gap = gap_before(alignment);
     if (left_ < gap || left_ - gap < bytes) {
-      get_block(bytes + alignment);
+      get_block(bytes, alignment);
       gap = gap_before(alignment);
     }
     char *const place = at_ + gap;
@@ -321,8 +321,11 @@ private:
   [[nodiscard]] size_t gap_before(size_t alignment) const noexcept {
     return (0 - reinterpret_cast<size_t>(at_)) & (alignment - 1);
   }
-  void get_block(size_t bytes) {
-    const size_t size = sizeof(block) + (bytes > next_ ? bytes : next_);
+  void get_block(size_t bytes, size_t alignment) {
+    const size_t room = bytes > next_ ? bytes : next_;
+    const size_t whole = room + sizeof(block) + alignment;
+    // More than a number can say: upstream refuses the largest one instead.
+    const size_t size = whole < room ? static_cast<size_t>(-1) : whole;
     void *const place = upstream_->allocate(size);
     newest_ = detail::make(static_cast<block *>(place), block{newest_, size});
     at_ = reinterpret_cast<char *>(newest_ + 1);
