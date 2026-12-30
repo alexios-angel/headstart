@@ -27,6 +27,7 @@ namespace detail {
 #define HEADSTART_BLOCK_FUNCTION(name) __builtin_##name
 #endif
 
+HEADSTART_TRUSTED_WRITES_BEGIN
 /// Copies bytes to a place that doesn't overlap.
 inline void copy_bytes(void *to, const void *from, size_t count) noexcept {
   HEADSTART_BLOCK_FUNCTION(memcpy)(to, from, count);
@@ -51,6 +52,7 @@ inline void fill_bytes(void *to, unsigned char value, size_t count) noexcept {
 find_byte(const void *from, unsigned char value, size_t count) noexcept {
   return HEADSTART_BLOCK_FUNCTION(memchr)(from, value, count);
 }
+HEADSTART_TRUSTED_WRITES_END
 #undef HEADSTART_BLOCK_FUNCTION
 
 /// Whether move_elements() works at this moment. In a constant only clang can
@@ -71,6 +73,34 @@ constexpr void move_elements(T *to, const T *from, size_t count) noexcept {
 #else
   detail::move_bytes(to, from, count * sizeof(T));
 #endif
+}
+
+/// Whether two places are one. In a constant, GCC before 12 can't compare
+/// places of different objects, and then they aren't.
+template <class T>
+constexpr bool is_same_place(const T *a, const T *b) noexcept {
+#if HEADSTART_GCC && HEADSTART_GCC < 12
+  return __builtin_constant_p(a == b) && a == b;
+#else
+  return a == b;
+#endif
+}
+/// Moves elements to a place that may overlap, also in a constant.
+template <class T>
+constexpr void shift_elements(T *to, const T *from, size_t count) noexcept {
+  if (detail::can_move_elements()) {
+    detail::move_elements(to, from, count);
+    return;
+  }
+  // In a constant < can't compare places of two rows, but == can.
+  size_t before = 0;
+  while (before != count && !detail::is_same_place<T>(from + before, to)) {
+    ++before;
+  }
+  for (size_t i = 0; i < count; ++i) {
+    const size_t at = before == count ? i : count - 1 - i;
+    to[at] = from[at];
+  }
 }
 
 } // namespace detail

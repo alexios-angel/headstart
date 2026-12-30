@@ -137,7 +137,7 @@ template <class Alloc> struct allocator_traits {
       allocation_result<pointer, size_type>
       allocate_at_least(Alloc &alloc, size_type count) {
     if constexpr (decltype(detail::has_at_least<Alloc, size_type>(0))::value) {
-      auto got = alloc.allocate_at_least(count);
+      const auto got = alloc.allocate_at_least(count);
       return {got.ptr, got.count};
     } else {
       return {alloc.allocate(count), count};

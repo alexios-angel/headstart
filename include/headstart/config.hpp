@@ -125,6 +125,22 @@
 #define HEADSTART_CONSTEXPR_THROW
 #endif
 
+/// Between these two GCC doesn't warn of writes behind the end of an object. It
+/// warns of what happens on paths that no program takes, also in the headers of
+/// a system, as soon as they become a part of a user's function.
+#if HEADSTART_GCC >= 11
+#define HEADSTART_TRUSTED_WRITES_BEGIN                                         \
+  _Pragma("GCC diagnostic push")                                               \
+      _Pragma("GCC diagnostic ignored \"-Warray-bounds\"")                     \
+          _Pragma("GCC diagnostic ignored \"-Wrestrict\"")                     \
+              _Pragma("GCC diagnostic ignored \"-Wstringop-overflow\"")        \
+                  _Pragma("GCC diagnostic ignored \"-Wstringop-overread\"")
+#define HEADSTART_TRUSTED_WRITES_END _Pragma("GCC diagnostic pop")
+#else
+#define HEADSTART_TRUSTED_WRITES_BEGIN
+#define HEADSTART_TRUSTED_WRITES_END
+#endif
+
 #if HEADSTART_MSVC
 #define HEADSTART_COLD __declspec(noinline)
 #define HEADSTART_ALWAYS_INLINE __forceinline
