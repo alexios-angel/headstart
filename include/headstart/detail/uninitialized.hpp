@@ -16,6 +16,8 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 
+template <class First, class Second> struct pair;
+
 /// Makes an object of these arguments at a place that has none.
 template <class T, class... Args,
           class = decltype(::new (detail::placement{}, declval<void *>())
@@ -152,6 +154,26 @@ HEADSTART_CONSTEXPR20 To uninitialized_move(From first, From last, To to,
         detail::make(place, headstart::move(*first));
         ++first;
       });
+}
+/// Gives both ends, for which a program needs <utility>.
+template <class From, class Size, class To, class... Never>
+HEADSTART_CONSTEXPR20 pair<From, To>
+uninitialized_move_n(From first, Size count, To to, detail::never<Never>...) {
+  if constexpr (detail::level_of<From> >= detail::level::random_access) {
+    const From last =
+        count > 0 ? first + static_cast<detail::iter_difference<From>>(count)
+                  : first;
+    return {last, headstart::uninitialized_move(first, last, to)};
+  } else {
+    const To end = detail::make_row(
+        to, [&] { return count > 0; },
+        [&](auto *place) {
+          detail::make(place, headstart::move(*first));
+          ++first;
+          --count;
+        });
+    return {first, end};
+  }
 }
 
 /// Makes copies of one value.

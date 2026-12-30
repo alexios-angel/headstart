@@ -2,6 +2,7 @@
 #include "check.hpp"
 
 #include <headstart/iterator.hpp>
+#include <headstart/list.hpp>
 #include <headstart/memory.hpp>
 #include <memory> // clang 14 can't make an owner of nothing in a constant
 
@@ -111,6 +112,23 @@ CONSTEXPR_20_TEST(rows, are_copied_and_moved) {
     memory.deallocate(moved, 2);
   }
   CHECK_EQ(alive, 0);
+}
+
+CONSTEXPR_20_TEST(rows, are_moved_by_their_number) {
+  int from[3] = {1, 2, 3};
+  hs::list<int> one_by_one{4, 5};
+  hs::allocator<int> memory;
+  int *place = memory.allocate(4);
+  const auto both = hs::uninitialized_move_n(from, 3, place);
+  CHECK_EQ(both.first, from + 3);
+  CHECK_EQ(both.second, place + 3);
+  CHECK_EQ(hs::uninitialized_move_n(from, 0, place).second, place);
+  const auto behind =
+      hs::uninitialized_move_n(one_by_one.begin(), 1, place + 3);
+  CHECK_EQ(*behind.first, 5);
+  CHECK_EQ(behind.second, place + 4);
+  CHECK_EQ(place[0] * 100 + place[2] * 10 + place[3], 134);
+  memory.deallocate(place, 4);
 }
 
 CONSTEXPR_20_TEST(rows, are_made_of_one_value_or_none) {
