@@ -4,6 +4,9 @@
 
 **Vectors, strings, maps, sorting, even sines: your compiler can do all of it, so your program doesn't have to.**
 
+That is where the name comes from. Work that is done while a program is built doesn't have to be done
+again each time somebody starts it. So the program has a head start.
+
 Headstart has the names and the behaviour of `std`, in the namespace `headstart`. It works in C++17
 and later, it is quick to compile, and it needs nothing below it: no other C++ library, and no libc.
 
@@ -34,8 +37,9 @@ int main() {
 sin(30) = 0.500
 ```
 
-There is no sine in this program when it is finished, only a table. That is plain C++17. In std, the
-same loop has to wait until your program runs, or until your compiler has C++26.
+There is no sine in this program when it is finished, only a table. That is plain C++17, with every
+compiler. For `std::sin` the standard promises it only since C++26. GCC does it all the same, and
+clang refuses it to this day.
 
 ## Start in a minute
 
@@ -148,7 +152,7 @@ nothing but its libSystem. The [release notes](docs/release-notes.md) have the f
 ## What it can't do yet
 
 This is a first version, and it isn't released. [Which names exist](docs/status.md) is counted by a
-program, header by header. The same page says which goals it misses and which fault is known. These
+program, header by header. The same page says which goals it misses and which faults are known. These
 are missing altogether: streams, `format`, `print`, `chrono`, `thread`, `future`, `random`,
 `complex`, `filesystem`, `flat_map`, `flat_set`, `mdspan`, `regex` and `locale`.
 
