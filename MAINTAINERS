@@ -95,3 +95,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/compare.hpp
 T:	tests/support/compare
+
+TUPLE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/tuple.hpp
+T:	tests/utilities/tuple
