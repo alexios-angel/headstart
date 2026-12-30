@@ -51,14 +51,21 @@ may_read_all([[maybe_unused]] const It &first,
 /// Whether a processor may compare several numbers of this type at once.
 template <class T>
 inline constexpr bool fits_in_rows =
-#if defined(__GNUC__)
+#if HEADSTART_ROWS
     (is_integer<T> || is_one_of<T, float, double>) && sizeof(T) <= 8;
 #else
     false;
 #endif
 template <> inline constexpr bool fits_in_rows<void> = false;
 
-#if defined(__GNUC__)
+// Without rows nobody calls these two.
+template <class T>
+const T *find_in_row(const T *first, const T *last, T value) noexcept;
+template <class T>
+const T *find_word_in_row(const T *first, const T *last, const T *word,
+                          size_t length) noexcept;
+
+#if HEADSTART_ROWS
 template <size_t Size> struct whole_number {
   using type = typename sized_integer<Size>::without_sign;
 };

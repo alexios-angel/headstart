@@ -44,7 +44,7 @@ template <class It> constexpr void reverse_by_steps(It first, It last) {
 
 /// Some bytes as one value, so that they stay in a register.
 template <size_t Size> struct piece {
-#if defined(__GNUC__)
+#if HEADSTART_ROWS
   using type __attribute__((__vector_size__(Size))) = unsigned char;
 #else
   struct type {

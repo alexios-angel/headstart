@@ -71,6 +71,13 @@
 #define HEADSTART_GCC __GNUC__
 #endif
 
+// GCC and clang have types for numbers that are side by side in one register.
+#if HEADSTART_SIMD && !HEADSTART_MSVC
+#define HEADSTART_ROWS 1
+#else
+#define HEADSTART_ROWS 0
+#endif
+
 #if defined(_MSVC_LANG)
 #define HEADSTART_STANDARD _MSVC_LANG
 #else
