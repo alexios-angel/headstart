@@ -292,6 +292,12 @@ S:	Complete
 F:	include/headstart/condition_variable.hpp
 T:	tests/threads/condition_variable
 
+SEMAPHORES
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/semaphore.hpp
+T:	tests/threads/semaphore
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete

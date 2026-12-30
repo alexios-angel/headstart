@@ -38,6 +38,7 @@
 #include "optional.hpp"
 #include "ranges.hpp"
 #include "ratio.hpp"
+#include "semaphore.hpp"
 #include "set.hpp"
 #include "shared_mutex.hpp"
 #include "source_location.hpp"
