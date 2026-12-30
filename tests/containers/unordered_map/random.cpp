@@ -6,7 +6,10 @@
 
 namespace hs = headstart;
 
-#if HEADSTART_STD_MAKES_TUPLES
+// In C++23, clang 16 can't read how std's map takes a list: it doesn't find out
+// that a list is no std::pair.
+#if HEADSTART_STD_MAKES_TUPLES &&                                              \
+    !(defined(__clang__) && __clang_major__ == 16 && __cplusplus > 202002L)
 // They only run, because std::unordered_map isn't constexpr in every version.
 TEST(unordered_map, does_the_same_as_std) {
   CHECK_EQ(

@@ -109,7 +109,9 @@ static_assert(std::is_same_v<hs::tuple_element_t<0, part>, int *> &&
 static_assert(std::is_convertible_v<part, hs::pair<int *, const int *>> &&
               std::is_convertible_v<part, hs::tuple<int *, const int *>> &&
               std::is_convertible_v<part, hs::pair<const int *, const int *>>);
-#if HEADSTART_STD_MAKES_TUPLES
+// In C++23, clang 16 can't ask whether a range becomes a std::pair.
+#if HEADSTART_STD_MAKES_TUPLES &&                                              \
+    !(defined(__clang__) && __clang_major__ == 16 && __cplusplus > 202002L)
 static_assert(std::is_convertible_v<part, std::pair<int *, const int *>>);
 #endif
 static_assert(!std::is_convertible_v<part, hs::pair<int *, int *>> &&
