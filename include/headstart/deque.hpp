@@ -206,7 +206,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
     const bool ends_page = left_on_page(end_) <= 1;
-    if (ends_page) {
+    if (__builtin_expect(ends_page, 0)) {
       make_room_behind(1);
     }
     T *const made = end_.at;
@@ -222,7 +222,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_front(Args &&...args) {
     const bool begins_page = room_in_front() == 0;
-    if (begins_page) {
+    if (__builtin_expect(begins_page, 0)) {
       make_room_in_front(1);
     }
     T *const made = begins_page ? first_.away(-1).at : first_.at - 1;
@@ -674,12 +674,14 @@ private:
 
   /// Gets memory for so many more elements in front of the first one. A page
   /// that is spare at the other end is as good as a new one.
-  HEADSTART_COLD HEADSTART_CONSTEXPR20 void
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
   make_room_in_front(size_type count) {
     begin_pages(count, length / 2);
     const size_type here = length - left_on_page(first_);
-    const size_type more =
-        count <= here ? 0 : ((count - here - 1) / length) + 1;
+    if (count <= here) {
+      return;
+    }
+    const size_type more = ((count - here - 1) / length) + 1;
     if (static_cast<size_type>(first_.page - slots_) < more) {
       get_slots(more, 0);
     }
@@ -695,10 +697,14 @@ private:
     }
   }
   /// The same behind the last one. There is a place for the end, too.
-  HEADSTART_COLD HEADSTART_CONSTEXPR20 void make_room_behind(size_type count) {
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
+  make_room_behind(size_type count) {
     begin_pages(count, 0);
     const size_type here = left_on_page(end_);
-    const size_type more = count < here ? 0 : ((count - here) / length) + 1;
+    if (count < here) {
+      return;
+    }
+    const size_type more = ((count - here) / length) + 1;
     if (static_cast<size_type>(slots_ + slot_count_ - end_.page) <= more) {
       get_slots(0, more);
     }

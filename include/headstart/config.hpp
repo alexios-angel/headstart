@@ -169,6 +169,10 @@
 #define HEADSTART_TRUSTED_WRITES_END
 #endif
 
+/// HEADSTART_COLD is for what hardly ever happens, such as throwing. GCC builds
+/// it for size, and with it everything that always leads there. So never put it
+/// on a function that a constructor always calls, or the whole constructor gets
+/// slow. HEADSTART_NEVER_INLINE only keeps a function out of line.
 #if HEADSTART_MSVC
 #define HEADSTART_COLD __declspec(noinline)
 #define HEADSTART_NEVER_INLINE __declspec(noinline)

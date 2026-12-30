@@ -78,3 +78,11 @@ element, and allocate four times for the first eight.
 
 In a constant, elements move one by one, because there are no bytes there. All other code is the
 same.
+
+## The pages of a deque
+
+A page has up to 1024 bytes, and at least 8 elements. glibc has freed blocks of up to 1032 bytes at
+hand, so a deque of a few elements costs little. The pages of libc++ have 4096 bytes. It clears 1000
+zeros at once, where we have to clear four pages, and needs 259 cycles instead of 337. We have tried
+4096 bytes, too. A copy of 1000 numbers takes only six tenths of the time then, but the first ten
+`push_back`s take a third longer, and so does each `d[i]` with GCC. So the pages stay small.
