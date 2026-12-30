@@ -100,6 +100,14 @@ endfunction()
 # add_area(FOLDER): the program of an area.
 function(add_area folder)
   get_filename_component(area ${folder} NAME)
+  if(IS_DIRECTORY ${folder}/shared AND (WIN32 OR CMAKE_EXE_LINKER_FLAGS MATCHES "-static"))
+    # A static program can't use a shared library, and one for Windows would
+    # need __declspec(dllexport).
+    add_custom_target(test-${area})
+    add_test(NAME test-${area} COMMAND ${CMAKE_COMMAND} -E echo "skipped: no shared libraries")
+    set_tests_properties(test-${area} PROPERTIES SKIP_REGULAR_EXPRESSION "^skipped")
+    return()
+  endif()
   file(GLOB files CONFIGURE_DEPENDS ${folder}/*.cpp)
   set(sources)
   foreach(file IN LISTS files)
@@ -126,9 +134,6 @@ function(add_area folder)
   add_test(NAME test-${area} COMMAND test-${area})
 
   file(GLOB files CONFIGURE_DEPENDS ${folder}/shared/*.cpp)
-  if(WIN32)
-    set(files) # They would need __declspec(dllexport).
-  endif()
   foreach(file IN LISTS files)
     get_filename_component(name ${file} NAME_WE)
     set(name shared-${area}-${name})
