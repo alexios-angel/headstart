@@ -106,6 +106,28 @@ inline int compare(const char *a, const char *b, size_t size) {
   }
   return difference;
 }
+/// Whether none of eight bytes has this value. If one has, the same byte of
+/// `other` is 0.
+inline bool lack(const char *eight, unsigned char value) {
+  constexpr unsigned long long ones = 0x0101010101010101ULL;
+  const unsigned long long other =
+      start::at<unsigned long long>(eight).value ^ (value * ones);
+  return ((other - ones) & ~other & (ones << 7U)) == 0;
+}
+/// The first byte with this value, or nullptr. It looks at eight at once, but
+/// only from an aligned address: such a block is never in a page that isn't
+/// there, even if nothing is behind the byte that it finds.
+inline const char *find(const char *from, unsigned char value, size_t size) {
+  size_t at = 0;
+  while (at < size && static_cast<unsigned char>(from[at]) != value) {
+    ++at;
+    while (reinterpret_cast<size_t>(from + at) % 8 == 0 && at + 8 <= size &&
+           start::lack(from + at, value)) {
+      at += 8;
+    }
+  }
+  return at < size ? from + at : nullptr;
+}
 inline size_t length(const char *text) {
   size_t size = 0;
   while (text[size] != '\0') {

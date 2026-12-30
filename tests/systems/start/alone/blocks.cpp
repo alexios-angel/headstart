@@ -16,6 +16,8 @@ int main() {
   CHECK(memset(to, 5, 3000) == to);
   CHECK(copy[0] == 5 && copy[2999] == 5 && copy[3000] == bytes[2999]);
   CHECK(memcmp(to, bytes, 2) > 0 && memcmp(bytes, to, 2) < 0);
+  CHECK(__builtin_memchr(to, bytes[2999], sizeof(bytes)) == to + 3000);
+  CHECK(__builtin_memchr(to, 6, 3000) == nullptr);
   CHECK(strlen(alone::hidden("four")) == 4);
   CHECK(__builtin_popcountll(alone::hidden(0xf00f000000000001ULL)) == 9);
   return alone::wrong;

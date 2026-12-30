@@ -8,6 +8,9 @@
 
 #include <cstring>
 #include <string>
+#ifdef __linux__
+#include <sys/mman.h>
+#endif
 
 namespace start = headstart::detail::start;
 
@@ -65,6 +68,38 @@ TEST(start, compare_looks_at_the_first_difference) {
     }
   }
 }
+
+TEST(start, find_gives_the_first_one) {
+  const std::string bytes = some_bytes();
+  for (int from = 0; from < 20; ++from) {
+    for (int at = from; at < 100; ++at) {
+      std::string text(200, 'a');
+      text[at] = '\xe1'; // 'a' with its highest bit
+      text[at + 1] = '\xe1';
+      CHECK(start::find(&text[from], 0xe1, 200 - from) == &text[at]);
+      CHECK(start::find(&text[from], 0xe1, at - from) == nullptr);
+      CHECK(start::find(&bytes[from], static_cast<unsigned char>(bytes[at]),
+                        200 - from) == &bytes[at]);
+    }
+  }
+}
+
+#ifdef __linux__
+// Behind the byte that is looked for there is a page that nobody may read.
+TEST(start, find_reads_nothing_behind_the_byte) {
+  constexpr int page = 65536;
+  auto *const pages =
+      static_cast<char *>(mmap(nullptr, 2 * page, PROT_READ | PROT_WRITE,
+                               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+  mprotect(pages + page, page, PROT_NONE);
+  pages[page - 1] = 'x';
+  for (int size = 1; size < 40; ++size) {
+    const char *const from = pages + page - size;
+    CHECK(start::find(from, 'x', 1000) == pages + page - 1);
+  }
+  munmap(pages, 2 * page);
+}
+#endif
 
 TEST(start, length) {
   CHECK_EQ(start::length(""), 0U);

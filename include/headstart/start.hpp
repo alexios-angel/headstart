@@ -69,12 +69,18 @@ namespace detail::start {
 // each variable with a destructor.
 int add_ending(void (*)(void *), void *, void *) __asm__("__cxa_atexit");
 HEADSTART_KEPT void *this_program __asm__("__dso_handle");
+// <cstring> has two functions with this name.
+const void *find_byte(const void *, int, size_t) __asm__("memchr");
 [[noreturn]] void broken_stack() __asm__("__stack_chk_fail");
 [[noreturn]] void function_without_body() __asm__("__cxa_pure_virtual");
 int count_ones(unsigned long long bits) __asm__("__popcountdi2");
 
 HEADSTART_KEPT int add_ending(void (*run)(void *), void *with, void *) {
   return at_the_end.add({run, with}) ? 0 : -1;
+}
+HEADSTART_ONCE const void *find_byte(const void *from, int value, size_t size) {
+  return start::find(static_cast<const char *>(from),
+                     static_cast<unsigned char>(value), size);
 }
 [[noreturn]] HEADSTART_KEPT void broken_stack() {
   HEADSTART_ABORT("something wrote behind an array on the stack");
