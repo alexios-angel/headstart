@@ -124,5 +124,8 @@ A commit is one complete change with its tests, and everything works after it. T
 own. What breaks `main` is taken back first and discussed later. When a user would notice the
 change, the same commit adds a line to [release-notes.md](release-notes.md).
 
+Two changes can each be right alone and wrong together. So whoever brings in the work of others runs
+the whole `./check` after each piece, before the next one.
+
 Before a big change, write one page into `docs/design/`: the problem, the choice, what else you
 tried, with figures.
