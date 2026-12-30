@@ -6,7 +6,7 @@
 
 namespace hs = headstart;
 
-template <class Condition> static constexpr bool looks_first() {
+template <class Condition> static HEADSTART_CONSTEXPR20 bool looks_first() {
   hs::mutex door;
   hs::unique_lock guard(door);
   Condition changed;
