@@ -7,6 +7,7 @@ The first version. [status.md](status.md) lists what it has.
 - A program can do without a C library: it includes `headstart/start.hpp` once, in the file with
   `main`, and is linked with `-nostdlib -static`. So far on Linux, for x86-64 and arm64. On i386,
   armv7, ppc64le, riscv64 and s390x it still needs one.
+  - On arm64 such programs have only run in QEMU so far, not on a real processor.
   - Compile all of its files with `-ffreestanding`. Without it a compiler may call functions of
     `<cstring>` that `start.hpp` doesn't have.
   - Exceptions don't work there. Compile with `-fno-exceptions`, and what would throw one ends the
