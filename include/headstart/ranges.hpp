@@ -18,6 +18,7 @@
 #include "detail/drop_view.hpp"
 #include "detail/elements_view.hpp"
 #include "detail/empty_view.hpp"
+#include "detail/enumerate_view.hpp"
 #include "detail/filter_view.hpp"
 #include "detail/from_range.hpp"
 #include "detail/iota_view.hpp"
