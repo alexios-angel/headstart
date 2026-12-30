@@ -13,6 +13,7 @@
 #include "detail/range_adaptor.hpp"
 #include "detail/range_concepts.hpp"
 #include "detail/range_ends.hpp"
+#include "detail/range_rbegin.hpp"
 #include "detail/single_view.hpp"
 #include "detail/subrange.hpp"
 #include "detail/transform_view.hpp"
