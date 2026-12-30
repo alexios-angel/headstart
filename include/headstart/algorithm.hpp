@@ -16,6 +16,7 @@
 #include "detail/pair.hpp"
 #include "detail/remove.hpp"
 #include "detail/rotate.hpp"
+#include "detail/search.hpp"
 #include "detail/shuffle.hpp"
 #include "detail/sort.hpp"
 #include "detail/stable_sort.hpp"
