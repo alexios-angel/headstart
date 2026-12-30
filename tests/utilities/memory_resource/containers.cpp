@@ -1,6 +1,7 @@
 // Containers whose memory comes from a resource.
 #include "check.hpp"
 
+#include <headstart/forward_list.hpp>
 #include <headstart/list.hpp>
 #include <headstart/map.hpp>
 #include <headstart/memory_resource.hpp>
@@ -54,6 +55,8 @@ TEST(memory_resource, gives_memory_to_all_containers) {
     hs::pmr::vector<int> numbers({1, 2, 3}, &from);
     CHECK(from.bytes >= 12);
     hs::pmr::list<int> line({1, 2}, &from);
+    hs::pmr::forward_list<int> chain({1, 2}, &from);
+    CHECK(chain.get_allocator().resource() == &from);
     hs::pmr::unordered_set<int> set(&from);
     set.insert(5);
     const int before = from.calls;

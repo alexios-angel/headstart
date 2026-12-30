@@ -5,6 +5,7 @@
 #include "detail/from_range.hpp"
 #include "detail/front_sequence.hpp"
 #include "detail/node.hpp"
+#include "detail/pmr.hpp"
 #include "detail/sort_links.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -544,6 +545,12 @@ HEADSTART_CONSTEXPR20 typename forward_list<T, Alloc>::size_type
 erase_if(forward_list<T, Alloc> &from, Predicate passes) {
   return from.remove_if(passes);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class T>
+using forward_list = headstart::forward_list<T, polymorphic_allocator<T>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
