@@ -60,7 +60,16 @@ Each of these has cost somebody an hour. `./check` finds most of them, but not w
   the whole object in a constant of GCC 12. Leave it out, or put the member last.
 - In a constant, clang 11 ends a parameter that was handed over by value as it was at the start.
   Take a `T &&` if the function moves something out of it.
-- clang 11 and GCC 11 can't read a `mutable` member in a constant.
+- clang 11 and GCC before 13 can't read a `mutable` member in a constant.
+- clang 11 never ends a `const` local variable if a constant could work out its first value and has
+  nothing to end there. That matters where a function says something else in a constant than at run
+  time. `HEADSTART_CONSTEXPR_CAUGHT` in `detail/exception_ptr.hpp` is the way out.
+- GCC 11 and 12 find a virtual destructor in a constant only if it has a body. `= default` isn't
+  enough, and neither is the one that a class template gets without a word.
+- GCC 14 ends the strings of a list twice in a constant if they are made from texts, those of std
+  too. Write `{string("...")}`.
+- A name that is only declared in a header, such as the default `less` of a class, breaks only the
+  programs that include nothing else. Test each class with its defaults and its own header alone.
 - In C++17, clang registers the end of each global whose destructor somebody has written, which
   needs a C++ library. `[[clang::no_destroy]]` keeps it from doing so.
 - A placement `new` that says `noexcept` makes compilers test every result for null. Ours doesn't.
