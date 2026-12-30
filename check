@@ -65,7 +65,7 @@ JOBS = [
     Job("gcc-16", brew="gcc binutils", compiler=f"{BREW}/bin/g++-16", standards="17 20 23 26"),
     *[Job(f"clang-{version}", "ubuntu-22.04", f"clang-{version}", compiler=f"clang++-{version}")
       for version in (11, 12, 13)],
-        *[Job(f"clang-{version}", packages=f"clang-{version}", compiler=f"clang++-{version}")
+    *[Job(f"clang-{version}", packages=f"clang-{version}", compiler=f"clang++-{version}")
       for version in (14, 15)],
     *[Job(f"clang-{version}", packages=f"clang-{version}", compiler=f"clang++-{version}",
           standards="17 20 23") for version in (16, 17, 18)],
@@ -203,9 +203,12 @@ def check_job(name, standard):
         return check_all(standard)
     env = msvc_environment(job.toolset) if job.toolset else dict(os.environ)
     env["CXX"] = job.compiler
-    options = [f"-DCMAKE_CXX_FLAGS={job.flags}"] if job.flags else []
+    # Some faults of compilers and programs show only with optimization. check_all is without it.
+    options = ["-DCMAKE_BUILD_TYPE=Release"]
+    if job.flags:
+        options.append(f"-DCMAKE_CXX_FLAGS={job.flags}")
     if job.emulator:
-                options += [f"-DCMAKE_CROSSCOMPILING_EMULATOR={job.emulator}", "-DCMAKE_SYSTEM_NAME=Linux",
+        options += [f"-DCMAKE_CROSSCOMPILING_EMULATOR={job.emulator}", "-DCMAKE_SYSTEM_NAME=Linux",
                     "-DCMAKE_EXE_LINKER_FLAGS=-static"]
     for each in job.standards.split():
         test(f"{name}-{each}", each, options=options, env=env)
