@@ -1,5 +1,6 @@
 // weak_ptr and enable_shared_from_this: who knows an object without owning it.
 #include "check.hpp"
+#include "threads/together.hpp"
 
 #include <headstart/memory.hpp>
 #include <headstart/string_view.hpp>
@@ -95,6 +96,33 @@ TEST(memory, no_owner_of_what_has_ended) {
   CHECK(fails([&] { return nobody.shared_from_this(); }));
 }
 #endif
+
+namespace {
+void come_and_go(const hs::shared_ptr<int> &owner,
+                 const hs::weak_ptr<int> &watcher) {
+  for (int i = 0; i < 20000; ++i) {
+    const hs::shared_ptr<int> one = i % 2 == 0 ? owner : watcher.lock();
+    const hs::weak_ptr<int> other = one;
+    CHECK(other.lock() == one);
+  }
+}
+} // namespace
+
+// Each thread has owners and watchers of its own.
+TEST(memory, threads_share_a_count) {
+  int calls = 0;
+  int object = 0;
+  {
+    const hs::shared_ptr<int> owner(&object, [&](const int *) { ++calls; });
+    const hs::weak_ptr<int> watcher = owner;
+    check::together(2, "owners in two threads", [&](int) {
+      const hs::shared_ptr<int> mine = owner;
+      come_and_go(mine, watcher);
+    });
+    CHECK_EQ(calls, 0);
+  }
+  CHECK_EQ(calls, 1);
+}
 
 CONSTEXPR_20_TEST(memory, watchers_are_exchanged) {
   const auto five = hs::make_shared<int>(5);
