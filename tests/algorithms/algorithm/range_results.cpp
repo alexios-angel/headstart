@@ -62,8 +62,9 @@ CONSTEXPR_TEST(ranges_results, the_same_type_twice_or_a_bool) {
   const ranges::min_max_result<int *> ends{a, a + 2};
   const ranges::min_max_result<const int *> seen = ends;
   CHECK(seen.min == a && seen.max == a + 2);
+  ranges::min_max_result<amount> amounts{amount{1}, amount{4}};
   const ranges::min_max_result<int> numbers =
-      ranges::min_max_result<amount>{amount{1}, amount{4}};
+      static_cast<ranges::min_max_result<amount> &&>(amounts);
   CHECK(numbers.min == 1 && numbers.max == 4);
   const ranges::in_found_result<int *> found{a + 1, true};
   const ranges::in_found_result<const int *> same = found;
