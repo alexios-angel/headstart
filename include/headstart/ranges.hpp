@@ -10,6 +10,7 @@
 #include "detail/common_view.hpp"
 #include "detail/dangling.hpp"
 #include "detail/drop_view.hpp"
+#include "detail/elements_view.hpp"
 #include "detail/empty_view.hpp"
 #include "detail/filter_view.hpp"
 #include "detail/join_view.hpp"
