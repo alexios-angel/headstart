@@ -60,7 +60,7 @@ public:
     if (!is_constant_evaluated()) {
       return real_wait(lock, end);
     }
-    if (is_same_v<End, atoms::no_end>) {
+    if (!end.comes()) {
       nobody_can_notify_a_condition_variable_in_this_constant();
     }
     // clang calls both functions in `a ? f() : g()` if a constant could call

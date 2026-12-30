@@ -77,6 +77,7 @@ public:
     const long long gone = length_ > 0 ? system::time_now(true) - begin_ : 0;
     return gone < length_ ? length_ - gone : 0;
   }
+  static constexpr bool comes() noexcept { return true; }
 
 private:
   long long length_;

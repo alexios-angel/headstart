@@ -34,7 +34,7 @@ public:
     if (!is_constant_evaluated()) {
       return wait_and_lock(end);
     }
-    if (is_same_v<End, atoms::no_end>) {
+    if (!end.comes()) {
       this_constant_locks_what_it_has_locked_already();
     }
     return false;

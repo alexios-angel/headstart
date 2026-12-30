@@ -86,7 +86,7 @@ private:
     }
   }
   template <class End> static constexpr bool refuse() noexcept {
-    if (is_same_v<End, atoms::no_end>) {
+    if (!End::comes()) {
       this_constant_waits_for_a_lock_that_it_has_itself();
     }
     return false;

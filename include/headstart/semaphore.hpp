@@ -90,7 +90,7 @@ private:
       return detail::atoms::real_wait(count_, number{0}, memory_order::relaxed,
                                       end);
     }
-    if (is_same_v<End, detail::atoms::no_end>) {
+    if (!end.comes()) {
       detail::nobody_can_release_the_semaphore_that_this_constant_waits_for();
     }
     return false;
