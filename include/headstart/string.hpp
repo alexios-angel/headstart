@@ -850,8 +850,9 @@ constexpr int stoi(string_view text, size_t *count = nullptr, int base = 10) {
 #define HEADSTART_STRING_TO(name, type, view)                                  \
   template <int Never = 0>                                                     \
   constexpr type name(view text, size_t *count = nullptr, int base = 10) {     \
-    return detail::read_whole_text<detail::when_used<Never, type>>(            \
-        text.begin(), text.end(), count, base);                                \
+    using number = detail::when_used<Never, type>;                             \
+    return detail::read_whole_text<number>(text.begin(), text.end(), count,    \
+                                           base);                              \
   }                                                                            \
   static_assert(true)
 HEADSTART_STRING_TO(stoi, int, wstring_view);

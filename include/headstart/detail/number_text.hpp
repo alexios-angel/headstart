@@ -89,12 +89,14 @@ constexpr whole_start<Char> find_base(const Char *at, const Char *end,
                                       int base) noexcept {
   const bool zero = at != end && *at == '0';
   if (zero && end - at > 2) {
-    const int letter = static_cast<int>(at[1]) | 32;
+    const Char letter = at[1];
     const unsigned digit = detail::digit_value(at[2]);
-    if (letter == 'x' && digit < 16 && (base == 0 || base == 16)) {
+    if ((letter == 'x' || letter == 'X') && digit < 16 &&
+        (base == 0 || base == 16)) {
       return {at + 2, 16};
     }
-    if (letter == 'b' && digit < 2 && (base == 0 || base == 2)) {
+    if ((letter == 'b' || letter == 'B') && digit < 2 &&
+        (base == 0 || base == 2)) {
       return {at + 2, 2};
     }
   }
@@ -152,7 +154,7 @@ constexpr T read_whole_text(const Char *first, const Char *last, size_t *count,
   HEADSTART_EXPECT(base == 0 || (base >= 2 && base <= 36),
                    "the base is neither 0 nor from 2 to 36");
   constexpr uint64 largest =
-      static_cast<uint64>(-1) >> (64 - 8 * sizeof(T) + (has_sign<T> ? 1 : 0));
+      static_cast<uint64>(-1) >> (64 - (8 * sizeof(T)) + (has_sign<T> ? 1 : 0));
   const number_start<Char> start = detail::find_number(first, last);
   const whole_start<Char> begin = detail::find_base(start.digits, last, base);
   const whole_text<Char> all =
@@ -172,7 +174,7 @@ constexpr T read_float_text(const Char *first, const Char *last,
   const Char *end = nullptr;
   T value = 0;
   errc error = no_error;
-  if (last - at > 2 && *at == '0' && (static_cast<int>(at[1]) | 32) == 'x') {
+  if (last - at > 2 && *at == '0' && (at[1] == 'x' || at[1] == 'X')) {
     end = detail::read_float(at + 2, last, negative, value, chars_format::hex,
                              error);
   }
