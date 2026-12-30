@@ -42,32 +42,50 @@ template <class It> constexpr void reverse_by_steps(It first, It last) {
   }
 }
 
+/// Some bytes as one value, so that they stay in a register.
+template <size_t Size> struct piece {
+#if defined(__GNUC__)
+  using type __attribute__((__vector_size__(Size))) = unsigned char;
+#else
+  struct type {
+    unsigned char bytes[Size];
+  };
+#endif
+};
+/// Exchanges as much of two blocks as there are whole steps, and says how much
+/// is left.
+template <size_t Step>
+size_t swap_by_steps(unsigned char *&a, unsigned char *&b,
+                     size_t count) noexcept {
+  unsigned char *left = a;
+  unsigned char *right = b;
+  for (; count >= Step; count -= Step) {
+    typename piece<Step>::type kept_left;
+    typename piece<Step>::type kept_right;
+    detail::copy_bytes(&kept_left, left, Step);
+    detail::copy_bytes(&kept_right, right, Step);
+    detail::copy_bytes(left, &kept_right, Step);
+    detail::copy_bytes(right, &kept_left, Step);
+    left += Step;
+    right += Step;
+  }
+  a = left;
+  b = right;
+  return count;
+}
 /// Exchanges two blocks that don't overlap. This and the next one are templates
 /// only because GCC reads a loop in half the time then.
 template <int = 0>
 void swap_blocks(unsigned char *a, unsigned char *b, size_t count) noexcept {
-  constexpr size_t step = 32;
-  for (; count >= step; count -= step) {
-    unsigned char kept_a[step];
-    unsigned char kept_b[step];
-    detail::copy_bytes(kept_a, a, step);
-    detail::copy_bytes(kept_b, b, step);
-    detail::copy_bytes(a, kept_b, step);
-    detail::copy_bytes(b, kept_a, step);
-    a += step;
-    b += step;
-  }
-  for (; count > 0; --count) {
-    const unsigned char kept = *a;
-    *a++ = *b;
-    *b++ = kept;
-  }
+  count = detail::swap_by_steps<16>(a, b, count);
+  count = detail::swap_by_steps<4>(a, b, count);
+  detail::swap_by_steps<1>(a, b, count);
 }
 
 /// Exchanges two blocks of bytes that follow each other.
 template <int = 0>
 void rotate_blocks(unsigned char *first, size_t left, size_t right) noexcept {
-  constexpr size_t room = 256;
+  constexpr size_t room = 1024;
   // The smaller block changes places with as much of the larger one, which
   // brings one of them to where it belongs. The rest is a smaller case.
   while (left > room && right > room) {

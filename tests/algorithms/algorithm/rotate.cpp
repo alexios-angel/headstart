@@ -117,8 +117,8 @@ CONSTEXPR_TEST(algorithm, uses_the_swap_of_a_type) {
   CHECK(row[0].swaps == 1 && row[2].swaps == 1);
 }
 
-// At run time only, as they need memory. Blocks of 256 bytes and more take
-// another way than small ones.
+// At run time only, as they need memory. Two blocks of more than 1024 bytes
+// take another way than small ones.
 TEST(algorithm, turns_blocks_as_std_does) {
   check_as_std<unsigned char>();
   check_as_std<unsigned short>();
