@@ -10,6 +10,13 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 
+namespace detail {
+// Not the compiler's __is_pointer: libstdc++ takes this name for itself, after
+// which clang doesn't know it any more.
+template <class T> inline constexpr bool is_plain_pointer = false;
+template <class T> inline constexpr bool is_plain_pointer<T *> = true;
+} // namespace detail
+
 template <class T> class reference_wrapper;
 
 #if HEADSTART_KIND_BUILTINS

@@ -1,0 +1,74 @@
+#ifndef HEADSTART_DETAIL_ADVANCE_HPP
+#define HEADSTART_DETAIL_ADVANCE_HPP
+
+#include "iterator_traits.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Steps of an iterator: at once where it can jump, or one by one.
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+
+namespace detail {
+template <class It> constexpr void walk(It &it, iter_difference<It> count) {
+  for (; count > 0; --count) {
+    ++it;
+  }
+  if constexpr (level_of<It> >= level::bidirectional) {
+    for (; count < 0; ++count) {
+      --it;
+    }
+  }
+}
+} // namespace detail
+
+/// Moves an iterator by a number of steps, which may be negative if it can go
+/// back.
+template <class It, class Distance, class... Never>
+constexpr void advance(It &it, Distance count, detail::never<Never>...) {
+  const auto steps = static_cast<detail::iter_difference<It>>(count);
+  if constexpr (detail::level_of<It> >= detail::level::random_access) {
+    it += steps;
+  } else {
+    detail::walk(it, steps);
+  }
+}
+
+/// How many steps lead from the first iterator to the last.
+template <class It, class... Never>
+[[nodiscard]] constexpr detail::iter_difference<It>
+distance(It first, It last, detail::never<Never>...) {
+  if constexpr (detail::level_of<It> >= detail::level::random_access) {
+    return last - first;
+  } else {
+    detail::iter_difference<It> count = 0;
+    for (; first != last; ++first) {
+      ++count;
+    }
+    return count;
+  }
+}
+
+/// The iterator that is some steps after this one.
+template <class It, class... Never>
+[[nodiscard]] constexpr It next(It it, detail::iter_difference<It> count = 1,
+                                detail::never<Never>...) {
+  headstart::advance(it, count);
+  return it;
+}
+/// The iterator that is some steps before this one.
+template <class It, class... Never>
+[[nodiscard]] constexpr It prev(It it, detail::iter_difference<It> count = 1,
+                                detail::never<Never>...) {
+  headstart::advance(it, -count);
+  return it;
+}
+
+} // namespace HEADSTART_ABI
+} // namespace headstart
+
+#endif

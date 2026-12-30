@@ -1,0 +1,105 @@
+// The way back, and begin(), size() and the like.
+#include "check.hpp"
+
+#include <headstart/iterator.hpp>
+#include <headstart/type_traits.hpp>
+
+#include <algorithm>
+#include <iterator>
+#include <vector>
+
+namespace hs = headstart;
+
+namespace {
+constexpr int numbers[] = {1, 2, 3, 4, 5};
+struct point {
+  int x;
+};
+/// A container with the least that these functions need.
+struct box {
+  int values[3] = {7, 8, 9};
+  constexpr int *begin() { return values; }
+  constexpr const int *begin() const { return values; }
+  constexpr int *end() { return values + 3; }
+  constexpr const int *end() const { return values + 3; }
+  constexpr int *data() { return values; }
+  constexpr const int *data() const { return values; }
+  constexpr unsigned size() const { return 3; }
+  constexpr bool empty() const { return false; }
+};
+} // namespace
+
+CONSTEXPR_TEST(iterator, goes_from_back_to_front) {
+  const auto first = hs::rbegin(numbers);
+  const auto last = hs::rend(numbers);
+  int sum = 0;
+  for (auto it = first; it != last; ++it) {
+    sum = sum * 10 + *it;
+  }
+  CHECK_EQ(sum, 54321);
+  CHECK_EQ(last - first, 5);
+  CHECK_EQ(first[1], 4);
+  CHECK_EQ(*(first + 2), 3);
+  CHECK_EQ(*(2 + first), 3);
+  CHECK_EQ(*(last - 1), 1);
+  CHECK(first < last);
+  CHECK(last > first);
+  CHECK(first <= first);
+  CHECK(last >= first);
+  CHECK(first == hs::make_reverse_iterator(numbers + 5));
+  auto it = first;
+  it += 3;
+  CHECK_EQ(*it, 2);
+  it -= 1;
+  CHECK_EQ(*it--, 3);
+  CHECK_EQ(*it++, 4);
+  CHECK_EQ(*--it, 4);
+  CHECK(it.base() == numbers + 4);
+}
+
+CONSTEXPR_TEST(iterator, points_to_members_and_converts) {
+  point points[] = {{1}, {2}};
+  hs::reverse_iterator<point *> it(points + 2);
+  CHECK_EQ(it->x, 2);
+  hs::reverse_iterator<const point *> other = it;
+  CHECK(other == it);
+  ++it;
+  other = it;
+  CHECK_EQ(other->x, 1);
+}
+static_assert(!hs::is_convertible_v<hs::reverse_iterator<const int *>,
+                                    hs::reverse_iterator<int *>>);
+static_assert(!hs::is_convertible_v<int *, hs::reverse_iterator<int *>>);
+
+CONSTEXPR_TEST(iterator, access_to_containers_and_arrays) {
+  box b;
+  const box &c = b;
+  CHECK_EQ(*hs::begin(b), 7);
+  CHECK_EQ(hs::end(c) - hs::cbegin(b), 3);
+  CHECK_EQ(hs::size(b), 3U);
+  CHECK_EQ(hs::ssize(b), 3);
+  CHECK(!hs::empty(b));
+  CHECK_EQ(hs::data(c)[2], 9);
+  *hs::data(b) = 1;
+  CHECK_EQ(*hs::cbegin(b), 1);
+  static_assert(hs::is_same_v<decltype(hs::cend(b)), const int *>);
+  CHECK_EQ(hs::size(numbers), 5U);
+  CHECK_EQ(hs::ssize(numbers), 5);
+  CHECK(!hs::empty(numbers));
+  CHECK(hs::data(numbers) == hs::begin(numbers));
+  CHECK_EQ(hs::end(numbers) - hs::begin(numbers), 5);
+  CHECK_EQ(*hs::crbegin(numbers), 5);
+  CHECK_EQ(*(hs::crend(numbers) - 1), 1);
+}
+
+// At run time only, as the algorithms of std aren't constexpr in C++17.
+TEST(iterator, works_in_algorithms_of_std) {
+  std::vector<int> v = {3, 1, 2};
+  std::sort(hs::rbegin(v), hs::rend(v));
+  CHECK_EQ(v[0], 3);
+  int array[] = {3, 1, 2};
+  std::sort(hs::rbegin(array), hs::rend(array));
+  CHECK_EQ(array[0], 3);
+  CHECK_EQ(array[2], 1);
+  CHECK_EQ(std::distance(hs::rbegin(array), hs::rend(array)), 3);
+}

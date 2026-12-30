@@ -14,6 +14,7 @@
 #include "expected.hpp"
 #include "functional.hpp"
 #include "initializer_list.hpp"
+#include "iterator.hpp"
 #include "limits.hpp"
 #include "new.hpp"
 #include "optional.hpp"

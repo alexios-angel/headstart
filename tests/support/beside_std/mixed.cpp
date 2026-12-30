@@ -73,7 +73,14 @@ TEST(beside_std, calls_that_find_both_choose_std) {
   CHECK_EQ(hs::get<0>(array[0].value), 3);
 
   std::vector<hs::tuple<int>> v(3, hs::tuple<int>(7));
-  CHECK(v.data() == addressof(v[0]));
+  CHECK_EQ(distance(begin(v), end(v)), 3);
+  // Without the 1, GCC doesn't look at the parameter that decides.
+  CHECK_EQ(hs::get<0>(*next(begin(v), 1)), 7);
+  CHECK_EQ(hs::get<0>(*prev(end(v), 2)), 7);
+  CHECK_EQ(hs::get<0>(*rbegin(v)), 7);
+  CHECK_EQ(size(v), 3U);
+  CHECK(!empty(v));
+  CHECK(data(v) == addressof(v[0]));
   const derived old = exchange(a, derived(9));
   CHECK_EQ(hs::get<0>(old), 2);
   CHECK_EQ(hs::get<0>(as_const(a)), 9);

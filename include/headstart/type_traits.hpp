@@ -59,8 +59,6 @@ HEADSTART_TRAIT(is_scoped_enum, __is_scoped_enum(T));
 HEADSTART_TRAIT(is_object, __is_object(T));
 #else
 namespace detail {
-template <class T> inline constexpr bool is_plain_pointer = false;
-template <class T> inline constexpr bool is_plain_pointer<T *> = true;
 template <class T> inline constexpr bool is_plain_member_pointer = false;
 template <class T, class Class>
 inline constexpr bool is_plain_member_pointer<T Class::*> = true;
