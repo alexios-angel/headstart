@@ -6,7 +6,9 @@
 // A range is a concept, so C++17 has none of this. A header of ours that these
 // include has to be read before this line somewhere, see iterator.hpp.
 #if HEADSTART_CONCEPTS
+#include "detail/all_view.hpp"
 #include "detail/dangling.hpp"
+#include "detail/range_adaptor.hpp"
 #include "detail/range_concepts.hpp"
 #include "detail/range_ends.hpp"
 #include "detail/subrange.hpp"

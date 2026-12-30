@@ -15,11 +15,19 @@
 #if HEADSTART_CONCEPTS
 namespace headstart {
 inline namespace HEADSTART_ABI {
+template <class Char, class Traits> class basic_string_view;
+template <class T, size_t Extent> class span;
+
 namespace ranges {
 
 /// Specialise it as true for a type whose iterators may outlive its objects,
 /// such as a view of something else.
 template <class T> inline constexpr bool enable_borrowed_range = false;
+template <class Char, class Traits>
+inline constexpr bool enable_borrowed_range<basic_string_view<Char, Traits>> =
+    true;
+template <class T, size_t Extent>
+inline constexpr bool enable_borrowed_range<span<T, Extent>> = true;
 /// Specialise it as true for a type with a size() that means something else, or
 /// that takes too long.
 template <class T> inline constexpr bool disable_sized_range = false;
