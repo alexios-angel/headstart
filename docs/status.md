@@ -44,6 +44,7 @@ from the code.
 | `<numeric>` | 13 of 13 | 1 of 1 | 2 of 2 | 5 of 5 |  |
 | `<optional>` | 7 of 7 |  |  | 0 of 3 | `format_kind`, `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<queue>` | 4 of 4 |  |  |  |  |
+| `<random>` | 17 of 39 | 1 of 1 |  |  | `bernoulli_distribution`, `binomial_distribution`, `cauchy_distribution`, `chi_squared_distribution`, `discrete_distribution`, `exponential_distribution`, `extreme_value_distribution`, `fisher_f_distribution`, `gamma_distribution`, `generate_canonical`, `geometric_distribution`, `lognormal_distribution`, `negative_binomial_distribution`, `normal_distribution`, `piecewise_constant_distribution`, `piecewise_linear_distribution`, `poisson_distribution`, `random_device`, `student_t_distribution`, `uniform_int_distribution`, `uniform_real_distribution`, `weibull_distribution` |
 | `<ranges>` | 2 of 2 | 67 of 74 | 4 of 35 | 1 of 3 | `ranges::adjacent_transform_view`, `ranges::adjacent_view`, `ranges::as_const_view`, `ranges::as_rvalue_view`, `ranges::basic_istream_view`, `ranges::cartesian_product_view`, `ranges::chunk_by_view`, `ranges::chunk_view`, `ranges::concat_view`, `ranges::elements_of`, `ranges::enumerate_view`, `ranges::istream_view`, `ranges::join_with_view`, `ranges::lazy_split_view`, `ranges::repeat_view`, `ranges::slide_view`, `ranges::stride_view`, `ranges::views::adjacent`, `ranges::views::adjacent_transform`, `ranges::views::as_const`, `ranges::views::as_rvalue`, `ranges::views::cartesian_product`, `ranges::views::chunk`, `ranges::views::chunk_by`, `ranges::views::concat`, `ranges::views::counted`, `ranges::views::enumerate`, `ranges::views::istream`, `ranges::views::join_with`, `ranges::views::lazy_split`, `ranges::views::pairwise`, `ranges::views::pairwise_transform`, `ranges::views::repeat`, `ranges::views::slide`, `ranges::views::stride`, `ranges::views::zip`, `ranges::views::zip_transform`, `ranges::wistream_view`, `ranges::zip_transform_view`, `ranges::zip_view` |
 | `<ratio>` | 33 of 33 |  |  |  |  |
 | `<semaphore>` |  | 2 of 2 |  |  |  |
@@ -66,7 +67,7 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
 
 ## What it doesn't reach yet
 

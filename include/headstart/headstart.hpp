@@ -45,6 +45,7 @@
 #include "numeric.hpp"
 #include "optional.hpp"
 #include "queue.hpp"
+#include "random.hpp"
 #include "ranges.hpp"
 #include "ratio.hpp"
 #include "semaphore.hpp"
