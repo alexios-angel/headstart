@@ -42,6 +42,22 @@ struct squares {
     return a.root != b.root;
   }
 };
+/// Has only the two comparisons that the others are made of.
+struct two_signs {
+  using iterator_category = hs::input_iterator_tag;
+  using value_type = int;
+  using difference_type = hs::ptrdiff_t;
+  using pointer = const int *;
+  using reference = const int &;
+  const int *at;
+  constexpr const int &operator*() const { return *at; }
+  friend constexpr bool operator==(two_signs a, two_signs b) {
+    return a.at == b.at;
+  }
+  friend constexpr bool operator<(two_signs a, two_signs b) {
+    return a.at < b.at;
+  }
+};
 template <class It>
 using given = typename hs::iterator_traits<hs::move_iterator<It>>::reference;
 } // namespace
@@ -92,13 +108,25 @@ CONSTEXPR_TEST(iterator, movers_compare_what_is_inside) {
   CHECK_EQ(*other, 2);
 }
 
+CONSTEXPR_TEST(iterator, movers_need_two_comparisons_for_all_six) {
+  const int numbers[] = {1, 2};
+  const auto first = hs::make_move_iterator(two_signs{numbers});
+  const auto last = hs::make_move_iterator(two_signs{numbers + 2});
+  CHECK(first == first && !(first == last));
+  CHECK(first != last && !(first != first));
+  CHECK(first < last && !(last < first) && !(first < first));
+  CHECK(last > first && !(first > last) && !(first > first));
+  CHECK(first <= last && !(last <= first) && first <= first);
+  CHECK(last >= first && !(first >= last) && first >= first);
+}
+
 CONSTEXPR_TEST(iterator, movers_give_values_where_there_are_no_objects) {
   auto it = hs::make_move_iterator(squares{3});
   CHECK_EQ(*it, 9);
   ++it;
   CHECK_EQ(*it, 16);
   it++;
-  CHECK(it.base() == squares{5});
+  CHECK(it.base() == squares{5} && it.base() != squares{4});
   CHECK(it == hs::make_move_iterator(squares{5}));
   CHECK(it != hs::make_move_iterator(squares{4}));
   point points[] = {{4}};

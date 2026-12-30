@@ -154,12 +154,10 @@ template <class It, class Other>
     -> decltype(a.base() - b.base()) {
   return a.base() - b.base();
 }
+// The iterator inside needn't have more than these two.
 HEADSTART_INNER_RELATION(move_iterator, ==, ==);
-HEADSTART_INNER_RELATION(move_iterator, !=, !=);
 HEADSTART_INNER_RELATION(move_iterator, <, <);
-HEADSTART_INNER_RELATION(move_iterator, >, >);
-HEADSTART_INNER_RELATION(move_iterator, <=, <=);
-HEADSTART_INNER_RELATION(move_iterator, >=, >=);
+HEADSTART_MIXED_RELATIONS(move_iterator);
 #if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
 template <class It, class Other>
 [[nodiscard]] constexpr auto operator<=>(const move_iterator<It> &a,
