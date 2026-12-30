@@ -33,6 +33,9 @@ function(set_warnings name)
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL GNU AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
       # It warns of shared_ptr<T[]>(new T[3]), and with std's as well.
       target_compile_options(${name} PRIVATE -Wno-use-after-free)
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL GNU AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 14)
+      # It warns of the memory inside a std::priority_queue that was just made.
+      target_compile_options(${name} PRIVATE -Wno-free-nonheap-object)
     endif()
   endif()
 endfunction()
