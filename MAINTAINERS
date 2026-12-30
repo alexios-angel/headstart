@@ -171,6 +171,7 @@ F:	include/headstart/arch/*.hpp
 F:	include/headstart/system/*.hpp
 F:	tests/threads/together.hpp
 T:	tests/systems/system
+D:	docs/new-processor.md
 
 PROGRAMS WITHOUT A C LIBRARY
 M:	Alexios Angel

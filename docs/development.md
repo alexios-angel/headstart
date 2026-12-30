@@ -27,6 +27,7 @@ names all areas and all jobs of CI, and `./check --job gcc-10` does what that jo
 | `docs/status.md` | which names exist. A program writes it from the code |
 | `docs/tour.md` | an example of everything that users call often. `./check` runs all of them |
 | `docs/design/` | why it is built as it is, one page for each big choice |
+| `docs/new-processor.md` | how to teach Headstart one more processor, step by step |
 
 ## Rules for a header
 

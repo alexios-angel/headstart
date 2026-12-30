@@ -18,7 +18,7 @@
 - A public header includes another one only if it can't work without that, as `stack` needs `deque`.
   What two of them share is in `detail/`, and each name there exists once in all headers.
 - Only `system/` and `arch/` ask for the system or the processor. A new one is one file there and
-  one line in the header that chooses.
+  one line in the header that chooses. `docs/new-processor.md` goes through such a file.
 - A name of the standard means here what it means there. Its type, its `noexcept` and its
   `constexpr` are promises: look them up in the standard or on cppreference, not in memory.
 - Everything is constexpr, and is tested in a constant as well as at run time. What can't be goes
