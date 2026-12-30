@@ -8,6 +8,12 @@
 #include "detail/midpoint.hpp"
 #include "detail/saturating.hpp"
 
+// std has ranges::iota() since C++23, and what it needs takes longer to read
+// than all the rest.
+#if HEADSTART_STANDARD > 202002L
+#include "detail/range_iota.hpp"
+#endif
+
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
 #endif
