@@ -37,6 +37,66 @@ CONSTEXPR_TEST(cmath, pow_near_the_middle) {
              0x1.a350fedc08b51p+257);
 }
 
+// The way with doubles gets each of these wrong if it takes half of its error
+// for all there is. A compiler that knows the numbers may calculate the results
+// itself, and in another way.
+namespace {
+template <class T> constexpr T unknown(T x) {
+  if (__builtin_is_constant_evaluated()) {
+    return x;
+  }
+  const volatile T hidden = x;
+  return hidden;
+}
+} // namespace
+CONSTEXPR_TEST(cmath, exp_and_log_need_all_of_the_error) {
+  CHECK_SAME(hs::exp(unknown(0x1.08341443f640bp+6)), 0x1.394430c300fc3p+95);
+  CHECK_SAME(hs::exp(unknown(0x1.11488e09f4919p+5)), 0x1.377f79ce4b18fp+49);
+  CHECK_SAME(hs::exp(unknown(0x1.ff6aad855b454p-2)), 0x1.a5d5112aad2c9p+0);
+  CHECK_SAME(hs::exp(unknown(0x1.3288ed0a9144cp+8)), 0x1.2d91070452febp+442);
+  CHECK_SAME(hs::exp(unknown(0x1.9ff4d69f382dp+7)), 0x1.08dda3d7f32b3p+300);
+  CHECK_SAME(hs::log(unknown(0x1.05a0deffc259ap+0)), 0x1.6450a4622681bp-6);
+  CHECK_SAME(hs::log(unknown(0x1.4c6b066013804p+5)), 0x1.dd0cc245e8849p+1);
+  CHECK_SAME(hs::log(unknown(0x1.ffffffc8687f2p-1)), -0x1.bcbc071824e61p-28);
+}
+CONSTEXPR_TEST(cmath, sin_needs_all_of_the_error) {
+  CHECK_SAME(hs::sin(unknown(0x1.144a54a23af48p+5)), 0x1.5bb9367ab22afp-6);
+  CHECK_SAME(hs::sin(unknown(0x1.3054e8fb89c17p+6)), 0x1.43cee36dc8243p-1);
+  CHECK_SAME(hs::sin(unknown(0x1.a21abe3758488p-4)), 0x1.a160f6c0e3481p-4);
+  CHECK_SAME(hs::sin(unknown(0x1.d8bc4b5e2f9a6p+5)), 0x1.2062f39660e31p-1);
+}
+CONSTEXPR_TEST(cmath, cos_needs_all_of_the_error) {
+  CHECK_SAME(hs::cos(unknown(0x1.1da63ac78640ap+2)), -0x1.f8eee579d07cbp-3);
+  CHECK_SAME(hs::cos(unknown(0x1.6c8a73ee17ff6p+3)), 0x1.8b4c12d3595a3p-2);
+  CHECK_SAME(hs::cos(unknown(0x1.0c53d3d1f51b4p+6)), -0x1.c8c8e55eabccfp-2);
+  CHECK_SAME(hs::cos(unknown(0x1.3fd04328bd3fcp+0)), 0x1.43990d79e5fd3p-2);
+  CHECK_SAME(hs::cos(unknown(0x1.dec6966432c82p-1)), 0x1.2ffd7d1d6db49p-1);
+  CHECK_SAME(hs::cos(unknown(0x1.bf29121b919a8p+0)), -0x1.666fde9583a59p-3);
+}
+CONSTEXPR_TEST(cmath, pow_needs_all_of_the_error) {
+  CHECK_SAME(
+      hs::pow(unknown(0x1.0d8c579bf405ep+6), unknown(-0x1.3d046aa279fp+1)),
+      0x1.f0774dc115249p-16);
+  CHECK_SAME(
+      hs::pow(unknown(0x1.88d3675bcd9aap+4), unknown(0x1.d10e23c0a3268p+0)),
+      0x1.4f2884a528cd3p+8);
+  CHECK_SAME(
+      hs::pow(unknown(0x1.007f5c1058e08p+0), unknown(0x1.2dd3c917ec6a3p+15)),
+      0x1.2868ab04a503p+108);
+  CHECK_SAME(
+      hs::pow(unknown(0x1.0000006fbe946p+0), unknown(-0x1.bb951f6f95acbp+21)),
+      0x1.d1cfc8f658a16p-1);
+}
+// Here the logarithm has to be exact to its last part.
+CONSTEXPR_TEST(cmath, large_powers_of_numbers_near_1) {
+  CHECK_SAME(
+      hs::pow(unknown(0x1.0039c73155dp+0), unknown(-0x1.fe18b3e43ddecp+13)),
+      0x1.2fed29d34fdp-21);
+  CHECK_SAME(
+      hs::pow(unknown(0x1.0000005b8b31ep+0), unknown(-0x1.a685b434983a3p+30)),
+      0x1.6b6ae6e999a17p-55);
+}
+
 // Where the quick ways change how they go on, and what isn't a normal number.
 CONSTEXPR_TEST(cmath, exp_at_its_limits) {
   CHECK_SAME(hs::exp(0x1p-55), 1.0);
