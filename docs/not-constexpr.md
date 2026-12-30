@@ -8,6 +8,7 @@ in the way. A test notices when one of them becomes possible.
 | `bit_cast` | GCC 10 | it has no `__builtin_bit_cast`, and nothing else can do it in a constant |
 | `<` and `<=>` with a NaN, and what uses them, such as `partial_order` | GCC 10 and 11 | they refuse every such comparison in a constant but `==` and `!=` |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
+| changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
 | `memcpy`, `strlen` and all else in `start.hpp` | everywhere | the compiler and the linker look for them in a program that runs |
 | `function::target`, `any_cast` and `get_deleter` for a type that isn't the one inside | GCC 11 | it can't say that the addresses of two templates' variables differ |

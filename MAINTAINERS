@@ -243,3 +243,13 @@ F:	include/headstart/list.hpp
 F:	tests/containers/nodes.hpp
 T:	tests/containers/list
 D:	docs/design/0006-nodes.md
+
+MAP AND SET
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/map.hpp
+F:	include/headstart/set.hpp
+F:	tests/containers/trees.hpp
+T:	tests/containers/map
+T:	tests/containers/set
+D:	docs/design/0006-nodes.md

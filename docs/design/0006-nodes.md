@@ -38,8 +38,16 @@ So a step to the next element never climbs back up, and to clear or copy a tree 
 recursion. A search ends at the node and the side where a new element would go, so a search and an
 insertion are the same way down, once.
 
-If comparing is cheap, as with numbers, a search stops as soon as it meets an equal key. For other keys it
-compares once on each level, and once more at the end.
+Which way a search goes is as good as random. A processor guesses it all the same, and is wrong half of the
+time. How much that matters depends on the comparison:
+
+- **Numbers and pointers with `less` or `greater`.** A wrong guess costs more than the comparison itself. So
+  the search loads both links and chooses one of them by arithmetic, without a guess
+  (`detail/unforeseen.hpp`). It stops as soon as it meets an equal key. An insertion looks at both ends
+  first, because keys often come in order.
+- **Everything else.** Comparing two texts takes as long as a wrong guess, and a right one lets the next
+  comparison begin early. So here the search guesses. It compares once on each level, and once more at the
+  end.
 
 ## The table
 
@@ -58,19 +66,22 @@ groups of 64 bytes, with places for seven nodes and a tag of 8 bits for each.
 
 Programs with nothing but the structure, 1,000 numbers in a tree and 10,000 in a table, in
 microseconds. std is libstdc++ 16 with GCC 16, and the better one of libstdc++ and libc++ with clang 23.
+The last three rows of the tree are from the finished `map`, with keys in an order that never repeats.
 
 | | std | this one | the other way |
 |---|---|---|---|
 | tree: put | 33.2 / 28.0 | **24.8 / 25.3** | without threads: 27.1 / 27.8 |
 | tree: walk | 5.4 / 5.1 | **4.6 / 4.6** | without threads: 5.2 / 5.1 |
-| tree: find | 9.3 / 8.4 | **7.7 / 8.4** | one comparison on each level: 9.4 / 10.2 |
+| tree: find | 39.0 / 26.6 | **20.9 / 19.9** | with guesses: 44.6 / 42.7 |
+| tree: find what isn't there | 33.6 / 27.0 | **23.2 / 22.1** | with guesses: 41.0 / 40.6 |
+| tree: put in order | 38.0 / 30.4 | **18.9 / 22.0** | without a look at the ends: 44.1 / 43.1 |
 | table: put | 479 / 565 | **347 / 354** | |
 | table: find | 34.6 / 23.9 | **27.6 / 26.1** | |
 | table: find what isn't there | 47.2 / 51.6 | **24.3 / 24.1** | |
 | table: walk | 40.7 / 41.2 | **13.3 / 12.7** | |
 
-A search in the tree guesses which way it goes. If a program asks for the same keys again and again, the
-processor learns them, and the guesses are right. If nobody can foresee the keys, a search that
-loads both links and chooses one without a guess is faster: 27 instead of 39 microseconds with clang,
-but 13 instead of 8 when the keys repeat. GCC doesn't make that code from the same source. We took the one
-that is good at keys that repeat. Who knows better can change it in one place.
+A program that asks for the same few keys again and again, in the same order, is better off with guesses: the
+processor learns the order, and a search takes 8 instead of 13 microseconds. We took the form for keys
+that nobody can foresee, because the other one loses more there than it wins here.
+
+Without a guess, a search for texts is 15 to 20 % slower than with one.
