@@ -23,6 +23,7 @@
 #include "initializer_list.hpp"
 #include "iterator.hpp"
 #include "limits.hpp"
+#include "list.hpp"
 #include "memory.hpp"
 #include "new.hpp"
 #include "optional.hpp"

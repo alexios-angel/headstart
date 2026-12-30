@@ -202,3 +202,11 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/cstring.hpp
 T:	tests/text/cstring
+
+LIST AND THE NODES OF ALL CONTAINERS
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/list.hpp
+F:	tests/containers/nodes.hpp
+T:	tests/containers/list
+D:	docs/design/0006-nodes.md
