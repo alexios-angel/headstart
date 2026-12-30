@@ -59,3 +59,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/bit.hpp
 T:	tests/numerics/bit
+
+PAIR, SWAP AND OTHER SMALL TOOLS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/utility.hpp
+T:	tests/utilities/utility
