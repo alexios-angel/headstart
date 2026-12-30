@@ -134,3 +134,16 @@ CONSTEXPR_20_TEST(ranges_everyday, lists) {
   ranges::fill(row, 7);
   CHECK(ranges::all_of(row, [](int x) { return x == 7; }));
 }
+
+// Each element is an array, which nobody can copy.
+CONSTEXPR_20_TEST(ranges_everyday, tables) {
+  int table[3][2] = {{1, 10}, {3, 30}, {5, 50}};
+  const auto first = [](const int (&row)[2]) { return row[0]; };
+  CHECK(ranges::is_sorted(table, {}, first));
+  CHECK(ranges::find(table, 3, first) == table + 1);
+  CHECK(ranges::lower_bound(table, 4, {}, first) == table + 2);
+  CHECK(ranges::max_element(table, {}, first) == table + 2);
+  ranges::for_each(table, [](int (&row)[2]) { row[1] = 0; });
+  ranges::swap_ranges(table, table + 1, table + 2, table + 3);
+  CHECK(table[0][0] == 5 && table[2][0] == 1 && table[1][1] == 0);
+}

@@ -119,3 +119,24 @@ CONSTEXPR_20_TEST(algorithm, works_with_maps) {
                 [](const auto &one) { return one.first; });
   CHECK(names[0] == "Ann" && names[2] == "Zoe");
 }
+
+// Each element is an array, which nobody can copy.
+CONSTEXPR_TEST(algorithm, works_with_tables) {
+  using row = const int (&)[2];
+  const int table[3][2] = {{1, 10}, {3, 30}, {5, 50}};
+  const auto *const end = table + 3;
+  const auto is_less = [](row a, row b) { return a[0] < b[0]; };
+  CHECK(hs::is_sorted(table, end, is_less));
+  CHECK(hs::max_element(table, end, is_less) == table + 2);
+  CHECK(hs::find_if(table, end, [](row r) { return r[1] == 30; }) == table + 1);
+  CHECK_EQ(hs::count_if(table, end, [](row r) { return r[0] > 1; }), 2);
+  CHECK(hs::lower_bound(table, end, 2, [](row r, int key) {
+          return r[0] < key;
+        }) == table + 1);
+  int sum = 0;
+  hs::for_each(table, end, [&sum](row r) { sum += r[1]; });
+  CHECK_EQ(sum, 90);
+  CHECK_EQ(hs::accumulate(table, end, 0,
+                          [](int before, row r) { return before + r[0]; }),
+           9);
+}
