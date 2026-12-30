@@ -55,22 +55,56 @@ public:
 template <class T>
 concept assigns_itself = copyable<T> || (movable<T> && !copy_constructible<T>);
 
+/// An object that may be missing and that can be copied and moved. For an
+/// assignment, T needs none of its own: the old object is ended and a new one
+/// made in its place.
+template <class T> class copied_slot : public slot<T> {
+  template <class From> constexpr void take(From &&other) {
+    this->reset();
+    if (other.full()) {
+      this->make(static_cast<From &&>(other).give());
+    }
+  }
+  constexpr T &&give() && { return static_cast<T &&>(**this); }
+  constexpr const T &give() const & { return **this; }
+
+public:
+  copied_slot() = default;
+  constexpr copied_slot(const copied_slot &other)
+    requires copy_constructible<T>
+      : copied_slot() {
+    take(other);
+  }
+  constexpr copied_slot(copied_slot &&other) noexcept(
+      is_nothrow_constructible_v<T, T>)
+      : copied_slot() {
+    take(static_cast<copied_slot &&>(other));
+  }
+  constexpr copied_slot &operator=(const copied_slot &other)
+    requires copy_constructible<T>
+  {
+    if (this != &other) {
+      take(other);
+    }
+    return *this;
+  }
+  constexpr copied_slot &
+  operator=(copied_slot &&other) noexcept(is_nothrow_constructible_v<T, T>) {
+    if (this != &other) {
+      take(static_cast<copied_slot &&>(other));
+    }
+    return *this;
+  }
+  ~copied_slot() = default;
+};
+
 /// Makes a type assignable. Views have to be, but a lambda that keeps
-/// something isn't: the old one is ended and a new one made in its place. This
-/// is for a T whose move may fail, after which there is none.
+/// something isn't. This is for a T whose move may fail, after which there is
+/// none.
 template <move_constructible T>
   requires is_object<T>
 class movable_box {
-  slot<T> kept_;
-
-  template <class Box> constexpr void take(Box &&other) {
-    kept_.reset();
-    if (other.kept_.full()) {
-      kept_.make(static_cast<Box &&>(other).give());
-    }
-  }
-  constexpr T &&give() && { return static_cast<T &&>(*kept_); }
-  constexpr const T &give() const & { return *kept_; }
+  copied_slot<T> kept_;
 
 public:
   constexpr movable_box()
@@ -82,31 +116,6 @@ public:
   constexpr explicit movable_box(in_place_t /*tag*/, Args &&...args) {
     kept_.make(static_cast<Args &&>(args)...);
   }
-  constexpr movable_box(const movable_box &other)
-    requires copy_constructible<T>
-  {
-    take(other);
-  }
-  constexpr movable_box(movable_box &&other) noexcept(
-      is_nothrow_constructible_v<T, T>) {
-    take(static_cast<movable_box &&>(other));
-  }
-  constexpr movable_box &operator=(const movable_box &other)
-    requires copy_constructible<T>
-  {
-    if (this != &other) {
-      take(other);
-    }
-    return *this;
-  }
-  constexpr movable_box &
-  operator=(movable_box &&other) noexcept(is_nothrow_constructible_v<T, T>) {
-    if (this != &other) {
-      take(static_cast<movable_box &&>(other));
-    }
-    return *this;
-  }
-  constexpr ~movable_box() = default;
 
   [[nodiscard]] constexpr T &operator*() noexcept { return *kept_; }
   [[nodiscard]] constexpr const T &operator*() const noexcept { return *kept_; }
