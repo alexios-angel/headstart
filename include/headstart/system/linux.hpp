@@ -119,7 +119,7 @@ inline answer random_bytes(void *to, size_t size) {
 
 /// Sleeps while the value is there, until somebody wakes it, or without a
 /// reason. Says false when the time is over: nanoseconds, or -1 for no limit.
-inline bool wait_while(const int *place, int value, long long most = -1) {
+inline bool wait_while(const int *place, int value, long long most) {
   const long long limit[2] = {most / 1000000000, most % 1000000000};
   const long until = most < 0 ? 0 : arch::word(limit);
   return arch::system_call(calls.futex,

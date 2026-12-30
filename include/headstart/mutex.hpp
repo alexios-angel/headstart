@@ -234,7 +234,7 @@ private:
       if (step < 32) {
         atoms::pass_time(step);
       } else if (now == 2 || (now == 1 && change(1, 2))) {
-        system::wait_while(&state_, 2);
+        system::wait_while(&state_, 2, -1);
       }
     }
     return false;

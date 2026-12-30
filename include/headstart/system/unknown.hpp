@@ -17,7 +17,7 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail::system {
 
-inline bool wait_while(const int *, int, long long = -1) {
+inline bool wait_while(const int *, int, long long) {
   arch::relax();
   return true;
 }
