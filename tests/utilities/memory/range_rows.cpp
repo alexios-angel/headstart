@@ -70,7 +70,10 @@ CONSTEXPR_20_TEST(memory, range_of_one_value) {
 }
 
 CONSTEXPR_20_TEST(memory, range_from_another_one) {
-  vector<string> words = {"a text that is too long for the string itself", "b"};
+  // Not from {"...", "b"}: GCC 14 ends the strings of such a list twice.
+  vector<string> words;
+  words.emplace_back("a text that is too long for the string itself");
+  words.emplace_back("b");
   const room<string, 3> memory;
   auto copied = ranges::uninitialized_copy(words, memory);
   CHECK(copied.in == words.end() && copied.out == memory.first + 2);
