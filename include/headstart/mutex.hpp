@@ -137,11 +137,9 @@ HEADSTART_CONSTEXPR20 void lock(Mutexes &...all) {
     if (taken == -1) {
       return;
     }
-    // The next round waits for that one. Nobody waits while it has another.
+    // The next round sleeps until that one is free, so there is no need to make
+    // way for others first. Nobody waits while it has another.
     first = (first + taken) % count;
-    if (!is_constant_evaluated()) {
-      detail::system::give_way();
-    }
   }
 }
 

@@ -106,6 +106,42 @@ TEST(mutex, nobody_waits_for_ever_for_several) {
   CHECK_EQ(numbers.first, 3 * rounds);
 }
 
+/// A mutex that counts how often somebody couldn't have it.
+struct taken_mutex {
+  hs::mutex door;
+  int refused = 0;
+
+  void lock() { door.lock(); }
+  void unlock() { door.unlock(); }
+  bool try_lock() {
+    const bool is_free = door.try_lock();
+    check::count_if(refused, !is_free);
+    return is_free;
+  }
+};
+// The first thread keeps the second lock until the other one has tried it. So
+// that one has to begin again in each round.
+TEST(mutex, waits_for_the_second_of_two_in_a_crowd) {
+  hs::mutex first;
+  taken_mutex second;
+  int turn = 0;
+  CHECK(check::take_turns_in_a_crowd("two locks in a crowd", [&](int me) {
+    check::until(
+        [&] { return __atomic_load_n(&turn, __ATOMIC_ACQUIRE) == me; });
+    if (me == 1) {
+      const hs::scoped_lock both(first, second);
+      __atomic_store_n(&turn, 0, __ATOMIC_RELEASE);
+      return;
+    }
+    const hs::lock_guard guard(second);
+    const int before = second.refused;
+    __atomic_store_n(&turn, 1, __ATOMIC_RELEASE);
+    check::until([&] {
+      return __atomic_load_n(&second.refused, __ATOMIC_RELAXED) != before;
+    });
+  }));
+}
+
 TEST(mutex, a_thread_that_waits_does_not_work) {
   hs::timed_mutex door;
   door.lock();
