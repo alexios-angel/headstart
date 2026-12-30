@@ -13,6 +13,7 @@
 // they include has to come before this line somewhere, or it would be missing
 // from the single header in C++17.
 #if HEADSTART_CONCEPTS
+#include "detail/counted_iterator.hpp"
 #include "detail/move_sentinel.hpp"
 #include "detail/sentinels.hpp"
 #endif
