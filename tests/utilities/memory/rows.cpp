@@ -3,6 +3,7 @@
 
 #include <headstart/iterator.hpp>
 #include <headstart/memory.hpp>
+#include <memory> // clang 14 can't make an owner of nothing in a constant
 
 namespace hs = headstart;
 
@@ -66,6 +67,16 @@ CONSTEXPR_20_TEST(allocator, leaves_no_object_behind) {
   CHECK_EQ(*hs::construct_at(place)->number, 1);
   hs::destroy_at(place);
   memory.deallocate(place, 2);
+}
+CONSTEXPR_20_TEST(allocator, gives_memory_for_arrays) {
+  int alive = 0;
+  hs::allocator<counted[2]> memory;
+  counted(*place)[2] = memory.allocate(3);
+  hs::construct_at(&place[2][1], &alive, 5);
+  CHECK_EQ(alive * 10 + place[2][1].value, 15);
+  hs::destroy_at(&place[2][1]);
+  CHECK_EQ(alive, 0);
+  memory.deallocate(place, 3);
 }
 // The nodes of a list are compared with its end, which is somewhere else.
 CONSTEXPR_20_TEST(allocator, gives_addresses_that_can_be_compared) {

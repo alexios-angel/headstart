@@ -32,6 +32,15 @@ template <class T, size_t N> struct remove_extent<T[N]> {
   using type = T;
 };
 template <class T> using remove_extent_t = typename remove_extent<T>::type;
+/// The type of a single element, also if the array has arrays in it.
+template <class T> struct remove_all_extents {
+  using type = T;
+};
+template <class T> struct remove_all_extents<T[]> : remove_all_extents<T> {};
+template <class T, size_t N>
+struct remove_all_extents<T[N]> : remove_all_extents<T> {};
+template <class T>
+using remove_all_extents_t = typename remove_all_extents<T>::type;
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_ALLOCATOR_HPP
 #define HEADSTART_DETAIL_ALLOCATOR_HPP
 
+#include "array_types.hpp"
 #include "construct.hpp"
 #include "raise.hpp"
 
@@ -60,6 +61,8 @@ inline constexpr bool begins_in_constants = false;
 template <class T>
 inline constexpr bool begins_in_constants<
     T, void_t<bool_constant<(static_cast<void>(T()), true)>>> = true;
+template <class T, size_t N>
+inline constexpr bool begins_in_constants<T[N], void> = begins_in_constants<T>;
 
 /// Whether the program has read <memory>. The first answer for a T stays.
 template <class T, class = void>
@@ -71,11 +74,38 @@ inline constexpr bool
   detail::fail("a constant that makes such objects has to include <memory>");
 }
 
-template <class T> constexpr T *allocate_in_constant(size_t count) {
-  if constexpr (begins_in_constants<T>) {
+/// Gives as many objects made of nothing. T may be an array.
+template <class T> constexpr T *new_row(size_t count) {
+  if constexpr (!is_array_v<T>) {
     // new T[1] puts a count in front of a T that has a destructor. GCC 11 can't
     // compare an address behind that count with the one of another object.
-    T *place = count == 1 ? new T : new T[count];
+    if (count == 1) {
+      return new T;
+    }
+  }
+  return new T[count];
+}
+template <class T> constexpr void delete_row(T *place, size_t count) {
+  if constexpr (!is_array_v<T>) {
+    if (count == 1) {
+      delete place;
+      return;
+    }
+  }
+  delete[] place;
+}
+/// Makes an object of nothing, or each one of an array.
+template <class T> constexpr void make_parts(T &object) {
+  detail::make(__builtin_addressof(object));
+}
+template <class T, size_t N> constexpr void make_parts(T (&objects)[N]) {
+  for (T &object : objects) {
+    detail::make_parts(object);
+  }
+}
+template <class T> constexpr T *allocate_in_constant(size_t count) {
+  if constexpr (begins_in_constants<T>) {
+    T *place = detail::new_row<T>(count);
     // What the caller gets is memory, not objects.
     for (size_t i = ends_as_bytes<T> ? count : 0; i < count; ++i) {
       detail::unmake(place[i]);
@@ -91,13 +121,9 @@ template <class T> constexpr void free_in_constant(T *place, size_t count) {
   if constexpr (begins_in_constants<T>) {
     // delete[] ends each of them, so they have to be there.
     for (size_t i = ends_as_bytes<T> ? count : 0; i < count; ++i) {
-      detail::make(place + i);
+      detail::make_parts(place[i]);
     }
-    if (count == 1) {
-      delete place;
-    } else {
-      delete[] place;
-    }
+    detail::delete_row(place, count);
   } else if constexpr (has_std_allocator<T>) {
     std::allocator<T>{}.deallocate(place, count);
   } else {
