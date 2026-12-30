@@ -10,6 +10,7 @@ in the way. A test notices when one of them becomes possible.
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
 | changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
 | changing a container that a function takes by value | clang 11 | it ends the container as it was handed over, not as it became; a reference works |
+| `shared_from_this()` | clang 11, GCC 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
 | assigning to a map or a set that is a part of another object | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
 | a `volatile` `atomic` | everywhere | a constant can't use a volatile object |
