@@ -118,9 +118,13 @@ template <bool WithPlace> struct left_folder {
   template <input_range R, class T = range_value_t<R>,
             folds_left<T, iterator_t<R>> F>
   [[nodiscard]] constexpr auto operator()(R &&r, T value, F f) const {
-    return detail_algorithms::lend<R>((*this)(ranges::begin(r), ranges::end(r),
-                                              static_cast<T &&>(value),
-                                              static_cast<F &&>(f)));
+    auto found = (*this)(ranges::begin(r), ranges::end(r),
+                         static_cast<T &&>(value), static_cast<F &&>(f));
+    if constexpr (WithPlace) {
+      return detail_algorithms::lend<R>(static_cast<decltype(found) &&>(found));
+    } else {
+      return found; // It may be an iterator, but not one into this range.
+    }
   }
 };
 template <bool WithPlace> struct first_folder {
@@ -140,8 +144,13 @@ template <bool WithPlace> struct first_folder {
   template <input_range R, folds_left<range_value_t<R>, iterator_t<R>> F>
     requires constructible_from<range_value_t<R>, range_reference_t<R>>
   [[nodiscard]] constexpr auto operator()(R &&r, F f) const {
-    return detail_algorithms::lend<R>(
-        (*this)(ranges::begin(r), ranges::end(r), static_cast<F &&>(f)));
+    auto found =
+        (*this)(ranges::begin(r), ranges::end(r), static_cast<F &&>(f));
+    if constexpr (WithPlace) {
+      return detail_algorithms::lend<R>(static_cast<decltype(found) &&>(found));
+    } else {
+      return found; // It may be an iterator, but not one into this range.
+    }
   }
 };
 struct right_folder {

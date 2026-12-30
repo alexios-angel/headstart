@@ -9,7 +9,9 @@ using hs::detail::level;
 using kinds::careful;
 using kinds::each_range;
 using kinds::gone;
+using kinds::part;
 using kinds::place;
+using kinds::stop;
 
 namespace {
 constexpr int minus(int a, int b) { return a - b; }
@@ -18,6 +20,11 @@ constexpr double add_half(double sum, int x) { return sum + (x / 2.0); }
 /// Adds, and half more to an int, which shows what type it was called with.
 constexpr auto add_to = [](auto sum, int x) {
   return sum + x + (hs::is_same_v<decltype(sum), int> ? 0.5 : 0.0);
+};
+/// Can stand for the next one, so the value of a fold can be an iterator.
+struct node {
+  node *next;
+  constexpr operator node *() const { return next; }
 };
 constexpr careful join(careful &&a, const careful &b) {
   return {(10 * careful(static_cast<careful &&>(a)).value) + b.value};
@@ -81,6 +88,19 @@ CONSTEXPR_TEST(ranges_fold, from_the_right) {
   CHECK_EQ(*ranges::fold_right_last(a, a + 1, minus), 3);
   const auto half_of = [](int x, double sum) { return sum + (x / 2.0); };
   CHECK_EQ(ranges::fold_right(a, 1, half_of), 5.0);
+}
+CONSTEXPR_TEST(ranges_fold, values_can_be_iterators) {
+  int a[] = {3, 1, 4};
+  int other[9] = {};
+  const auto go_on = [](int *at, int steps) { return at + steps; };
+  // The range is gone after the call, but not the one that the value leads to.
+  CHECK(ranges::fold_left(gone{a, {a + 3}}, other, go_on) == other + 8);
+  CHECK(ranges::fold_left_with_iter(gone{a, {a + 3}}, other, go_on).value ==
+        other + 8);
+  node chain[3] = {{&chain[1]}, {&chain[2]}, {nullptr}};
+  const auto follow = [](node *, const node &x) { return x.next; };
+  CHECK(*ranges::fold_left_first(part<node *, stop<node>>{chain, {chain + 2}},
+                                 follow) == chain + 2);
 }
 CONSTEXPR_TEST(ranges_fold, values_are_moved) {
   careful a[] = {3, 1, 4};
