@@ -10,6 +10,7 @@
 #include "cstddef.hpp"
 #include "cstdint.hpp"
 #include "exception.hpp"
+#include "initializer_list.hpp"
 #include "limits.hpp"
 #include "new.hpp"
 #include "source_location.hpp"

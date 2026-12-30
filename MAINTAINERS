@@ -83,3 +83,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/new.hpp
 T:	tests/support/new
+
+LISTS IN BRACES
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/initializer_list.hpp
+T:	tests/support/initializer_list
