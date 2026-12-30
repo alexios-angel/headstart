@@ -81,6 +81,8 @@ Checks:
   - '-readability-named-parameter'
 
 HeaderFilterRegex: 'include/headstart'
+# Unchanged headers of another library, which has its own rules.
+ExcludeHeaderFilterRegex: 'include/headstart/ctc/'
 FormatStyle: file
 
 CheckOptions:
