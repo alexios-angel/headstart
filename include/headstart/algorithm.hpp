@@ -6,6 +6,7 @@
 #include "detail/fill.hpp"
 #include "detail/find.hpp"
 #include "detail/pair.hpp"
+#include "detail/remove.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
