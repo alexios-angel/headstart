@@ -76,6 +76,12 @@ private:
 
 /// Each thread has its own, so its address says which thread it is.
 HEADSTART_ONE_PER_PROGRAM inline thread_local char mark_of_this_thread = 0;
+/// A number that isn't 0.
+constexpr size_t number_of_this_thread() noexcept {
+  return is_constant_evaluated()
+             ? 1
+             : reinterpret_cast<size_t>(&mark_of_this_thread);
+}
 
 /// A lock that a thread can lock again while it holds it.
 class counting_lock_word {
@@ -94,20 +100,16 @@ public:
   }
 
 private:
-  /// A number for this thread that isn't 0.
-  static constexpr size_t me() noexcept {
-    return is_constant_evaluated()
-               ? 1
-               : reinterpret_cast<size_t>(&mark_of_this_thread);
-  }
   // If another thread is the owner, or was it a moment ago, it can't become
   // this one meanwhile. So the order doesn't matter.
   [[nodiscard]] constexpr bool is_mine() const noexcept {
-    return atoms::load(owner_, memory_order::relaxed) == me();
+    return atoms::load(owner_, memory_order::relaxed) ==
+           detail::number_of_this_thread();
   }
   constexpr bool count(bool locked) noexcept {
     if (locked) {
-      atoms::store(owner_, me(), memory_order::relaxed);
+      atoms::store(owner_, detail::number_of_this_thread(),
+                   memory_order::relaxed);
       ++times_;
     }
     return locked;
