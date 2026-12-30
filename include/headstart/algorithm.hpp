@@ -11,6 +11,7 @@
 #include "detail/find.hpp"
 #include "detail/heap.hpp"
 #include "detail/merge.hpp"
+#include "detail/min_element.hpp"
 #include "detail/min_max.hpp"
 #include "detail/neighbors.hpp"
 #include "detail/pair.hpp"
