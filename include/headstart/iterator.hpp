@@ -3,6 +3,7 @@
 
 #include "detail/advance.hpp"
 #include "detail/iterator_traits.hpp"
+#include "detail/move_iterator.hpp"
 #include "detail/pointer_traits.hpp"
 #include "detail/range_access.hpp"
 #include "detail/reverse_iterator.hpp"
