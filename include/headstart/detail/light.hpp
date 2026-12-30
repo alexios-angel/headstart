@@ -88,7 +88,7 @@ constexpr It insert_last(It first, It last, Compare &less) {
   if (!detail::truth(less(*last, *before))) {
     return last;
   }
-  iter_value<It> kept = static_cast<iter_moved<It>>(*last);
+  iter_value<It> kept(static_cast<iter_moved<It>>(*last));
   do {
     *last = static_cast<iter_moved<It>>(*before);
     last = before;

@@ -30,25 +30,24 @@ public:
   /// Makes a heap of elements in any order.
   constexpr void make() {
     for (auto at = static_cast<difference>(count_ / 2); at > 0;) {
-      --at;
-      value kept = static_cast<iter_moved<It>>(first_[at]);
-      rise(sink(at), at, static_cast<value &&>(kept));
+      settle(--at);
     }
+  }
+  /// Moves an element down to where it belongs, if that is below its place.
+  constexpr void settle(difference at) {
+    value kept(static_cast<iter_moved<It>>(first_[at]));
+    rise(sink(at), at, static_cast<value &&>(kept));
   }
   /// Adds the last element to the heap that all before it are.
   constexpr void push() {
     const auto at = static_cast<difference>(count_ - 1);
-    value kept = static_cast<iter_moved<It>>(first_[at]);
+    value kept(static_cast<iter_moved<It>>(first_[at]));
     rise(at, 0, static_cast<value &&>(kept));
   }
   /// Exchanges the largest element for one that isn't in the heap.
   constexpr void replace_top(It other) {
-    value kept = static_cast<iter_moved<It>>(*other);
+    value kept(static_cast<iter_moved<It>>(*other));
     *other = static_cast<iter_moved<It>>(*first_);
-    put_at_top(static_cast<value &&>(kept));
-  }
-  /// Overwrites the largest element with another one.
-  constexpr void put_at_top(value &&kept) {
     rise(sink(0), 0, static_cast<value &&>(kept));
   }
   /// Moves the largest element behind the others, which are a heap again.

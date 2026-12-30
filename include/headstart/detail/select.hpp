@@ -102,11 +102,14 @@ constexpr void partial_sort(It first, It middle, It last,
                             detail::never<Never>...) {
   headstart::partial_sort(first, middle, last, detail::by_less());
 }
+
+namespace detail {
 /// Copies the smallest elements in order, as many as there is room for. Returns
-/// the end of the copies.
-template <class In, class It, class Compare, class... Never>
-constexpr It partial_sort_copy(In first, In last, It to, It to_end,
-                               Compare less, detail::never<Never>...) {
+/// the end of the copies. If there is any room, `first` goes on to the end. One
+/// comparison is for an element and a copy, and the other one for two copies.
+template <class In, class S, class It, class CompareBoth, class Compare>
+constexpr It copy_smallest(In &first, const S &last, It to, It to_end,
+                           CompareBoth less_than_copy, Compare less) {
   It end = to;
   for (; first != last && end != to_end; ++first) {
     *end = *first;
@@ -115,15 +118,24 @@ constexpr It partial_sort_copy(In first, In last, It to, It to_end,
   if (to == end) {
     return end;
   }
-  detail::heap<It, Compare> kept(to, end, less);
+  heap<It, Compare> kept(to, end, less);
   kept.make();
   for (; first != last; ++first) {
-    if (detail::truth(less(*first, *to))) {
-      kept.put_at_top(static_cast<detail::iter_value<It>>(*first));
+    if (detail::truth(less_than_copy(*first, *to))) {
+      *to = *first;
+      kept.settle(0);
     }
   }
   detail::sort_range(to, end, less);
   return end;
+}
+} // namespace detail
+/// Copies the smallest elements in order, as many as there is room for. Returns
+/// the end of the copies.
+template <class In, class It, class Compare, class... Never>
+constexpr It partial_sort_copy(In first, In last, It to, It to_end,
+                               Compare less, detail::never<Never>...) {
+  return detail::copy_smallest(first, last, to, to_end, less, less);
 }
 template <class In, class It, class... Never>
 constexpr It partial_sort_copy(In first, In last, It to, It to_end,
