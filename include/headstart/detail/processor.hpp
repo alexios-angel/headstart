@@ -6,6 +6,7 @@
 /// a new one is a file with the same names, and a line here.
 
 #include "../arch/arm64.hpp"
+#include "../arch/riscv64.hpp"
 #include "../arch/x86_64.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
