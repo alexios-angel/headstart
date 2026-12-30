@@ -148,9 +148,9 @@ nothing but its libSystem. The [release notes](docs/release-notes.md) have the f
 ## What it can't do yet
 
 This is a first version, and it isn't released. [Which names exist](docs/status.md) is counted by a
-program, header by header. These are missing altogether: streams, `format`, `print`, `chrono`,
-`thread`, `future`, `random`, `complex`, `filesystem`, `flat_map`, `flat_set`, `mdspan`, `regex` and
-`locale`.
+program, header by header. The same page says which goals it misses and which fault is known. These
+are missing altogether: streams, `format`, `print`, `chrono`, `thread`, `future`, `random`,
+`complex`, `filesystem`, `flat_map`, `flat_set`, `mdspan`, `regex` and `locale`.
 
 ## What is different from std
 
@@ -173,8 +173,7 @@ program, header by header. These are missing altogether: streams, `format`, `pri
 | | Compilers | How |
 |---|---|---|
 | Linux, x86-64 | GCC 10 to 14 and 16, clang 11 to 18 and 23, C++17 to 26 | all tests, on a real processor |
-| Linux, i386, armv7, ppc64le, riscv64, s390x | GCC 13 | all tests, in QEMU |
-| Linux, arm64 | GCC 13, clang | what threads share, and programs without a library, in QEMU |
+| Linux, arm64, i386, armv7, ppc64le, riscv64, s390x | GCC 13 | all tests, in QEMU |
 | Windows, x86-64 | clang | programs without a library, in wine |
 | macOS, arm64 | clang | only linked |
 | MSVC and Xcode | | not yet. The code is written for MSVC 14.28 and Xcode 12.3 as well |
