@@ -16,6 +16,16 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 using std::initializer_list;
 
+/// The first element of a list, and the place behind the last one.
+template <class T>
+[[nodiscard]] constexpr const T *begin(initializer_list<T> list) noexcept {
+  return list.begin();
+}
+template <class T>
+[[nodiscard]] constexpr const T *end(initializer_list<T> list) noexcept {
+  return list.end();
+}
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 

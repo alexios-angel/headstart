@@ -12,3 +12,9 @@ constexpr int sum(headstart::initializer_list<int> numbers) {
 }
 
 CONSTEXPR_TEST(initializer_list, loop) { CHECK_EQ(sum({1, 2, 3}), 6); }
+
+CONSTEXPR_TEST(initializer_list, ends) {
+  const headstart::initializer_list<int> numbers = {1, 2, 3};
+  CHECK_EQ(*headstart::begin(numbers), 1);
+  CHECK(headstart::end(numbers) - headstart::begin(numbers) == 3);
+}
