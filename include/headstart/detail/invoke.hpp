@@ -119,6 +119,17 @@ template <class R, class Traits> struct call_fits<R, Traits, false> {
   static constexpr bool nothrow = false;
 };
 
+/// Calls a function and makes an R of what it gives, or nothing for void.
+template <class R, class F, class... Args>
+constexpr R invoke_as(F &&function, Args &&...args) {
+  if constexpr (is_same_v<remove_cv_t<R>, void>) {
+    static_cast<void>(detail::invoke(static_cast<F &&>(function),
+                                     static_cast<Args &&>(args)...));
+  } else {
+    return detail::invoke(static_cast<F &&>(function),
+                          static_cast<Args &&>(args)...);
+  }
+}
 } // namespace detail
 
 /// Whether F can be called with these arguments.

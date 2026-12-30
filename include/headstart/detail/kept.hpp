@@ -1,0 +1,100 @@
+#ifndef HEADSTART_DETAIL_KEPT_HPP
+#define HEADSTART_DETAIL_KEPT_HPP
+
+#include "construct.hpp"
+#include <typeinfo>
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Room for a value whose type only its maker knows. function and any are made
+/// of this.
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+namespace detail {
+
+/// A value in memory of its own.
+struct kept_base {};
+template <class T> struct kept_box : kept_base {
+  T value;
+  template <class... Args>
+  constexpr explicit kept_box(int, Args &&...args)
+      : value(static_cast<Args &&>(args)...) {}
+};
+
+/// Where the value is. A small one is in the bytes.
+union kept_space {
+  kept_base *box = nullptr;
+  alignas(void *) unsigned char bytes[2 * sizeof(void *)];
+};
+
+/// What there is to know about the type of the value.
+struct kept_facts {
+  void (*copy)(kept_space &to, const kept_space &from);
+  void (*destroy)(kept_space &);
+  bool is_small;
+  bool is_nothing;
+#ifdef __cpp_rtti
+  const std::type_info *type;
+#endif
+
+  /// Whether the space is all that has to be copied and moved, and nothing has
+  /// to be ended.
+  [[nodiscard]] constexpr bool is_only_bytes() const noexcept {
+    return is_nothing || (is_small && !__builtin_is_constant_evaluated());
+  }
+};
+
+/// How a T is kept. A small one that is only bytes stays inside. All others,
+/// and in a constant the small ones too, get memory of their own. If the owner
+/// can do without the object, one without data isn't kept at all.
+template <class T, bool CanDoWithout> struct kept {
+  static constexpr bool is_nothing = CanDoWithout && __is_empty(T) &&
+                                     __is_trivially_copyable(T) &&
+                                     __is_trivially_constructible(T);
+  static constexpr bool is_small = __is_trivially_copyable(T) &&
+                                   sizeof(T) <= sizeof(kept_space) &&
+                                   alignof(T) <= alignof(kept_space);
+
+  static constexpr T &at(const kept_space &space) noexcept {
+    if constexpr (is_small) {
+      if (!__builtin_is_constant_evaluated()) {
+        return *reinterpret_cast<T *>(const_cast<unsigned char *>(space.bytes));
+      }
+    }
+    return static_cast<kept_box<T> *>(space.box)->value;
+  }
+  template <class... Args>
+  static constexpr void make(kept_space &space, Args &&...args) {
+    if constexpr (is_nothing) {
+      return;
+    } else if constexpr (is_small) {
+      if (!__builtin_is_constant_evaluated()) {
+        ::new (placement{}, static_cast<void *>(space.bytes))
+            T(static_cast<Args &&>(args)...);
+        return;
+      }
+    }
+    space.box = new kept_box<T>(0, static_cast<Args &&>(args)...);
+  }
+  static constexpr void copy(kept_space &to, const kept_space &from) {
+    kept::make(to, static_cast<const T &>(kept::at(from)));
+  }
+  static constexpr void destroy(kept_space &space) {
+    delete static_cast<kept_box<T> *>(space.box);
+  }
+  static constexpr kept_facts facts = {copy, destroy, is_small, is_nothing,
+#ifdef __cpp_rtti
+                                       &typeid(T)
+#endif
+  };
+};
+
+} // namespace detail
+} // namespace HEADSTART_ABI
+} // namespace headstart
+
+#endif

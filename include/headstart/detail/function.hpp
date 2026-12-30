@@ -1,11 +1,10 @@
 #ifndef HEADSTART_DETAIL_FUNCTION_HPP
 #define HEADSTART_DETAIL_FUNCTION_HPP
 
-#include "construct.hpp"
 #include "decay.hpp"
 #include "invoke.hpp"
+#include "kept.hpp"
 #include "raise.hpp"
-#include <typeinfo>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -30,94 +29,16 @@ public:
 };
 
 namespace detail {
-/// Something to call, in memory of its own.
-struct callable_base {};
-template <class F> struct callable_box : callable_base {
-  F function;
-  template <class From>
-  constexpr explicit callable_box(int, From &&from)
-      : function(static_cast<From &&>(from)) {}
-};
-
-/// Where a function keeps what it calls. Small objects are in the bytes.
-union callable_space {
-  callable_base *box = nullptr;
-  alignas(void *) unsigned char bytes[2 * sizeof(void *)];
-};
-
-/// What a function has to know about the type that it keeps.
-struct callable_facts {
-  void (*copy)(callable_space &to, const callable_space &from);
-  void (*destroy)(callable_space &);
-  bool is_small;
-  bool is_nothing;
-#ifdef __cpp_rtti
-  const std::type_info *type;
-#endif
-};
-
-/// How a function keeps an F. One without data isn't kept at all but made anew
-/// for each call. A small one that is only bytes stays inside. All others, and
-/// in a constant the small ones too, get memory of their own.
-template <class F> struct callable {
-  static constexpr bool is_nothing = __is_empty(F) &&
-                                     __is_trivially_copyable(F) &&
-                                     __is_trivially_constructible(F);
-  static constexpr bool is_small = __is_trivially_copyable(F) &&
-                                   sizeof(F) <= sizeof(callable_space) &&
-                                   alignof(F) <= alignof(callable_space);
-
-  static constexpr F &at(const callable_space &space) noexcept {
-    if constexpr (is_small) {
-      if (!__builtin_is_constant_evaluated()) {
-        return *reinterpret_cast<F *>(const_cast<unsigned char *>(space.bytes));
-      }
-    }
-    return static_cast<callable_box<F> *>(space.box)->function;
-  }
-  template <class From>
-  static constexpr void make(callable_space &space, From &&from) {
-    if constexpr (is_nothing) {
-      return;
-    } else if constexpr (is_small) {
-      if (!__builtin_is_constant_evaluated()) {
-        ::new (placement{}, static_cast<void *>(space.bytes))
-            F(static_cast<From &&>(from));
-        return;
-      }
-    }
-    space.box = new callable_box<F>(0, static_cast<From &&>(from));
-  }
-  static constexpr void copy(callable_space &to, const callable_space &from) {
-    callable::make(to, static_cast<const F &>(callable::at(from)));
-  }
-  static constexpr void destroy(callable_space &space) {
-    delete static_cast<callable_box<F> *>(space.box);
-  }
-  static constexpr callable_facts facts = {copy, destroy, is_small, is_nothing,
-#ifdef __cpp_rtti
-                                           &typeid(F)
-#endif
-  };
-};
+/// How a function keeps an F. One without data is made anew for each call.
+template <class F> using callable = kept<F, true>;
 
 /// Objects are passed on by reference, all else as it is.
 template <class T>
 inline constexpr bool is_class_or_union = __is_class(T) || __is_union(T);
 template <class T> using passed = conditional_t<is_class_or_union<T>, T &&, T>;
 
-template <class R, class F, class... Args>
-constexpr R invoke_as(F &&function, Args &&...args) {
-  if constexpr (is_same_v<remove_cv_t<R>, void>) {
-    static_cast<void>(detail::invoke(static_cast<F &&>(function),
-                                     static_cast<Args &&>(args)...));
-  } else {
-    return detail::invoke(static_cast<F &&>(function),
-                          static_cast<Args &&>(args)...);
-  }
-}
 template <class F, class R, class... Args>
-constexpr R call_kept([[maybe_unused]] const callable_space &space,
+constexpr R call_kept([[maybe_unused]] const kept_space &space,
                       passed<Args>... args) {
   if constexpr (callable<F>::is_nothing) {
     F function{};
@@ -277,17 +198,16 @@ public:
   }
 
 private:
-  using call_type = R(const detail::callable_space &, detail::passed<Args>...);
+  using call_type = R(const detail::kept_space &, detail::passed<Args>...);
   struct function_state {
-    detail::callable_space space;
+    detail::kept_space space;
     call_type *call;
-    const detail::callable_facts *facts;
+    const detail::kept_facts *facts;
   };
   template <class T> static constexpr T nothing{};
 
   [[nodiscard]] constexpr bool is_only_bytes() const noexcept {
-    return facts_ == nullptr || facts_->is_nothing ||
-           (facts_->is_small && !__builtin_is_constant_evaluated());
+    return facts_ == nullptr || facts_->is_only_bytes();
   }
   constexpr void reset() noexcept {
     if (!is_only_bytes()) {
@@ -299,9 +219,9 @@ private:
     facts_ = nullptr;
   }
 
-  detail::callable_space space_;
+  detail::kept_space space_{};
   call_type *call_ = nullptr;
-  const detail::callable_facts *facts_ = nullptr;
+  const detail::kept_facts *facts_ = nullptr;
 };
 template <class R, class... Args>
 function(R (*)(Args...)) -> function<R(Args...)>;
