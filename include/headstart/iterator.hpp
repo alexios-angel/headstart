@@ -2,6 +2,7 @@
 #define HEADSTART_ITERATOR_HPP
 
 #include "detail/advance.hpp"
+#include "detail/insert_iterators.hpp"
 #include "detail/iterator_traits.hpp"
 #include "detail/move_iterator.hpp"
 #include "detail/pointer_traits.hpp"
