@@ -34,7 +34,7 @@ inline constexpr bool compares_at_once<greater<void>, T, U> =
     is_simple<T> && is_simple<U>;
 
 /// What map, multimap, set and multiset stand on: elements in nodes that are
-/// sorted by their keys. keyed_functions.hpp has the rest. T is Key itself, or
+/// sorted by their keys. node_functions.hpp has the rest. T is Key itself, or
 /// pair<const Key, M> for something that is found by it. `Many` says whether
 /// several elements may have the same key.
 ///
@@ -57,6 +57,7 @@ class tree : public reversible_container<
       node_iterator<links, const T>>;
   template <class, class, class, class, class> friend class container;
   template <class> friend class keyed_functions;
+  template <class> friend class node_functions;
   template <class, class, class, class, class, class> friend class tree;
   static_assert(is_same_v<typename traits::value_type, T>,
                 "the allocator is one for another type of element");
@@ -275,6 +276,10 @@ public:
   }
 
 protected:
+  [[nodiscard]] static constexpr links *
+  place_of(const_iterator where) noexcept {
+    return where.place();
+  }
   /// Where a new element with this key belongs: behind all with the same key.
   template <class K>
   [[nodiscard]] HEADSTART_CONSTEXPR20 spot find_spot(const K &key) const {
@@ -514,7 +519,7 @@ private:
   /// to be an element before there is a key.
   template <class... Args>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> add(links *near, Args &&...args) {
-    using key = key_among<T, Key, remove_cvref_t<Args>...>;
+    using key = key_among<is_set, Key, remove_cvref_t<Args>...>;
     if constexpr (key::is_there) {
       return emplace_at(find_spot(near, key::of(args...)),
                         static_cast<Args &&>(args)...);

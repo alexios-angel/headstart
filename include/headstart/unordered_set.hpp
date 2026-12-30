@@ -1,7 +1,7 @@
 #ifndef HEADSTART_UNORDERED_SET_HPP
 #define HEADSTART_UNORDERED_SET_HPP
 
-#include "detail/keyed_functions.hpp"
+#include "detail/node_functions.hpp"
 #include "detail/pmr.hpp"
 #include "detail/table.hpp"
 
@@ -28,10 +28,10 @@ inline namespace HEADSTART_ABI {
 template <class Key, class Hash = hash<Key>, class Equal = equal_to<Key>,
           class Alloc = allocator<Key>>
 class unordered_set
-    : public detail::keyed_functions<
+    : public detail::node_functions<
           detail::table<unordered_set<Key, Hash, Equal, Alloc>, Key, Key, Hash,
                         Equal, Alloc, false_type>> {
-  using layers = detail::keyed_functions<
+  using layers = detail::node_functions<
       detail::table<unordered_set, Key, Key, Hash, Equal, Alloc, false_type>>;
 
 public:
@@ -79,12 +79,12 @@ swap(unordered_set<Key, Hash, Equal, Alloc> &a,
 template <class Key, class Hash = hash<Key>, class Equal = equal_to<Key>,
           class Alloc = allocator<Key>>
 class unordered_multiset
-    : public detail::keyed_functions<
+    : public detail::node_functions<
           detail::table<unordered_multiset<Key, Hash, Equal, Alloc>, Key, Key,
                         Hash, Equal, Alloc, true_type>> {
   using layers =
-      detail::keyed_functions<detail::table<unordered_multiset, Key, Key, Hash,
-                                            Equal, Alloc, true_type>>;
+      detail::node_functions<detail::table<unordered_multiset, Key, Key, Hash,
+                                           Equal, Alloc, true_type>>;
 
 public:
   using layers::layers;

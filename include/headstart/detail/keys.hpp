@@ -39,9 +39,10 @@ using if_no_place =
                     !is_convertible_v<K, typename Container::const_iterator>,
                 int>;
 
-/// Whether one of the arguments that an element T is made of is its key, and
-/// which one. If so, one can look for it before there is an element.
-template <class T, class Key, class... Args> struct key_among {
+/// Whether one of the arguments that an element of a set or a map is made of is
+/// its key, and which one. If so, one can look for it before there is an
+/// element.
+template <bool IsSet, class Key, class... Args> struct key_among {
   static constexpr bool is_there = false;
 };
 struct first_is_key {
@@ -58,15 +59,13 @@ struct first_of_pair_is_key {
     return made_of.first;
   }
 };
-template <class Key> struct key_among<Key, Key, Key> : first_is_key {};
-template <class Key, class M, class Other>
-struct key_among<pair<const Key, M>, Key, Key, Other> : first_is_key {};
-template <class Key, class M, class Other>
-struct key_among<pair<const Key, M>, Key, pair<Key, Other>>
-    : first_of_pair_is_key {};
-template <class Key, class M, class Other>
-struct key_among<pair<const Key, M>, Key, pair<const Key, Other>>
-    : first_of_pair_is_key {};
+template <class Key> struct key_among<true, Key, Key> : first_is_key {};
+template <class Key, class Other>
+struct key_among<false, Key, Key, Other> : first_is_key {};
+template <class Key, class Other>
+struct key_among<false, Key, pair<Key, Other>> : first_of_pair_is_key {};
+template <class Key, class Other>
+struct key_among<false, Key, pair<const Key, Other>> : first_of_pair_is_key {};
 
 /// Compares two elements of a map by their keys.
 template <class T, class Less> class pair_compare {

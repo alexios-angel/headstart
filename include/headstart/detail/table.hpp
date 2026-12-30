@@ -93,7 +93,7 @@ private:
 };
 
 /// What the unordered containers stand on: a chain of nodes, and beside it an
-/// index that finds the first one with a key. keyed_functions.hpp has the rest.
+/// index that finds the first one with a key. node_functions.hpp has the rest.
 /// T is Key itself, or pair<const Key, M> for something that is found by it.
 /// `Many` says whether several elements may have the same key.
 ///
@@ -123,6 +123,7 @@ class table : public container<
                 node_iterator<links, const T>>;
   template <class, class, class, class, class> friend class container;
   template <class> friend class keyed_functions;
+  template <class> friend class node_functions;
   template <class, class> friend class bucket_iterator;
   template <class, class, class, class, class, class, class> friend class table;
   static_assert(is_same_v<typename traits::value_type, T>,
@@ -474,6 +475,10 @@ protected:
     const mixed_hash hash(static_cast<size_t>(hash_(key)));
     return {find_node(key, hash), hash};
   }
+  [[nodiscard]] static constexpr links *
+  place_of(const_iterator where) noexcept {
+    return where.place();
+  }
   /// It doesn't help to know a node that is near: the hash says it all.
   template <class K>
   [[nodiscard]] HEADSTART_CONSTEXPR20 spot find_spot(links * /*near*/,
@@ -680,7 +685,7 @@ private:
   template <class... Args>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> add(links * /*near*/,
                                                  Args &&...args) {
-    using key = key_among<T, Key, remove_cvref_t<Args>...>;
+    using key = key_among<is_set, Key, remove_cvref_t<Args>...>;
     if constexpr (key::is_there) {
       return emplace_at(find_spot(key::of(args...)),
                         static_cast<Args &&>(args)...);

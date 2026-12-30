@@ -3,7 +3,6 @@
 
 #include "keys.hpp"
 #include "stdexcept.hpp"
-#include "tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -13,12 +12,14 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-/// One more layer for map and unordered_map: what needs a key with exactly one
-/// value. `Base` is the layer below, and has for this one:
+/// One more layer for maps in which a key has exactly one value. `Base` is the
+/// layer below, and has for this one:
 ///
-///     find_spot(key)            where an element with this key is or belongs,
-///     find_spot(near, key)      looked for near a node first
-///     emplace_at(spot, args...) makes it there if there is none
+///     find_spot(key)         where an element with this key is or belongs,
+///     find_spot(near, key)   looked for near a place first
+///     emplace_value(spot, key, args...)
+///                            makes it there if there is none, with a value of
+///                            these arguments
 ///
 /// `T` is the type of the values, which may still be incomplete.
 template <class Base, class T> class map_functions : public Base {
@@ -31,17 +32,17 @@ public:
   using typename Base::iterator;
   using typename Base::key_type;
   using mapped_type = T;
-  using insert_return_type = inserted_node<iterator, typename Base::node_type>;
 
   /// The value of this key. One that is made of nothing if there was none, a
   /// number is 0 then.
   template <class K = key_type>
   HEADSTART_CONSTEXPR20 mapped_type &operator[](const key_arg<K> &key) {
-    return make_value(this->find_spot(key), key).first->second;
+    return this->emplace_value(this->find_spot(key), key).first->second;
   }
   template <class K = key_type>
   HEADSTART_CONSTEXPR20 mapped_type &operator[](key_arg<K> &&key) {
-    return make_value(this->find_spot(key), static_cast<key_arg<K> &&>(key))
+    return this
+        ->emplace_value(this->find_spot(key), static_cast<key_arg<K> &&>(key))
         .first->second;
   }
   /// The value of this key, which throws if there is none.
@@ -68,28 +69,32 @@ public:
   template <class K = key_type, class... Args, if_no_place<K, Base> = 0>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> try_emplace(const key_arg<K> &key,
                                                          Args &&...args) {
-    return make_value(this->find_spot(key), key, static_cast<Args &&>(args)...);
+    return this->emplace_value(this->find_spot(key), key,
+                               static_cast<Args &&>(args)...);
   }
   template <class K = key_type, class... Args, if_no_place<K, Base> = 0>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> try_emplace(key_arg<K> &&key,
                                                          Args &&...args) {
-    return make_value(this->find_spot(key), static_cast<key_arg<K> &&>(key),
-                      static_cast<Args &&>(args)...);
+    return this->emplace_value(this->find_spot(key),
+                               static_cast<key_arg<K> &&>(key),
+                               static_cast<Args &&>(args)...);
   }
   template <class K = key_type, class... Args>
   HEADSTART_CONSTEXPR20 iterator try_emplace(const_iterator where,
                                              const key_arg<K> &key,
                                              Args &&...args) {
-    return make_value(this->find_spot(where.place(), key), key,
-                      static_cast<Args &&>(args)...)
+    return this
+        ->emplace_value(this->find_spot(this->place_of(where), key), key,
+                        static_cast<Args &&>(args)...)
         .first;
   }
   template <class K = key_type, class... Args>
   HEADSTART_CONSTEXPR20 iterator try_emplace(const_iterator where,
                                              key_arg<K> &&key, Args &&...args) {
-    return make_value(this->find_spot(where.place(), key),
-                      static_cast<key_arg<K> &&>(key),
-                      static_cast<Args &&>(args)...)
+    return this
+        ->emplace_value(this->find_spot(this->place_of(where), key),
+                        static_cast<key_arg<K> &&>(key),
+                        static_cast<Args &&>(args)...)
         .first;
   }
 
@@ -109,31 +114,24 @@ public:
   HEADSTART_CONSTEXPR20 iterator insert_or_assign(const_iterator where,
                                                   const key_arg<K> &key,
                                                   M &&value) {
-    return set_value(this->find_spot(where.place(), key), key,
+    return set_value(this->find_spot(this->place_of(where), key), key,
                      static_cast<M &&>(value))
         .first;
   }
   template <class K = key_type, class M>
   HEADSTART_CONSTEXPR20 iterator insert_or_assign(const_iterator where,
                                                   key_arg<K> &&key, M &&value) {
-    return set_value(this->find_spot(where.place(), key),
+    return set_value(this->find_spot(this->place_of(where), key),
                      static_cast<key_arg<K> &&>(key), static_cast<M &&>(value))
         .first;
   }
 
 private:
-  template <class Spot, class K, class... Args>
-  HEADSTART_CONSTEXPR20 pair<iterator, bool> make_value(const Spot &at, K &&key,
-                                                        Args &&...args) {
-    return this->emplace_at(at, piecewise_construct,
-                            tuple<K &&>(static_cast<K &&>(key)),
-                            tuple<Args &&...>(static_cast<Args &&>(args)...));
-  }
   template <class Spot, class K, class M>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> set_value(const Spot &at, K &&key,
                                                        M &&value) {
-    const auto done =
-        this->emplace_at(at, static_cast<K &&>(key), static_cast<M &&>(value));
+    const auto done = this->emplace_value(at, static_cast<K &&>(key),
+                                          static_cast<M &&>(value));
     if (!done.second) {
       done.first->second = static_cast<M &&>(value);
     }

@@ -1,10 +1,11 @@
 #ifndef HEADSTART_MAP_HPP
 #define HEADSTART_MAP_HPP
 
-#include "detail/keyed_functions.hpp"
 #include "detail/map_functions.hpp"
+#include "detail/node_functions.hpp"
 #include "detail/pmr.hpp"
 #include "detail/tree.hpp"
+#include "detail/tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -29,12 +30,12 @@ inline namespace HEADSTART_ABI {
 template <class Key, class T, class Less = less<Key>,
           class Alloc = allocator<pair<const Key, T>>>
 class map : public detail::map_functions<
-                detail::keyed_functions<
+                detail::node_functions<
                     detail::tree<map<Key, T, Less, Alloc>, Key,
                                  pair<const Key, T>, Less, Alloc, false_type>>,
                 T> {
   using layers = detail::map_functions<
-      detail::keyed_functions<
+      detail::node_functions<
           detail::tree<map, Key, pair<const Key, T>, Less, Alloc, false_type>>,
       T>;
 
@@ -45,6 +46,8 @@ public:
   // GCC 10 to 12 want it here, or `map{a, b}` has no type.
   HEADSTART_CONSTEXPR20 map(std::initializer_list<pair<const Key, T>> values)
       : layers(values) {}
+  using insert_return_type = detail::inserted_node<typename layers::iterator,
+                                                   typename layers::node_type>;
 };
 
 template <
@@ -99,10 +102,10 @@ swap(map<Key, T, Less, Alloc> &a,
 /// the same key are in the order in which they came.
 template <class Key, class T, class Less = less<Key>,
           class Alloc = allocator<pair<const Key, T>>>
-class multimap : public detail::keyed_functions<
+class multimap : public detail::node_functions<
                      detail::tree<multimap<Key, T, Less, Alloc>, Key,
                                   pair<const Key, T>, Less, Alloc, true_type>> {
-  using layers = detail::keyed_functions<
+  using layers = detail::node_functions<
       detail::tree<multimap, Key, pair<const Key, T>, Less, Alloc, true_type>>;
 
 public:

@@ -1,10 +1,11 @@
 #ifndef HEADSTART_UNORDERED_MAP_HPP
 #define HEADSTART_UNORDERED_MAP_HPP
 
-#include "detail/keyed_functions.hpp"
 #include "detail/map_functions.hpp"
+#include "detail/node_functions.hpp"
 #include "detail/pmr.hpp"
 #include "detail/table.hpp"
+#include "detail/tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -31,12 +32,12 @@ template <class Key, class T, class Hash = hash<Key>,
           class Alloc = allocator<pair<const Key, T>>>
 class unordered_map
     : public detail::map_functions<
-          detail::keyed_functions<detail::table<
+          detail::node_functions<detail::table<
               unordered_map<Key, T, Hash, Equal, Alloc>, Key,
               pair<const Key, T>, Hash, Equal, Alloc, false_type>>,
           T> {
   using layers =
-      detail::map_functions<detail::keyed_functions<detail::table<
+      detail::map_functions<detail::node_functions<detail::table<
                                 unordered_map, Key, pair<const Key, T>, Hash,
                                 Equal, Alloc, false_type>>,
                             T>;
@@ -49,6 +50,8 @@ public:
   HEADSTART_CONSTEXPR20
   unordered_map(std::initializer_list<pair<const Key, T>> values)
       : layers(values) {}
+  using insert_return_type = detail::inserted_node<typename layers::iterator,
+                                                   typename layers::node_type>;
 };
 
 template <class It, class... Args, detail::if_reads<It> = 0,
@@ -92,10 +95,10 @@ template <class Key, class T, class Hash = hash<Key>,
           class Equal = equal_to<Key>,
           class Alloc = allocator<pair<const Key, T>>>
 class unordered_multimap
-    : public detail::keyed_functions<
+    : public detail::node_functions<
           detail::table<unordered_multimap<Key, T, Hash, Equal, Alloc>, Key,
                         pair<const Key, T>, Hash, Equal, Alloc, true_type>> {
-  using layers = detail::keyed_functions<
+  using layers = detail::node_functions<
       detail::table<unordered_multimap, Key, pair<const Key, T>, Hash, Equal,
                     Alloc, true_type>>;
 
