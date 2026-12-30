@@ -221,6 +221,20 @@ public:
   /// Makes an element of these arguments behind the last one.
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
+    if constexpr (is_small && detail::leaves_making<Alloc, T, Args...>) {
+      // Made first, because it may be a copy of an element.
+      const T value(static_cast<Args &&>(args)...);
+      if (end_ == limit_) {
+        const block larger = enlarge({begin_, end_, limit_}, room_for(1));
+        begin_ = larger.begin;
+        end_ = larger.end;
+        limit_ = larger.limit;
+      }
+      T *const place = raw(end_);
+      traits::construct(alloc_, place, value);
+      ++end_;
+      return *place;
+    }
     if (end_ == limit_) {
       return *move_apart(end(), 1, room_for(1), [&](row &made) {
         made.add(static_cast<Args &&>(args)...);
@@ -484,6 +498,32 @@ private:
     }
     bigger.set_end(made.take());
     swap_elements(bigger);
+    return result;
+  }
+  /// Numbers and other small objects that are nothing but bytes.
+  static constexpr bool is_small =
+      __is_trivially_copyable(T) &&
+      __is_trivially_constructible(T, const T &) && sizeof(T) <= 16 &&
+      detail::leaves_ending<Alloc, T> && __is_empty(Alloc) &&
+      is_constructible_v<Alloc>;
+  struct block {
+    pointer begin;
+    pointer end;
+    pointer limit;
+  };
+  /// Moves small elements to a larger block. It isn't told where the vector is,
+  /// so a loop of push_back() can keep the three pointers in registers.
+  static HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 block
+  enlarge(block old, size_type capacity) {
+    vector bigger;
+    bigger.allocate(capacity);
+    T *const end = detail::relocate(bigger.alloc_, raw(old.begin), raw(old.end),
+                                    bigger.begin());
+    bigger.set_end(end);
+    const block result{bigger.begin_, bigger.end_, bigger.limit_};
+    bigger.begin_ = old.begin;
+    bigger.end_ = old.begin;
+    bigger.limit_ = old.limit;
     return result;
   }
   HEADSTART_CONSTEXPR20 void move_to_block_of(size_type capacity) {
