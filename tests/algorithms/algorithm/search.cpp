@@ -185,6 +185,9 @@ CONSTEXPR_TEST(algorithm, finds_many_in_a_row) {
     search_many(it, &none, 0, 1);
     search_many(it, &none, 1, 2);
     search_many(it, &none, 1, 1);
+    // On a system with 32 bits, a size_t makes 1 of this number.
+    CHECK(place(hs::search_n(it(&none), it(&none + 1), 0x100000001, 1)) ==
+          &none + 1);
   });
 }
 CONSTEXPR_TEST(algorithm, finds_one_of_several) {

@@ -214,7 +214,8 @@ template <class It, class Count, class T, class Same, class... Never>
     return detail::truth(same(*it, value));
   };
   if constexpr (detail::level_of<It> >= detail::level::random_access) {
-    if (static_cast<size_t>(last - first) < static_cast<size_t>(wanted)) {
+    using number = unsigned long long; // size_t may be too small for `wanted`.
+    if (static_cast<number>(last - first) < static_cast<number>(wanted)) {
       return last;
     }
     return detail::find_run(
