@@ -12,3 +12,7 @@ The first version. [status.md](status.md) lists what it has.
     `<cstring>` that `start.hpp` doesn't have.
   - Exceptions don't work there. Compile with `-fno-exceptions`, and what would throw one ends the
     program instead.
+- `<atomic>` works for every type whose bytes can be copied, and no program has to be linked with
+  libatomic.
+  - Only x86-64 was tried on a real processor. On arm64 and all others it has only run in QEMU so
+    far, which can't show every mistake in the order of what other threads see.

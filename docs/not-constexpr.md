@@ -12,6 +12,8 @@ in the way. A test notices when one of them becomes possible.
 | changing a container that a function takes by value | clang 11 | it ends the container as it was handed over, not as it became; a reference works |
 | assigning to a map or a set that is a part of another object | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
+| a `volatile` `atomic` | everywhere | a constant can't use a volatile object |
+| an exchange or a `wait` of an `atomic<T>`, if T has bytes between its members and no `==` | everywhere, for other T in GCC 10, too | a constant can't look at such bytes, and GCC 10 has no `__builtin_bit_cast` |
 | `memcpy`, `strlen` and all else in `start.hpp` | everywhere | the compiler and the linker look for them in a program that runs |
 | `function::target`, `any_cast` and `get_deleter` for a type that isn't the one inside | GCC 11 | it can't say that the addresses of two templates' variables differ |
 | `<`, `hash_code()` and `name()` of a `type_index` | everywhere | they ask `std::type_info`, whose functions aren't constexpr |

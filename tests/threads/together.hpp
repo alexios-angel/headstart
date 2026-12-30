@@ -12,15 +12,36 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 namespace check {
+
+/// How often a test repeats something: as often as it says, or a hundred times
+/// as often with HEADSTART_TIMES=100 in the environment.
+inline int times(int usual) {
+  const char *const more = std::getenv("HEADSTART_TIMES");
+  return more == nullptr ? usual : usual * std::atoi(more);
+}
 
 inline double seconds() {
   timespec now{};
   clock_gettime(CLOCK_MONOTONIC, &now);
   return static_cast<double>(now.tv_sec) +
          static_cast<double>(now.tv_nsec) * 1e-9;
+}
+
+/// Keeps a thread on one processor. Two threads on different ones see what a
+/// weak order does, and on the same one they never do.
+inline void stay_on(int processor) {
+#ifdef __linux__
+  cpu_set_t only;
+  CPU_ZERO(&only);
+  CPU_SET(processor, &only);
+  pthread_setaffinity_np(pthread_self(), sizeof(only), &only);
+#else
+  static_cast<void>(processor);
+#endif
 }
 
 /// What the threads of one test have in common.
@@ -49,6 +70,7 @@ template <class Act> struct member {
 
 /// Calls act(0), act(1) and so on, each in a thread of its own, and all at the
 /// same moment. After a minute the program ends, and says what it waited for.
+/// If tests repeat more, they have more time.
 template <class Act> void together(int count, const char *what, Act act) {
   team<Act> all{act, count};
   std::vector<member<Act>> members;
@@ -61,10 +83,10 @@ template <class Act> void together(int count, const char *what, Act act) {
       _exit(1);
     }
   }
-  const double end = check::seconds() + 60;
+  const double end = check::seconds() + check::times(60);
   while (__atomic_load_n(&all.done, __ATOMIC_ACQUIRE) != count) {
     if (check::seconds() > end) {
-      std::printf("after a minute %d of %d threads still wait: %s\n",
+      std::printf("it takes too long, %d of %d threads still wait: %s\n",
                   count - __atomic_load_n(&all.done, __ATOMIC_ACQUIRE), count,
                   what);
       std::fflush(stdout);

@@ -8,6 +8,7 @@
 #include "algorithm.hpp"
 #include "any.hpp"
 #include "array.hpp"
+#include "atomic.hpp"
 #include "bit.hpp"
 #include "bitset.hpp"
 #include "cctype.hpp"

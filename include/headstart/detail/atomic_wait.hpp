@@ -1,0 +1,141 @@
+#ifndef HEADSTART_DETAIL_ATOMIC_WAIT_HPP
+#define HEADSTART_DETAIL_ATOMIC_WAIT_HPP
+
+#include "atomic_operations.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Threads that sleep until an atomic object has another value.
+///
+/// Systems let a thread sleep at an address with 4 bytes. If the object has as
+/// many, that is its own address. All others share 64 counters, and a thread
+/// sleeps until its counter changes. Then it looks at the object again.
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+namespace detail::atoms {
+
+/// Where threads sleep. Each has a line of the cache for itself.
+struct alignas(64) bed {
+  int sleepers = 0;
+  int changes = 0;
+};
+HEADSTART_ONE_PER_PROGRAM inline bed beds[64];
+
+/// Whether threads can sleep at an object of this type itself.
+template <class T>
+inline constexpr bool has_own_bed = lock_free<T> && sizeof(T) == sizeof(int);
+
+/// Wakes one or all threads that sleep at an object. Without any this asks the
+/// system for nothing.
+template <class T>
+void real_notify(const volatile T &place, bool everybody) noexcept {
+  const volatile void *const here = __builtin_addressof(place);
+  bed &at = beds[atoms::slot_of(here)];
+  // This thread has changed the value and looks at the count now. One that
+  // wants to sleep counts itself and looks at the value then. Both have a fence
+  // in between, so at least one of them sees what the other one did.
+  __atomic_thread_fence(__ATOMIC_SEQ_CST);
+  if (__atomic_load_n(&at.sleepers, __ATOMIC_RELAXED) == 0) {
+    return;
+  }
+  if constexpr (has_own_bed<T>) {
+    system::wake(static_cast<const int *>(const_cast<const void *>(here)),
+                 everybody);
+  } else {
+    // Others may sleep here for another object, so all have to look.
+    __atomic_fetch_add(&at.changes, 1, __ATOMIC_RELEASE);
+    system::wake(&at.changes, true);
+  }
+}
+
+/// Sleeps at the object itself while it has the old value. The system compares
+/// all its bytes, also those between the members, so it gets them as they are
+/// now, and not as they are in the old value.
+template <class T>
+void sleep_at_object(const volatile T &place, const T &old,
+                     memory_order order) noexcept {
+  const volatile void *const here = __builtin_addressof(place);
+  while (true) {
+    const bits_of<T> now = atoms::load_bits(place, order);
+    if (!atoms::same(atoms::from_bytes<T>(&now), old)) {
+      return;
+    }
+    system::wait_while(static_cast<const int *>(const_cast<const void *>(here)),
+                       static_cast<int>(now));
+  }
+}
+/// The same for the other sizes. A change of the counter is a reason to look.
+template <class T>
+void sleep_at_counter(const int &counter, const volatile T &place, const T &old,
+                      memory_order order) noexcept {
+  while (true) {
+    const int changes = __atomic_load_n(&counter, __ATOMIC_ACQUIRE);
+    if (!atoms::same(atoms::real_load(place, order), old)) {
+      return;
+    }
+    system::wait_while(&counter, changes);
+  }
+}
+template <class T>
+void sleep_while_same(const volatile T &place, const T &old,
+                      memory_order order) noexcept {
+  bed &at = beds[atoms::slot_of(__builtin_addressof(place))];
+  __atomic_fetch_add(&at.sleepers, 1, __ATOMIC_RELAXED);
+  __atomic_thread_fence(__ATOMIC_SEQ_CST); // as in real_notify()
+  if constexpr (has_own_bed<T>) {
+    atoms::sleep_at_object(place, old, order);
+  } else {
+    atoms::sleep_at_counter(at.changes, place, old, order);
+  }
+  __atomic_fetch_sub(&at.sleepers, 1, __ATOMIC_RELAXED);
+}
+
+/// Lets a little time pass before a thread looks again, step by step. After 32
+/// steps it should sleep: they take about as long as to sleep and be woken.
+///
+/// Each eighth one lets another thread run. Systems like to wake a thread on
+/// the processor of the one that wakes it, and there it can only begin when
+/// that one makes way.
+inline void pass_time(int step) noexcept {
+  step % 8 == 7 ? system::give_way() : arch::relax();
+}
+
+template <class T>
+void real_wait(const volatile T &place, const T &old,
+               memory_order order) noexcept {
+  for (int step = 0; step < 32; ++step) {
+    if (!atoms::same(atoms::real_load(place, order), old)) {
+      return;
+    }
+    atoms::pass_time(step);
+  }
+  atoms::sleep_while_same(place, old, order);
+}
+
+/// It isn't constexpr, so a compiler shows its name.
+inline void nobody_can_change_the_value_that_this_constant_waits_for() {}
+
+template <class T>
+constexpr void wait(const T &place, const T &old, memory_order order) noexcept {
+  if (!is_constant_evaluated()) {
+    atoms::real_wait(place, old, order);
+  } else if (atoms::same(place, old)) {
+    nobody_can_change_the_value_that_this_constant_waits_for();
+  }
+}
+template <class T>
+constexpr void notify(const T &place, bool everybody) noexcept {
+  if (!is_constant_evaluated()) {
+    atoms::real_notify(place, everybody);
+  }
+}
+
+} // namespace detail::atoms
+} // namespace HEADSTART_ABI
+} // namespace headstart
+
+#endif

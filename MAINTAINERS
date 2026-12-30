@@ -244,6 +244,13 @@ F:	tests/containers/nodes.hpp
 T:	tests/containers/list
 D:	docs/design/0006-nodes.md
 
+ATOMIC OBJECTS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/atomic.hpp
+F:	include/headstart/detail/atomic_*.hpp
+T:	tests/threads/atomic
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete
