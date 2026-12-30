@@ -15,34 +15,38 @@
 /// expect such a library to have. One file of the program includes this, and
 /// it is linked with `-nostdlib -static`. No other header includes it.
 
+/// One of each is enough for a program. If a compiler puts one into its caller,
+/// it also warns about ways through it that are never taken there.
+#define HEADSTART_ONCE HEADSTART_KEPT __attribute__((__noinline__))
+
 extern "C" {
-HEADSTART_KEPT void *memcpy(void *to, const void *from,
+HEADSTART_ONCE void *memcpy(void *to, const void *from,
                             headstart::size_t size) noexcept {
   headstart::detail::start::copy(static_cast<char *>(to),
                                  static_cast<const char *>(from), size);
   return to;
 }
-HEADSTART_KEPT void *memmove(void *to, const void *from,
+HEADSTART_ONCE void *memmove(void *to, const void *from,
                              headstart::size_t size) noexcept {
   return memcpy(to, from, size);
 }
-HEADSTART_KEPT void *memset(void *to, int value,
+HEADSTART_ONCE void *memset(void *to, int value,
                             headstart::size_t size) noexcept {
   headstart::detail::start::fill(static_cast<char *>(to),
                                  static_cast<unsigned char>(value), size);
   return to;
 }
-HEADSTART_KEPT int memcmp(const void *a, const void *b,
+HEADSTART_ONCE int memcmp(const void *a, const void *b,
                           headstart::size_t size) noexcept {
   return headstart::detail::start::compare(static_cast<const char *>(a),
                                            static_cast<const char *>(b), size);
 }
 // Without -ffreestanding compilers make calls of these two, too.
-HEADSTART_KEPT int bcmp(const void *a, const void *b,
+HEADSTART_ONCE int bcmp(const void *a, const void *b,
                         headstart::size_t size) noexcept {
   return memcmp(a, b, size);
 }
-HEADSTART_KEPT headstart::size_t strlen(const char *text) noexcept {
+HEADSTART_ONCE headstart::size_t strlen(const char *text) noexcept {
   return headstart::detail::start::length(text);
 }
 
@@ -89,6 +93,7 @@ HEADSTART_KEPT int count_ones(unsigned long long bits) {
 } // namespace detail::start
 } // namespace HEADSTART_ABI
 } // namespace headstart
+#undef HEADSTART_ONCE
 #undef HEADSTART_KEPT
 
 #endif
