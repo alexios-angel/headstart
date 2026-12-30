@@ -15,6 +15,7 @@
 #include "detail/min_max.hpp"
 #include "detail/neighbors.hpp"
 #include "detail/pair.hpp"
+#include "detail/permutations.hpp"
 #include "detail/remove.hpp"
 #include "detail/rotate.hpp"
 #include "detail/search.hpp"
