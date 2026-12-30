@@ -73,7 +73,9 @@ inline constexpr bool
 
 template <class T> constexpr T *allocate_in_constant(size_t count) {
   if constexpr (begins_in_constants<T>) {
-    T *place = new T[count];
+    // new T[1] puts a count in front of a T that has a destructor. GCC 11 can't
+    // compare an address behind that count with the one of another object.
+    T *place = count == 1 ? new T : new T[count];
     // What the caller gets is memory, not objects.
     for (size_t i = ends_as_bytes<T> ? count : 0; i < count; ++i) {
       detail::unmake(place[i]);
@@ -91,7 +93,11 @@ template <class T> constexpr void free_in_constant(T *place, size_t count) {
     for (size_t i = ends_as_bytes<T> ? count : 0; i < count; ++i) {
       detail::make(place + i);
     }
-    delete[] place;
+    if (count == 1) {
+      delete place;
+    } else {
+      delete[] place;
+    }
   } else if constexpr (has_std_allocator<T>) {
     std::allocator<T>{}.deallocate(place, count);
   } else {

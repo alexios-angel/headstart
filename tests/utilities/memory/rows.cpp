@@ -67,6 +67,14 @@ CONSTEXPR_20_TEST(allocator, leaves_no_object_behind) {
   hs::destroy_at(place);
   memory.deallocate(place, 2);
 }
+// The nodes of a list are compared with its end, which is somewhere else.
+CONSTEXPR_20_TEST(allocator, gives_addresses_that_can_be_compared) {
+  hs::allocator<owner> memory;
+  owner *place = memory.allocate(1);
+  const owner other;
+  CHECK(place != &other);
+  memory.deallocate(place, 1);
+}
 
 CONSTEXPR_20_TEST(rows, are_copied_and_moved) {
   int alive = 0;

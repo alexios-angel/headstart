@@ -43,6 +43,14 @@ CONSTEXPR_20_TEST(list, of_a_range) {
   CHECK(hs::list<int>(numbers, numbers).empty());
 }
 
+CONSTEXPR_20_TEST(list, of_owners) {
+  hs::list<hs::list<int>> all{{1, 2}, {3}};
+  all.push_back(all.front());
+  all.pop_front();
+  CHECK_EQ(all.size(), 2U);
+  CHECK_EQ(all.back().back(), 2);
+}
+
 CONSTEXPR_20_TEST(list, copies_and_moves) {
   hs::list<int> first{1, 2, 3};
   const int *const place = &first.front();
