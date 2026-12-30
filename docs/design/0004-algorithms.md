@@ -43,6 +43,10 @@ that only needs `copy`, nobody pays for them.
 
 ## To add an algorithm
 
+`adjacent_find` is a short one to follow through all files: its loop `find_pair` and the classic
+function are in `neighbors.hpp`, its class `finds_neighbors` is in `range_search.hpp`, and its tests
+are in `neighbors.cpp` and `range_search.cpp`.
+
 1. Write the loop as a classic function in a file of its own. Its last template parameter is
    `class... Never`, so that nobody can name the types by hand, and each answer of a test goes through
    `detail::truth`, because it may be anything that converts to `bool`.
@@ -50,10 +54,32 @@ that only needs `copy`, nobody pays for them.
    `__builtin_is_constant_evaluated()` says no.
 3. For ranges, write a class with a function `run` that calls the loop, and pick the form of its
    arguments: `inline constexpr with_test<finds_first<true>> find_if{};` is all that `find_if` needs.
+   If no form fits, write both calls yourself, as `sorter` in `range_sort.hpp` does. The call with a
+   range only takes it apart and calls the other one.
 4. If the loop moves elements, hand the iterators through `enter` and `leave`, and the comparison
    through `ask_order`. If it only looks, the form does all of that.
 5. Test it with `each_range` in `tests/algorithms/range_kinds.hpp`. It calls the test for every kind of
    iterator, from one that can be read once to a pointer, and for ends of another type.
+6. A new file needs its line in `algorithm.hpp`, and `tools/status.py` writes the new name into the
+   table.
+
+## What is easy to get wrong
+
+The standard says in a few words what a loop has to do, and each word counts. So read "Effects",
+"Returns" and "Complexity" before you write it, and once more beside the finished code. All of these
+were wrong here once, and millions of random calls beside std didn't show it. Their functions gave
+back the type that they took.
+
+- **The type of a sum.** `fold_left_first` keeps what the function gives, and that may be a `double`
+  although all elements are whole numbers. Test with a function that gives another type.
+- **A value that is needed twice.** What a projection gives may be a new object, and a comparison may
+  take it by value, so that it is gone afterwards. Only the last call may give it away.
+- **The number of calls.** The standard limits how often a loop may ask, assign and exchange. The
+  tests of `find_end` and `shift_right` count that.
+- **How far an iterator can count.** Its difference may be a `signed char`. So look at the sign of a
+  difference of two lengths before you turn it into that type.
+- **What is gone after the call.** The forms take iterators into a temporary range out of the result.
+  A value that the function of a user has made is none of these, not even if it is such an iterator.
 
 ## Sorting
 
