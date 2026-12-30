@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_ITERATOR_TRAITS_HPP
 #define HEADSTART_DETAIL_ITERATOR_TRAITS_HPP
 
+#include "arithmetic.hpp"
 #include "decay.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -18,7 +19,7 @@ struct input_iterator_tag;
 struct forward_iterator_tag;
 struct bidirectional_iterator_tag;
 struct random_access_iterator_tag;
-#if HEADSTART_STANDARD >= 202002L
+#if HEADSTART_STANDARD > 201703L
 struct contiguous_iterator_tag;
 #endif
 HEADSTART_END_STD
@@ -67,7 +68,7 @@ HEADSTART_ITERATOR_TAG(input);
 HEADSTART_ITERATOR_TAG(forward);
 HEADSTART_ITERATOR_TAG(bidirectional);
 HEADSTART_ITERATOR_TAG(random_access);
-#if HEADSTART_STANDARD >= 202002L
+#if HEADSTART_STANDARD > 201703L
 HEADSTART_ITERATOR_TAG(contiguous);
 #else
 integral_constant<level, level::contiguous>
@@ -89,84 +90,202 @@ template <class It> struct pointer_member<It, void_t<typename It::pointer>> {
   using type = typename It::pointer;
 };
 
+template <class It> using iter_reference = decltype(*declval<It &>());
+
+/// Whether a type is one of an object, to which a pointer is an iterator. void
+/// and functions aren't.
+template <class T>
+inline constexpr bool is_object_type =
+    is_const_v<const T> && !is_same_v<const volatile T, const volatile void>;
+} // namespace detail
+
 #if HEADSTART_CONCEPTS
-// Since C++20 an iterator needn't name all its types. They are then found out
-// from what it can do.
-template <class It>
-concept steps = is_constructible_v<It, const It &> && requires(It i) {
-  requires is_same_v<decltype(++i), It &>;
-  *i;
-  *i++;
+namespace detail {
+template <class T>
+concept is_object = is_object_type<T>;
+template <class T>
+concept names_difference = requires { typename T::difference_type; };
+template <class T>
+concept names_value = requires { typename T::value_type; };
+template <class T>
+concept names_element = requires { typename T::element_type; };
+template <class T>
+concept subtracts =
+    requires(const T &a) { requires is_integer<decltype(a - a)>; };
+template <class T> inline constexpr bool is_row = false;
+template <class T> inline constexpr bool is_row<T[]> = true;
+template <class T, size_t N> inline constexpr bool is_row<T[N]> = true;
+template <class T>
+concept is_array_type = is_row<T>;
+template <class> struct value_if_object {};
+template <is_object T> struct value_if_object<T> {
+  using value_type = remove_cv_t<T>;
 };
+} // namespace detail
+
+/// The type of a distance between two places. Specialise it for a type that has
+/// no member of this name.
+template <class> struct incrementable_traits {};
+template <detail::is_object T> struct incrementable_traits<T *> {
+  using difference_type = ptrdiff_t;
+};
+template <class T>
+struct incrementable_traits<const T> : incrementable_traits<T> {};
+template <detail::names_difference T> struct incrementable_traits<T> {
+  using difference_type = typename T::difference_type;
+};
+template <class T>
+  requires(!detail::names_difference<T>) && detail::subtracts<T>
+struct incrementable_traits<T> {
+  using difference_type =
+      typename detail::sign_pair<decltype(declval<const T &>() -
+                                          declval<const T &>())>::with_sign;
+};
+
+/// The type of the values that can be read from a place. Specialise it for a
+/// type that has no member of this name.
+template <class> struct indirectly_readable_traits {};
+template <class T>
+struct indirectly_readable_traits<T *> : detail::value_if_object<T> {};
+template <detail::is_array_type T> struct indirectly_readable_traits<T> {
+  using value_type = remove_cvref_t<detail::iter_reference<T>>;
+};
+template <class T>
+struct indirectly_readable_traits<const T> : indirectly_readable_traits<T> {};
+template <detail::names_value T>
+struct indirectly_readable_traits<T>
+    : detail::value_if_object<typename T::value_type> {};
+template <detail::names_element T>
+struct indirectly_readable_traits<T>
+    : detail::value_if_object<typename T::element_type> {};
+// A type may have both names if they mean the same.
+template <detail::names_value T>
+  requires detail::names_element<T>
+struct indirectly_readable_traits<T>
+    : detail::value_if_object<
+          conditional_t<is_same_v<remove_cv_t<typename T::value_type>,
+                                  remove_cv_t<typename T::element_type>>,
+                        typename T::value_type, void>> {};
+
+namespace detail {
+// Since C++20 an iterator needn't name all its types. They are then found out
+// from what it can do. The standard asks here for whole concepts, such as
+// copyable and totally_ordered. Their header costs more than this one, so only
+// the operators are asked for that make a difference.
+template <class T> using refer = T &;
+template <class T, class U>
+concept is_the_same = is_same_v<T, U>;
+template <class It>
+concept steps = is_constructible_v<It, const It &> &&
+                __is_assignable(It &, const It &) && requires(It it) {
+                  typename refer<decltype(*it)>;
+                  typename refer<decltype(*it++)>;
+                  { ++it } -> is_the_same<It &>;
+                };
+template <class Difference>
+concept counts_back = is_integer<Difference> && has_sign<Difference>;
 template <class It>
 concept reads = steps<It> && requires(const It &a) {
-  typename It::value_type;
+  typename indirectly_readable_traits<It>::value_type;
+  requires counts_back<typename incrementable_traits<It>::difference_type>;
   static_cast<bool>(a == a);
-  requires !is_same_v<decltype(*a), void>;
+  static_cast<bool>(a != a);
 };
 template <class It>
 concept steps_twice =
-    is_constructible_v<It> &&
-    is_lvalue_reference_v<decltype(*declval<It &>())> && requires(It i) {
-      requires is_same_v<remove_cvref_t<decltype(*i)>, typename It::value_type>;
-      requires is_convertible_v<decltype(i++), const It &>;
-      requires is_same_v<decltype(*i++), decltype(*i)>;
+    is_constructible_v<It> && is_reference_v<iter_reference<It>> &&
+    is_same_v<remove_cvref_t<iter_reference<It>>,
+              typename indirectly_readable_traits<It>::value_type> &&
+    requires(It it) {
+      requires is_convertible_v<decltype(it++), const It &>;
+      { *it++ } -> is_the_same<iter_reference<It>>;
     };
 template <class It>
-concept steps_back = steps_twice<It> && requires(It i) {
-  requires is_same_v<decltype(--i), It &>;
-  requires is_convertible_v<decltype(i--), const It &>;
+concept steps_back = requires(It it) {
+  { --it } -> is_the_same<It &>;
+  requires is_convertible_v<decltype(it--), const It &>;
+  { *it-- } -> is_the_same<iter_reference<It>>;
 };
-template <class It>
-concept jumps = steps_back<It> && requires(It i, const It &a) {
+template <class It, class Difference>
+concept jumps = requires(It it, const It &a, const Difference n) {
   static_cast<bool>(a < a);
-  i += a - a;
-  i -= a - a;
-  a + (a - a);
-  a[a - a];
-};
-template <class It> struct difference_member {
-  using type = void;
-};
-template <class It>
-  requires requires { typename It::difference_type; }
-struct difference_member<It> {
-  using type = typename It::difference_type;
-};
-template <class It>
-  requires(!requires { typename It::difference_type; }) &&
-          requires(const It &a) { a - a; }
-struct difference_member<It> {
-  using type = decltype(declval<const It &>() - declval<const It &>());
+  static_cast<bool>(a >= a);
+  { it += n } -> is_the_same<It &>;
+  { it -= n } -> is_the_same<It &>;
+  { a + n } -> is_the_same<It>;
+  { n + a } -> is_the_same<It>;
+  { a - n } -> is_the_same<It>;
+  { a - a } -> is_the_same<Difference>;
+  requires is_convertible_v<decltype(a[n]), iter_reference<It>>;
 };
 
+template <class It> constexpr auto find_category() {
+  using difference = typename incrementable_traits<It>::difference_type;
+  if constexpr (requires { typename It::iterator_category; }) {
+    return own_tag<typename It::iterator_category>();
+  } else if constexpr (!steps_twice<It>) {
+    return own_tag<input_iterator_tag>();
+  } else if constexpr (!steps_back<It>) {
+    return own_tag<forward_iterator_tag>();
+  } else if constexpr (!jumps<It, difference>) {
+    return own_tag<bidirectional_iterator_tag>();
+  } else {
+    return own_tag<random_access_iterator_tag>();
+  }
+}
+template <class It> constexpr auto find_pointer() {
+  if constexpr (requires { typename It::pointer; }) {
+    return type_identity<typename It::pointer>();
+  } else if constexpr (requires(It &it) { it.operator->(); }) {
+    return type_identity<decltype(declval<It &>().operator->())>();
+  } else {
+    return type_identity<void>();
+  }
+}
+template <class It> constexpr auto find_reference() {
+  if constexpr (requires { typename It::reference; }) {
+    return type_identity<typename It::reference>();
+  } else {
+    return type_identity<iter_reference<It>>();
+  }
+}
+template <class It> constexpr auto find_difference() {
+  if constexpr (requires {
+                  typename incrementable_traits<It>::difference_type;
+                }) {
+    return type_identity<typename incrementable_traits<It>::difference_type>();
+  } else {
+    return type_identity<void>();
+  }
+}
+
 template <class It> struct found_traits {};
-template <class It>
-  requires(steps<It> && !reads<It>)
-struct found_traits<It> {
+template <steps It> struct found_traits<It> {
   using iterator_category = output_iterator_tag;
   using value_type = void;
-  using difference_type = typename difference_member<It>::type;
+  using difference_type =
+      typename decltype(detail::find_difference<It>())::type;
   using pointer = void;
   using reference = void;
 };
-template <class It>
+template <steps It>
   requires reads<It>
 struct found_traits<It> {
-  using iterator_category = conditional_t<
-      jumps<It>, random_access_iterator_tag,
-      conditional_t<steps_back<It>, bidirectional_iterator_tag,
-                    conditional_t<steps_twice<It>, forward_iterator_tag,
-                                  input_iterator_tag>>>;
-  using value_type = typename It::value_type;
-  using difference_type = typename difference_member<It>::type;
-  using pointer = typename pointer_member<It>::type;
-  using reference = decltype(*declval<It &>());
+  using iterator_category =
+      typename decltype(detail::find_category<It>())::type;
+  using value_type = typename indirectly_readable_traits<It>::value_type;
+  using difference_type = typename incrementable_traits<It>::difference_type;
+  using pointer = typename decltype(detail::find_pointer<It>())::type;
+  using reference = typename decltype(detail::find_reference<It>())::type;
 };
+} // namespace detail
 #else
+namespace detail {
 template <class It> struct found_traits {};
+} // namespace detail
 #endif
 
+namespace detail {
 template <class It, class = void> struct traits_of_class : found_traits<It> {};
 template <class It>
 struct traits_of_class<
@@ -182,10 +301,7 @@ struct traits_of_class<
 
 // A pointer to void or to a function isn't an iterator.
 template <class T, class = void> struct traits_of_pointer {};
-template <class T>
-struct traits_of_pointer<
-    T, enable_if_t<is_const_v<const T> &&
-                   !is_same_v<const volatile T, const volatile void>>> {
+template <class T> struct traits_of_pointer<T, enable_if_t<is_object_type<T>>> {
   using iterator_concept = contiguous_iterator_tag;
   using iterator_category = random_access_iterator_tag;
   using value_type = remove_cv_t<T>;
@@ -204,7 +320,6 @@ namespace detail {
 template <class It> using iter_value = typename iterator_traits<It>::value_type;
 template <class It>
 using iter_difference = typename iterator_traits<It>::difference_type;
-template <class It> using iter_reference = decltype(*declval<It &>());
 
 template <class Tag>
 using level_from = decltype(detail::level_of_tag(static_cast<Tag *>(nullptr)));
@@ -222,9 +337,7 @@ struct find_concept<It, void_t<typename It::iterator_concept>>
 template <class It> inline constexpr level level_of = find_concept<It>::value;
 template <class T>
 inline constexpr level level_of<T *> =
-    is_const_v<const T> && !is_same_v<const volatile T, const volatile void>
-        ? level::contiguous
-        : level::none;
+    is_object_type<T> ? level::contiguous : level::none;
 
 /// Keeps a template with this parameter out for all but iterators.
 template <class It>
@@ -232,6 +345,28 @@ using if_reads = enable_if_t<(level_of<It> >= level::input), int>;
 template <class It>
 using if_forward = enable_if_t<(level_of<It> >= level::forward), int>;
 } // namespace detail
+
+#if HEADSTART_CONCEPTS
+namespace detail {
+/// Whether iterator_traits is ours for this type, and not a specialisation of a
+/// user or the one for pointers.
+template <class It>
+inline constexpr bool has_plain_traits =
+    __is_base_of(traits_of_class<It>, iterator_traits<It>);
+} // namespace detail
+
+/// The types that belong to an iterator, also if only C++20 knows it as one.
+template <class It>
+using iter_difference_t = typename conditional_t<
+    detail::has_plain_traits<remove_cvref_t<It>>,
+    incrementable_traits<remove_cvref_t<It>>,
+    iterator_traits<remove_cvref_t<It>>>::difference_type;
+template <class It>
+using iter_value_t =
+    typename conditional_t<detail::has_plain_traits<remove_cvref_t<It>>,
+                           indirectly_readable_traits<remove_cvref_t<It>>,
+                           iterator_traits<remove_cvref_t<It>>>::value_type;
+#endif
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

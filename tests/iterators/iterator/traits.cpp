@@ -102,6 +102,65 @@ static_assert(level<goes_both_ways> == is::bidirectional);
 static_assert(level<only_writes> == is::output);
 static_assert(
     hs::is_same_v<hs::iterator_traits<goes_both_ways>::reference, int &>);
+
+// They have only declarations, so they can't be in a namespace without a name.
+namespace declared {
+struct number {
+  int value;
+};
+/// Has a -> and jumps, but with a distance of its own.
+struct jumps_and_points {
+  using value_type = number;
+  using difference_type = short;
+  number &operator*() const;
+  const number *operator->() const;
+  number &operator[](short) const;
+  jumps_and_points &operator++();
+  jumps_and_points operator++(int);
+  jumps_and_points &operator--();
+  jumps_and_points operator--(int);
+  jumps_and_points &operator+=(short);
+  jumps_and_points &operator-=(short);
+  jumps_and_points operator+(short) const;
+  friend jumps_and_points operator+(short, const jumps_and_points &);
+  jumps_and_points operator-(short) const;
+  short operator-(const jumps_and_points &) const;
+  bool operator==(const jumps_and_points &) const;
+  bool operator<(const jumps_and_points &) const;
+  bool operator>(const jumps_and_points &) const;
+  bool operator<=(const jumps_and_points &) const;
+  bool operator>=(const jumps_and_points &) const;
+};
+/// The same, but it says itself what it is.
+struct says_less : jumps_and_points {
+  using iterator_category = std::forward_iterator_tag;
+  using reference = const number &;
+  using pointer = const number *;
+  says_less &operator++();
+  says_less operator++(int);
+};
+} // namespace declared
+template <class It> constexpr bool has_traits_of_std() {
+  using ours = hs::iterator_traits<It>;
+  using theirs = std::iterator_traits<It>;
+  return hs::is_same_v<typename ours::iterator_category,
+                       typename hs::detail::own_tag<
+                           typename theirs::iterator_category>::type> &&
+         hs::is_same_v<typename ours::value_type,
+                       typename theirs::value_type> &&
+         hs::is_same_v<typename ours::difference_type,
+                       typename theirs::difference_type> &&
+         hs::is_same_v<typename ours::pointer, typename theirs::pointer> &&
+         hs::is_same_v<typename ours::reference, typename theirs::reference>;
+}
+static_assert(level<declared::jumps_and_points> == is::random_access);
+static_assert(level<declared::says_less> == is::forward);
+static_assert(has_traits_of_std<reads_once>());
+static_assert(has_traits_of_std<goes_both_ways>());
+static_assert(has_traits_of_std<only_writes>());
+static_assert(has_traits_of_std<declared::jumps_and_points>());
+static_assert(has_traits_of_std<declared::says_less>());
+static_assert(has_traits_of_std<std::back_insert_iterator<std::vector<int>>>());
 #endif
 
 TEST(iterator, traits_are_asked_only_while_compiling) {}
