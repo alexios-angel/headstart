@@ -16,6 +16,7 @@ from the code.
 | `<concepts>` |  | 31 of 31 |  |  |  |
 | `<cstddef>` | 6 of 6 |  |  |  |  |
 | `<cstdint>` | 28 of 28 |  |  |  |  |
+| `<cstring>` | 23 of 23 |  |  |  |  |
 | `<exception>` | 3 of 15 |  |  |  | `current_exception`, `exception_ptr`, `get_terminate`, `make_exception_ptr`, `nested_exception`, `rethrow_exception`, `rethrow_if_nested`, `set_terminate`, `swap`, `terminate_handler`, `throw_with_nested`, `uncaught_exceptions` |
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<functional>` | 44 of 47 | 9 of 10 | 2 of 2 |  | `boyer_moore_horspool_searcher`, `boyer_moore_searcher`, `compare_three_way`, `default_searcher` |
@@ -35,4 +36,4 @@ from the code.
 | `<utility>` | 25 of 26 | 7 of 8 | 3 of 3 | 0 of 2 | `basic_common_reference`, `common_type`, `constant_wrapper`, `cw` |
 | `<vector>` | 2 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash`, `pmr::vector` |
 
-Not begun yet: `<any>`, `<atomic>`, `<barrier>`, `<cfenv>`, `<cinttypes>`, `<cmath>`, `<complex>`, `<condition_variable>`, `<coroutine>`, `<cstdio>`, `<cstdlib>`, `<cstring>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<deque>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<latch>`, `<list>`, `<map>`, `<mdspan>`, `<memory_resource>`, `<mutex>`, `<numbers>`, `<numeric>`, `<ostream>`, `<print>`, `<queue>`, `<random>`, `<ranges>`, `<ratio>`, `<regex>`, `<scoped_allocator>`, `<semaphore>`, `<set>`, `<shared_mutex>`, `<sstream>`, `<stack>`, `<stop_token>`, `<streambuf>`, `<system_error>`, `<text_encoding>`, `<thread>`, `<typeindex>`, `<typeinfo>`, `<unordered_map>`, `<unordered_set>`, `<valarray>`, `<variant>`.
+Not begun yet: `<any>`, `<atomic>`, `<barrier>`, `<cfenv>`, `<cinttypes>`, `<cmath>`, `<complex>`, `<condition_variable>`, `<coroutine>`, `<cstdio>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<deque>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<latch>`, `<list>`, `<map>`, `<mdspan>`, `<memory_resource>`, `<mutex>`, `<numbers>`, `<numeric>`, `<ostream>`, `<print>`, `<queue>`, `<random>`, `<ranges>`, `<ratio>`, `<regex>`, `<scoped_allocator>`, `<semaphore>`, `<set>`, `<shared_mutex>`, `<sstream>`, `<stack>`, `<stop_token>`, `<streambuf>`, `<system_error>`, `<text_encoding>`, `<thread>`, `<typeindex>`, `<typeinfo>`, `<unordered_map>`, `<unordered_set>`, `<valarray>`, `<variant>`.

@@ -16,6 +16,7 @@
 #include "concepts.hpp"
 #include "cstddef.hpp"
 #include "cstdint.hpp"
+#include "cstring.hpp"
 #include "exception.hpp"
 #include "expected.hpp"
 #include "functional.hpp"

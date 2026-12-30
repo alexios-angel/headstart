@@ -196,3 +196,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/cctype.hpp
 T:	tests/text/cctype
+
+BLOCKS OF BYTES AND TEXTS THAT END WITH 0
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/cstring.hpp
+T:	tests/text/cstring
