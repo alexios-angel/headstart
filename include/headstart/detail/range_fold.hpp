@@ -66,21 +66,22 @@ constexpr auto fold(It first, const S &last, T value, F &f) {
       static_cast<sum &&>(result),
   };
 }
-/// The same without a value to begin with, which is the first element then.
+/// The same without a value to begin with, which is the first element then. The
+/// function gets it with the type of the result.
 template <class It, class S, class F>
 constexpr auto fold_first(It first, const S &last, F &f) {
-  using value = iter_value_t<It>;
-  using maybe = optional<joined<F, value, It>>;
+  using sum = joined<F, iter_value_t<It>, It>;
+  using maybe = optional<sum>;
   if (first == last) {
     return in_value_result<It, maybe>{static_cast<It &&>(first), maybe()};
   }
-  value begin(*first);
-  ++first;
-  auto found = detail_algorithms::fold(static_cast<It &&>(first), last,
-                                       static_cast<value &&>(begin), f);
+  sum result(*first);
+  while (++first != last) {
+    result = detail::invoke(f, static_cast<sum &&>(result), *first);
+  }
   return in_value_result<It, maybe>{
-      static_cast<It &&>(found.in),
-      maybe(static_cast<decltype(found.value) &&>(found.value)),
+      static_cast<It &&>(first),
+      maybe(in_place, static_cast<sum &&>(result)),
   };
 }
 /// Joins the elements from the last to the first.

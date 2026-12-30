@@ -15,6 +15,10 @@ namespace {
 constexpr int minus(int a, int b) { return a - b; }
 /// Halves, so that the type of the result isn't that of the elements.
 constexpr double add_half(double sum, int x) { return sum + (x / 2.0); }
+/// Adds, and half more to an int, which shows what type it was called with.
+constexpr auto add_to = [](auto sum, int x) {
+  return sum + x + (hs::is_same_v<decltype(sum), int> ? 0.5 : 0.0);
+};
 constexpr careful join(careful &&a, const careful &b) {
   return {(10 * careful(static_cast<careful &&>(a)).value) + b.value};
 }
@@ -54,6 +58,14 @@ CONSTEXPR_TEST(ranges_fold, from_the_first_element) {
       hs::is_same_v<decltype(ranges::fold_left_first_with_iter(gone{}, minus)),
                     ranges::fold_left_first_with_iter_result<
                         ranges::dangling, hs::optional<int>>>);
+}
+CONSTEXPR_TEST(ranges_fold, the_first_element_becomes_a_result) {
+  int a[] = {3, 1, 4};
+  CHECK_EQ(ranges::fold_left(a, 0, add_to), 8.5);
+  CHECK_EQ(*ranges::fold_left_first(a, add_to), 8.0);
+  // From the right it stays as it is.
+  const auto add_from = [](int x, auto sum) { return add_to(sum, x); };
+  CHECK_EQ(*ranges::fold_right_last(a, add_from), 8.5);
 }
 CONSTEXPR_TEST(ranges_fold, from_the_right) {
   int a[] = {3, 1, 4};
