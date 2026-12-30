@@ -8,8 +8,8 @@
 #endif
 
 /// \file
-/// Where a range begins and ends from the back, or if it is only read:
-/// ranges::rbegin, cbegin and the like, and ssize.
+/// Where a range begins and ends from the back: ranges::rbegin and rend. And
+/// ssize.
 
 #if HEADSTART_CONCEPTS
 namespace headstart {
@@ -81,36 +81,8 @@ inline namespace functions {
 inline constexpr detail_ends::signed_sizer ssize{};
 } // namespace functions
 
-namespace detail_ends {
-/// The same questions about a range that is only read.
-template <class T>
-using read_only = conditional_t<is_lvalue_reference_v<T>,
-                                const remove_reference_t<T> &, const T &&>;
-#define HEADSTART_CONST_RANGE_ACCESS(name, inner)                              \
-  struct name {                                                                \
-    template <class T>                                                         \
-    [[nodiscard]] constexpr auto operator()(T &&t) const                       \
-        noexcept(noexcept(ranges::inner(static_cast<read_only<T>>(t))))        \
-            -> decltype(ranges::inner(static_cast<read_only<T>>(t))) {         \
-      return ranges::inner(static_cast<read_only<T>>(t));                      \
-    }                                                                          \
-  }
-HEADSTART_CONST_RANGE_ACCESS(cbegin, begin);
-HEADSTART_CONST_RANGE_ACCESS(cend, end);
-HEADSTART_CONST_RANGE_ACCESS(crbegin, rbegin);
-HEADSTART_CONST_RANGE_ACCESS(crend, rend);
-HEADSTART_CONST_RANGE_ACCESS(cdata, data);
-} // namespace detail_ends
-inline namespace functions {
-inline constexpr detail_ends::cbegin cbegin{};
-inline constexpr detail_ends::cend cend{};
-inline constexpr detail_ends::crbegin crbegin{};
-inline constexpr detail_ends::crend crend{};
-inline constexpr detail_ends::cdata cdata{};
-} // namespace functions
 #undef HEADSTART_RANGE_ACCESS
 #undef HEADSTART_RANGE_CALLS
-#undef HEADSTART_CONST_RANGE_ACCESS
 
 } // namespace ranges
 } // namespace HEADSTART_ABI

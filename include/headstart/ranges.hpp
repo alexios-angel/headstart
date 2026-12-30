@@ -8,6 +8,7 @@
 #if HEADSTART_CONCEPTS
 #include "detail/all_view.hpp"
 #include "detail/common_view.hpp"
+#include "detail/const_ends.hpp"
 #include "detail/dangling.hpp"
 #include "detail/drop_view.hpp"
 #include "detail/elements_view.hpp"
