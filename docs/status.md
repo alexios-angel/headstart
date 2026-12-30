@@ -26,8 +26,8 @@ from the code.
 | `<deque>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<exception>` | 15 of 15 |  |  |  |  |
 | `<expected>` |  |  | 5 of 5 |  |  |
-| `<functional>` | 44 of 47 | 9 of 10 | 2 of 2 |  | `boyer_moore_horspool_searcher`, `boyer_moore_searcher`, `compare_three_way`, `default_searcher` |
-| `<initializer_list>` | 1 of 3 |  |  |  | `begin`, `end` |
+| `<functional>` | 47 of 47 | 9 of 10 | 2 of 2 |  | `compare_three_way` |
+| `<initializer_list>` | 3 of 3 |  |  |  |  |
 | `<iterator>` | 32 of 36 | 51 of 51 |  |  | `istream_iterator`, `istreambuf_iterator`, `ostream_iterator`, `ostreambuf_iterator` |
 | `<latch>` |  | 1 of 1 |  |  |  |
 | `<limits>` | 3 of 3 |  |  |  |  |

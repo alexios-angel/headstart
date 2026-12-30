@@ -6,6 +6,7 @@
 #include "detail/operations.hpp"
 #include "detail/range_operations.hpp"
 #include "detail/reference_wrapper.hpp"
+#include "detail/searchers.hpp"
 #include "detail/tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
