@@ -14,6 +14,7 @@ TEST(flat_set, finds_a_key_in_any_order) {
   finds_each_key(hs::flat_set<int, hs::greater<int>>());
   finds_each_key(hs::flat_multiset<int, hs::greater<>>());
   finds_each_key(hs::flat_map<int, int, by_value>());
+  finds_each_key(hs::flat_multimap<int, int, hs::greater<>>());
 }
 // The other form of each function, for a set that isn't const.
 CONSTEXPR_20_TEST(flat_set, finds_a_place_to_erase) {

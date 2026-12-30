@@ -26,9 +26,11 @@ template <class Test> HEADSTART_CONSTEXPR20 void with_each_flat(Test test) {
   headstart::flat_set<int> set;
   headstart::flat_multiset<int> multiset;
   headstart::flat_map<int, int> map;
+  headstart::flat_multimap<int, int> multimap;
   test(set);
   test(multiset);
   test(map);
+  test(multimap);
 }
 
 /// What says to a container that elements are sorted.

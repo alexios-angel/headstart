@@ -86,7 +86,7 @@ TEST(flat_map, is_empty_when_a_container_is_in_disorder) {
 TEST(flat_map, is_whole_when_many_fail) {
   adds_many<hs::flat_map<careful, careful>>();
   adds_many<hs::flat_map<fragile, fragile>>();
-  adds_many<hs::flat_map<fragile, careful>>();
+  adds_many<hs::flat_multimap<fragile, careful>>();
 }
 
 // There is memory for the key, but not for the value, or the other way round.

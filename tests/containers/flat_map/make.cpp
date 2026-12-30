@@ -9,6 +9,7 @@ namespace hs = headstart;
 
 namespace {
 using map = hs::flat_map<int, int>;
+using multimap = hs::flat_multimap<int, int>;
 using row = hs::vector<int>;
 } // namespace
 
@@ -18,9 +19,11 @@ CONSTEXPR_20_TEST(flat_map, of_pairs) {
   const map all(numbers, numbers + 4);
   CHECK((all == map{{1, 2}, {2, 4}, {3, 1}}));
   CHECK((all == map(hs::from_range, numbers)));
+  const multimap many(numbers, numbers + 4);
+  CHECK((many == multimap{{1, 2}, {2, 4}, {3, 1}, {3, 3}}));
   // An element of another map is also a pair, if not of the same type.
-  CHECK((all == map(all.begin(), all.end())));
-  CHECK((all == map(hs::from_range, all)));
+  CHECK((all == map(many.begin(), many.end())));
+  CHECK((all == map(hs::from_range, many)));
   const hs::map<int, int> nodes(all.begin(), all.end());
   CHECK((all == map(nodes.begin(), nodes.end())));
   const hs::tuple<int, int> tuples[] = {{3, 1}, {1, 2}, {2, 4}};
@@ -33,6 +36,9 @@ BY_VALUE_TEST(flat_map, of_keys_and_values) {
   const map all(keys, values);
   CHECK((all.keys() == row{1, 2, 3}));
   CHECK((all.values() == row{10, 20, 30}));
+  const multimap many(keys, values);
+  CHECK((many.keys() == row{1, 2, 3, 3}));
+  CHECK((many.values() == row{10, 20, 30, 31}));
   using down = hs::flat_map<int, int, hs::greater<int>>;
   CHECK((down(keys, values).values() == row{30, 20, 10}));
   const down sorted(hs::sorted_unique, row{2, 1}, row{20, 10});
@@ -105,6 +111,8 @@ CONSTEXPR_20_TEST(flat_map, compares_elements_by_their_keys) {
   using down = hs::flat_map<int, int, hs::greater<int>>;
   is_smaller(down{{1, 1}, {2, 2}}, down{{1, 1}, {2, 3}});
   is_smaller(down{{1, 1}, {2, 2}}, down{{3, 1}});
+  is_smaller(hs::flat_multimap<int, char>{{1, 'a'}, {1, 'b'}},
+             hs::flat_multimap<int, char>{{1, 'b'}, {1, 'a'}});
 }
 
 namespace {
@@ -157,4 +165,26 @@ CONSTEXPR_20_TEST(flat_map, finds_its_type_from_pairs) {
   is_a<found_down>(hs::flat_map({pair(1, 2)}, down()));
   is_a<found>(hs::flat_map(sorted_unique, {pair(1, 2)}));
   is_a<found_down>(hs::flat_map(sorted_unique, {pair(1, 2)}, down()));
+}
+BY_VALUE_TEST(flat_map, finds_the_type_of_a_multimap) {
+  using hs::sorted_equivalent;
+  using pair = hs::pair<int, long>;
+  using many = hs::flat_multimap<int, long>;
+  using many_down = hs::flat_multimap<int, long, down>;
+  const row keys{1, 1};
+  const numbers values{2, 3};
+  const pair some[] = {{1, 2}, {1, 3}};
+  is_a<many>(hs::flat_multimap(keys, values));
+  is_a<many_down>(hs::flat_multimap(keys, values, down(), alloc()));
+  is_a<many>(hs::flat_multimap(sorted_equivalent, keys, values, alloc()));
+  is_a<many>(hs::flat_multimap(some, some + 2));
+  is_a<many_down>(hs::flat_multimap(sorted_equivalent, some, some + 2, down()));
+  is_a<many>(hs::flat_multimap(hs::from_range, some));
+  is_a<many_down>(hs::flat_multimap(hs::from_range, some, down()));
+  is_a<many>(hs::flat_multimap(hs::from_range, some, alloc()));
+  const hs::flat_multimap all{pair(3, 4), pair(1, 2), pair(1, 6)};
+  are_found_in_braces<many>(hs::flat_multimap{pair(1, 2)}, all,
+                            hs::flat_multimap{all});
+  is_a<many>(hs::flat_multimap(sorted_equivalent, {pair(1, 2)}));
+  is_a<many>(hs::flat_multimap(many(), alloc()));
 }

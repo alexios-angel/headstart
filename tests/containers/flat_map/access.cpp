@@ -34,6 +34,12 @@ CONSTEXPR_20_TEST(flat_map, adds_what_becomes_an_element) {
   hs::flat_map<long, long> all;
   adds_what_becomes_an_element(all);
 }
+CONSTEXPR_20_TEST(flat_map, finds_a_key_to_change_its_value) {
+  finds_a_key_to_change_its_value<hs::flat_multimap<int, int>>();
+}
+CONSTEXPR_20_TEST(flat_map, puts_an_equal_key_near_the_hint) {
+  puts_an_equal_key_near_the_hint<hs::flat_multimap<int, int>>();
+}
 
 CONSTEXPR_20_TEST(flat_map, try_emplace_keeps_what_it_does_not_need) {
   hs::flat_map<ticket, ticket> all;

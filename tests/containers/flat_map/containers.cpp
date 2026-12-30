@@ -11,6 +11,7 @@ namespace {
 template <class Keys, class Values>
 HEADSTART_CONSTEXPR20 void holds_elements() {
   does_its_work<hs::flat_map<int, int, hs::less<int>, Keys, Values>>();
+  does_its_work<hs::flat_multimap<int, int, hs::less<int>, Keys, Values>>();
 }
 } // namespace
 CONSTEXPR_20_TEST(flat_map, is_in_a_deque_and_a_vector) {
@@ -92,9 +93,12 @@ template <class Map> HEADSTART_CONSTEXPR20 void adds_few_and_many() {
 CONSTEXPR_20_TEST(flat_map, keeps_values_with_their_keys) {
   keeps_values_with_keys<hs::flat_map<int, int>>(3, 4);
   keeps_values_with_keys<hs::flat_map<int, int>>(3, 15);
+  keeps_values_with_keys<hs::flat_multimap<int, int>>(3, 4);
+  keeps_values_with_keys<hs::flat_multimap<int, int>>(3, 15);
 }
 TEST(flat_map, keeps_many_values_with_their_keys) {
   adds_few_and_many<hs::flat_map<int, int>>();
+  adds_few_and_many<hs::flat_multimap<int, int>>();
   using text = hs::string_view;
   hs::flat_map<text, text> names{{"three", "drei"}, {"one", "eins"}};
   names["two"] = "zwei";

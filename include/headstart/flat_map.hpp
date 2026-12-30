@@ -358,6 +358,85 @@ struct uses_allocator<flat_map<Key, T, Less, Keys, Values>, Alloc>
     : bool_constant<uses_allocator_v<Keys, Alloc> &&
                     uses_allocator_v<Values, Alloc>> {};
 
+/// Values, each of which has a key. They are sorted by their keys, and those
+/// with the same key are in the order in which they came.
+template <class Key, class T, class Less = less<Key>, class Keys = vector<Key>,
+          class Values = vector<T>>
+class flat_multimap
+    : public detail::flat_pairs<
+          detail::flat<flat_multimap<Key, T, Less, Keys, Values>,
+                       detail::pair_rows<Keys, Values>, Less, true_type>> {
+  static_assert(is_same_v<Key, typename Keys::value_type> &&
+                    is_same_v<T, typename Values::value_type>,
+                "the containers are some for other types of elements");
+  using layers = detail::flat_pairs<detail::flat<
+      flat_multimap, detail::pair_rows<Keys, Values>, Less, true_type>>;
+
+public:
+  using layers::layers;
+  using layers::operator=;
+  flat_multimap() = default;
+  // GCC 10 to 12 want it here, or `flat_multimap{a, b}` has no type.
+  HEADSTART_CONSTEXPR20
+  flat_multimap(std::initializer_list<pair<Key, T>> values) : layers(values) {}
+};
+
+template <class Keys, class Values, class... Rest,
+          class Less = detail::order_among<Keys, Rest...>,
+          detail::if_no_allocator<Values> = 0>
+flat_multimap(Keys, Values, Rest...)
+    -> flat_multimap<typename Keys::value_type, typename Values::value_type,
+                     Less, Keys, Values>;
+template <class Keys, class Values, class... Rest,
+          class Less = detail::order_among<Keys, Rest...>,
+          detail::if_no_allocator<Values> = 0>
+flat_multimap(sorted_equivalent_t, Keys, Values, Rest...)
+    -> flat_multimap<typename Keys::value_type, typename Values::value_type,
+                     Less, Keys, Values>;
+template <class It, class Less = less<detail::pair_key<detail::iter_value<It>>>,
+          detail::if_reads<It> = 0, detail::if_no_allocator<Less> = 0>
+flat_multimap(It, It, Less = Less())
+    -> flat_multimap<detail::pair_key<detail::iter_value<It>>,
+                     detail::pair_mapped<detail::iter_value<It>>, Less>;
+template <class It, class Less = less<detail::pair_key<detail::iter_value<It>>>,
+          detail::if_reads<It> = 0, detail::if_no_allocator<Less> = 0>
+flat_multimap(sorted_equivalent_t, It, It, Less = Less())
+    -> flat_multimap<detail::pair_key<detail::iter_value<It>>,
+                     detail::pair_mapped<detail::iter_value<It>>, Less>;
+template <class Range,
+          class Less = less<detail::pair_key<detail::range_value<Range>>>,
+          class Alloc = allocator<detail::range_value<Range>>,
+          class Key = detail::pair_key<detail::range_value<Range>>,
+          class T = detail::pair_mapped<detail::range_value<Range>>,
+          detail::if_no_allocator<Less> = 0, detail::if_allocator<Alloc> = 0>
+flat_multimap(from_range_t, Range &&, Less = Less(), Alloc = Alloc())
+    -> flat_multimap<Key, T, Less, vector<Key, detail::alloc_for<Alloc, Key>>,
+                     vector<T, detail::alloc_for<Alloc, T>>>;
+template <class Range, class Alloc,
+          class Key = detail::pair_key<detail::range_value<Range>>,
+          class T = detail::pair_mapped<detail::range_value<Range>>,
+          detail::if_allocator<Alloc> = 0>
+flat_multimap(from_range_t, Range &&, Alloc)
+    -> flat_multimap<Key, T, less<Key>,
+                     vector<Key, detail::alloc_for<Alloc, Key>>,
+                     vector<T, detail::alloc_for<Alloc, T>>>;
+template <class Key, class T, class Less = less<Key>,
+          detail::if_no_allocator<Less> = 0>
+flat_multimap(std::initializer_list<pair<Key, T>>, Less = Less())
+    -> flat_multimap<Key, T, Less>;
+template <class Key, class T, class Less = less<Key>,
+          detail::if_no_allocator<Less> = 0>
+flat_multimap(sorted_equivalent_t, std::initializer_list<pair<Key, T>>,
+              Less = Less()) -> flat_multimap<Key, T, Less>;
+template <class Key, class T, class Less, class Keys, class Values, class Alloc>
+flat_multimap(flat_multimap<Key, T, Less, Keys, Values>, Alloc)
+    -> flat_multimap<Key, T, Less, Keys, Values>;
+
+template <class Key, class T, class Less, class Keys, class Values, class Alloc>
+struct uses_allocator<flat_multimap<Key, T, Less, Keys, Values>, Alloc>
+    : bool_constant<uses_allocator_v<Keys, Alloc> &&
+                    uses_allocator_v<Values, Alloc>> {};
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 
