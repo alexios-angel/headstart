@@ -15,8 +15,8 @@
   newer. The code and the types are the same in each C++, so files of different ones can be linked.
 - No header includes a header of the standard library, but for `<new>`, `<initializer_list>`,
   `<compare>`, `<typeinfo>` and `<coroutine>`, and it works where these are missing, too. Tests may.
-- No public header includes another one. What two of them need is in `detail/`, and each name there
-  exists once in all headers.
+- A public header includes another one only if it can't work without that, as `stack` needs `deque`.
+  What two of them share is in `detail/`, and each name there exists once in all headers.
 - Only `system/` and `arch/` ask for the system or the processor. A new one is one file there and
   one line in the header that chooses.
 - A name of the standard means here what it means there. Its type, its `noexcept` and its

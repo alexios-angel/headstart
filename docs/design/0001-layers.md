@@ -9,8 +9,8 @@ clang 11, MSVC 14.28 and everything newer.
 
 ## Layers
 
-`NAME.hpp` never includes another public header, only small parts from `detail/`. So `<optional>`
-doesn't bring all of `<type_traits>` along. `detail/core.hpp` has what everything needs: `size_t`,
+`NAME.hpp` includes small parts from `detail/`, and another public header only if it needs all of
+that, as `stack` needs `deque`. So `<optional>` doesn't bring all of `<type_traits>` along. `detail/core.hpp` has what everything needs: `size_t`,
 `move`, `addressof`, `enable_if` and a few more, for 3 million instructions of the compiler. The
 `<type_traits>` of others costs 67 to 75 million.
 

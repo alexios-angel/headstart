@@ -20,7 +20,7 @@ names all areas and all jobs of CI, and `./check --job gcc-10` does what that jo
 |---|---|
 | `include/headstart/NAME.hpp` | one header for each header of the standard library |
 | `include/headstart/config.hpp` | every option that a user has, and what is known about the compiler |
-| `include/headstart/detail/` | what several headers share. No public header includes another one |
+| `include/headstart/detail/` | what several headers share. A public header includes another one only if it needs all of it |
 | `include/headstart/system/`, `arch/` | what one system or one processor does better than the general code |
 | `tests/CHAPTER/AREA/` | the tests, in folders like the chapters of the standard |
 | `MAINTAINERS` | for each area its headers, tests, docs, state, and who looks after it |
