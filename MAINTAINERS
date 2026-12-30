@@ -298,6 +298,12 @@ S:	Complete
 F:	include/headstart/semaphore.hpp
 T:	tests/threads/semaphore
 
+LATCHES
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/latch.hpp
+T:	tests/threads/latch
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete

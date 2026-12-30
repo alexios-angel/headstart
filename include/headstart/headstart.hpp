@@ -27,6 +27,7 @@
 #include "initializer_list.hpp"
 #include "inplace_vector.hpp"
 #include "iterator.hpp"
+#include "latch.hpp"
 #include "limits.hpp"
 #include "list.hpp"
 #include "map.hpp"
