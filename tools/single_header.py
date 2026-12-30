@@ -7,10 +7,11 @@
 With --check it also compiles a program that has nothing but this file."""
 
 import argparse
-import os
 import re
 import subprocess
 from pathlib import Path
+
+from compiling import compiler
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULT = ROOT / "build/single/headstart.hpp"
@@ -60,9 +61,9 @@ def main():
     if chosen.check:
         source = RESULT.with_name("try.cpp")
         source.write_text(PROGRAM)
-        compiler = os.environ.get("CXX", "c++").split()
+        words = compiler()
         for standard in ("17", "20"):
-            subprocess.run([*compiler, f"-std=c++{standard}", "-Wall", "-Wextra", "-Werror",
+            subprocess.run([*words, f"-std=c++{standard}", "-Wall", "-Wextra", "-Werror",
                             "-fsyntax-only", str(source)], check=True)
 
 

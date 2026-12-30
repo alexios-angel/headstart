@@ -356,3 +356,8 @@ flamegraph*.svg
 *.orig
 *.rej
 *.log
+
+##### Headstart
+
+# A clone in which nothing may be compiled, see tools/compiling.py
+/.no-compiling

@@ -22,6 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from tools.compiling import compiler
+
 ROOT = Path(__file__).resolve().parent
 INCLUDE = ROOT / "include"
 CLANG_FORMAT = "clang-format@23.1.8"
@@ -87,6 +89,7 @@ JOBS = [
 
 def run(*command, **options):
     """Run a command, and end with its result if it fails."""
+    compiler()  # Ends the program in a clone that forbids to compile.
     print("+", *command, flush=True)
     status = subprocess.run(command, cwd=ROOT, check=False, **options).returncode
     if status:
@@ -129,8 +132,7 @@ def check_areas(names, standard):
     unknown = [name for name in names if name not in known]
     if unknown:
         sys.exit(f"no such area: {', '.join(unknown)}\nthere are: {', '.join(sorted(known))}")
-    compiler = Path(os.environ.get("CXX", "c++")).name
-    test(f"{compiler}-{standard}", standard, names)
+    test(f"{Path(compiler()[0]).name}-{standard}", standard, names)
 
 
 def check_maintainers():

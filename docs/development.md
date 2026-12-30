@@ -14,6 +14,9 @@ pre-commit install         # check each commit, with pre-commit from https://pre
 `CXX=g++-13 ./check bit --standard 17` takes another compiler and another C++. `./check --list`
 names all areas and all jobs of CI, and `./check --job gcc-10` does what that job does.
 
+All tools ask the compiler that `$CXX` names. If a computer is too small for that, `touch
+.no-compiling` in the clone keeps each of them from trying.
+
 ## The map
 
 | Where | What |

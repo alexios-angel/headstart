@@ -16,6 +16,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from compiling import compiler
+
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs/status.md"
 STANDARDS = ("17", "20", "23", "26")
@@ -43,11 +45,11 @@ def missing(header, names):
     """The names that the header doesn't have."""
     lines = [f"#include <headstart/{header}.hpp>\n"]
     lines += [f"namespace n{i} {{ using headstart::{name}; }}\n" for i, name in enumerate(names)]
-    compiler = os.environ.get("CXX", "clang++").split()
+    words = compiler("clang++")
     with tempfile.TemporaryDirectory() as folder:
         source = Path(folder, "names.cpp")
         source.write_text("".join(lines))
-        done = subprocess.run([*compiler, "-std=c++2b", "-fsyntax-only", "-ferror-limit=0", "-w",
+        done = subprocess.run([*words, "-std=c++2b", "-fsyntax-only", "-ferror-limit=0", "-w",
                                f"-I{ROOT / 'include'}", str(source)],
                               capture_output=True, text=True, check=False)
     wrong = {int(line) for line in re.findall(r"names\.cpp:(\d+):\d+: error", done.stderr)}
@@ -83,8 +85,9 @@ def main():
     """Write the page or compare it."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    chosen = parser.parse_args()
     text = page()
-    if not parser.parse_args().check:
+    if not chosen.check:
         PAGE.write_text(text)
     elif PAGE.read_text() != text:
         sys.exit("docs/status.md is out of date: run tools/status.py")

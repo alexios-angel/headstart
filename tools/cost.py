@@ -9,21 +9,22 @@
 Each one stands beside the same header of the compiler's own library. It needs `perf`."""
 
 import argparse
-import os
 import subprocess
 import tempfile
 from pathlib import Path
+
+from compiling import compiler
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def cost(line, standard):
     """The instructions for a file with this one line."""
-    compiler = os.environ.get("CXX", "c++").split()
+    words = compiler()
     with tempfile.NamedTemporaryFile("w", suffix=".cpp") as source:
         source.write(line)
         source.flush()
-        done = subprocess.run(["perf", "stat", "-x,", "-e", "instructions:u", *compiler,
+        done = subprocess.run(["perf", "stat", "-x,", "-e", "instructions:u", *words,
                                f"-std=c++{standard}", "-fsyntax-only", f"-I{ROOT / 'include'}",
                                source.name], capture_output=True, text=True, check=True)
     return float(done.stderr.splitlines()[-1].split(",")[0]) / 1e6

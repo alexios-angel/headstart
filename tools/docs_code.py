@@ -17,6 +17,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from compiling import compiler
+
 ROOT = Path(__file__).resolve().parent.parent
 BLOCK = re.compile(r"^```cpp\n(.*?)^```\n(?:\s*^```text\n(.*?)^```)?", re.DOTALL | re.MULTILINE)
 
@@ -38,14 +40,14 @@ def flags_of(code):
     return ["-std=c++17" if first.startswith("// C++17") else "-std=c++20"]
 
 
-def problem_of(block, compiler):
+def problem_of(block, words):
     """What is wrong with a block, or nothing."""
     place, code, says = block
     whole = "int main(" in code
     with tempfile.TemporaryDirectory() as folder:
         source, program = Path(folder, "docs.cpp"), Path(folder, "docs")
         source.write_text(code, encoding="utf-8")
-        command = [*compiler.split(), *flags_of(code),
+        command = [*words, *flags_of(code),
                    f"-I{ROOT / 'include'}", f"-I{ROOT / 'tests'}", str(source)]
         command += ["-o", str(program)] if whole else ["-fsyntax-only"]
         done = subprocess.run(command, check=False, capture_output=True, text=True)
@@ -61,12 +63,10 @@ def problem_of(block, compiler):
 
 def main():
     """Try all blocks at once."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--compiler", default=os.environ.get("CXX", "c++"),
-                        help="with its own flags, if it needs any (default: $CXX, or c++)")
-    compiler = parser.parse_args().compiler
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    words = compiler()
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        results = list(pool.map(lambda block: problem_of(block, compiler), blocks()))
+        results = list(pool.map(lambda block: problem_of(block, words), blocks()))
     problems = [result for result in results if result]
     good = len(results) - len(problems)
     print("\n".join([*problems, f"{good} of {len(results)} blocks of C++ in the docs work"]))
