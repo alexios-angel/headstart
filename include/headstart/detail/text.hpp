@@ -1,7 +1,6 @@
 #ifndef HEADSTART_DETAIL_TEXT_HPP
 #define HEADSTART_DETAIL_TEXT_HPP
 
-#include "bits.hpp"
 #include "char_set.hpp"
 #include "char_traits.hpp"
 #include "raise.hpp"

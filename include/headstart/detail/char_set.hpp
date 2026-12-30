@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_CHAR_SET_HPP
 #define HEADSTART_DETAIL_CHAR_SET_HPP
 
+#include "bits.hpp"
 #include "char_traits.hpp"
 #include "rows.hpp"
 
