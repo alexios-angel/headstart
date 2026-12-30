@@ -24,6 +24,9 @@ constant.
 second. Each of them is empty in a program for another target. No other header asks which system or
 processor it is for, so a new one is one new file and one line.
 
+A system has a second file, such as `system/linux_start.hpp`, for programs without a C library. It
+says where they begin and end. Only `start.hpp` reads it.
+
 Where Headstart knows neither, `system/unknown.hpp` steps in: threads wait by looking again, and
 there are no files. So atomics and locks compile everywhere, for example in firmware.
 
@@ -33,14 +36,17 @@ These functions are in `detail::system`, the same for each system, and none of t
 
 | Function | Linux | Windows | macOS |
 |---|---|---|---|
-| `end_program` | `exit` | `ExitProcess` | `exit` |
-| `read_some`, `write_some`, `open_file`, `close_file`, `move_to` | the calls of these names | `ReadFile`, … | libSystem |
+| `end_program` | `exit` | `exit` | `exit` |
+| `read_some`, `write_some`, `open_file`, `close_file`, `move_to` | `read`, `write`, `openat`, … | `ReadFile`, … | libSystem |
 | `facts_of`, `remove_name`, `rename_file`, `make_folder`, `next_name` | `statx`, `getdents64`, … | `GetFileAttributesExW`, … | libSystem |
 | `get_pages`, `give_pages_back` | `mmap` | `VirtualAlloc` | libSystem |
-| `time_now`, `sleep_for` | `clock_gettime`, `clock_nanosleep` | `QueryPerformanceCounter`, … | libSystem |
+| `time_now` | `clock_gettime` | `QueryPerformanceCounter`, … | libSystem |
 | `random_bytes` | `getrandom` | `ProcessPrng` | `getentropy` |
 | `wait_while`, `wake` | `futex` | `WaitOnAddress`, … | `__ulock_wait`, … |
-| `start_thread`, `join_thread`, `give_way`, `count_processors` | below | `CreateThread`, … | `pthread_create` |
+| `give_way`, `count_processors` | `sched_yield`, … | `SwitchToThread`, … | libSystem |
+
+A thread that only sleeps waits at a place that nobody else knows, until its time is over. Threads
+themselves are in `detail/threads.hpp`, because every Unix begins and joins them in the same way.
 
 What can fail gives an `answer`: a number that isn't negative, or an error. It is no `expected`,
 because each lock would have to read that header, too. Names of files are UTF-8 everywhere, and the
@@ -48,16 +54,18 @@ file for Windows turns them into UTF-16. A program that finds a mistake of its o
 `HEADSTART_ABORT`, which needs no system.
 
 **With a C library or without:** on Linux a call goes to the kernel directly in both cases, but for
-three things that belong to the C library:
+four things that belong to the C library:
 
 - **the end of the program**, because the library has to write what is left in its buffers;
+- **the standard output**, because what `printf` of the library has written before has to come out
+  first;
 - **threads**, because one that the library doesn't know can't use it;
 - **the clock**, because the library reads it without a call of the kernel: 23 ns and not 520.
 
-These are called by the symbols `exit`, `pthread_create` and `clock_gettime`, under names of ours,
-because the program may have included the headers of the library. `start.hpp` defines the same
-symbols for a program without a C library. So no code asks which kind of program it is in, and
-files that were compiled with and without `-ffreestanding` can be linked together.
+These are called by their symbols, such as `exit`, `puts`, `pthread_create` and `clock_gettime`,
+under names of ours, because the program may have included the headers of the library. `start.hpp`
+defines the same symbols for a program without a C library. So no code asks which kind of program it
+is in, and files that were compiled with and without `-ffreestanding` can be linked together.
 
 ## The world of a program
 
@@ -82,9 +90,12 @@ static_assert([] {
   every function of std that takes a `FILE *` works with each world, and needs no new form.
 - **Functions of std without such a parameter** get a second form that takes a world first:
   `fopen(w, name, mode)`, `filesystem::exists(w, path)`, `w.now<steady_clock>()`.
-- **The usual form**, such as `filesystem::exists(path)` or `print("x")`, uses the real world when
-  the program runs. In a constant it uses an empty one: no files, no arguments, time 0, and what is
-  written goes nowhere. `detail::in_usual_world(act)` chooses, so each such function is one line.
+- **The usual form** of these, such as `filesystem::exists(path)` or `print("x")`, uses the real
+  world and isn't constexpr. An empty world for constants would be wrong there in two ways. A global
+  variable would begin with the answer of that world, because a compiler makes a constant of all
+  that can be one. And in `good ? print("yes") : print("no")` clang calls both when both could run
+  in a constant. `print(stdout, "x")` can be constexpr: `stdout` isn't a constant, so clang calls
+  only the right one.
 - **A `pretend_world`** has files in memory, a clock that only `sleep_for` moves, and random numbers
   from a seed, so a test gives the same result each time. It also works when the program runs.
 
