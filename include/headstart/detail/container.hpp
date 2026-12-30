@@ -19,14 +19,17 @@
 /// What containers have in common. Each of these layers stands on the one
 /// before it:
 ///
-///     container              names of types, empty(), swap(), allocators
+///     basic_container        names of types, empty(), cbegin() and cend()
+///     container              swap(), max_size(), allocators
 ///     ordered_container      ==, <, <=> and the others, element by element
 ///     reversible_container   rbegin() and rend()
 ///     sequence               push_back(), insert(), assign() and others, in
 ///                            all the forms that stand for one or two of them
 ///
 /// A container derives from the last one that fits, and names itself as Self.
-/// It has begin(), end(), size() and clear(), and for these layers:
+/// It has begin(), end(), size() and clear(). One that keeps its elements in
+/// other containers names void as its allocator, and needs no more. All others
+/// have for these layers:
 ///
 ///     alloc_                 its allocator
 ///     give_back()            ends all elements and gives the memory back
@@ -38,22 +41,11 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-template <class Self, class T, class Alloc, class It, class ConstIt>
-class container {
-  using traits = allocator_traits<Alloc>;
-  static constexpr bool swaps_quietly =
-      traits::propagate_on_container_swap::value ||
-      traits::is_always_equal::value;
-
+template <class Self, class T, class It, class ConstIt> class basic_container {
 public:
   using value_type = T;
-  using allocator_type = Alloc;
-  using size_type = typename traits::size_type;
-  using difference_type = typename traits::difference_type;
   using reference = T &;
   using const_reference = const T &;
-  using pointer = typename traits::pointer;
-  using const_pointer = typename traits::const_pointer;
   using iterator = It;
   using const_iterator = ConstIt;
 
@@ -68,6 +60,37 @@ public:
   [[nodiscard]] constexpr const_iterator cend() const noexcept {
     return self().end();
   }
+
+protected:
+  // Only a container can use it, as it asks for the members of one.
+  // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
+  basic_container() = default;
+
+  [[nodiscard]] constexpr Self &self() noexcept {
+    return static_cast<Self &>(*this);
+  }
+  [[nodiscard]] constexpr const Self &self() const noexcept {
+    return static_cast<const Self &>(*this);
+  }
+};
+
+template <class Self, class T, class Alloc, class It, class ConstIt>
+class container : public basic_container<Self, T, It, ConstIt> {
+  using traits = allocator_traits<Alloc>;
+  static constexpr bool swaps_quietly =
+      traits::propagate_on_container_swap::value ||
+      traits::is_always_equal::value;
+
+protected:
+  using basic_container<Self, T, It, ConstIt>::self;
+
+public:
+  using allocator_type = Alloc;
+  using size_type = typename traits::size_type;
+  using difference_type = typename traits::difference_type;
+  using pointer = typename traits::pointer;
+  using const_pointer = typename traits::const_pointer;
+
   /// How many elements there could be, if there were memory without end.
   [[nodiscard]] constexpr size_type max_size() const noexcept {
     const auto most =
@@ -91,6 +114,10 @@ protected:
   // Only a container can use it, as it asks for the members of one.
   // NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
   container() = default;
+
+  /// Keeps a function out that needs a U of these arguments if there can't be
+  /// one. Here nobody knows, because an allocator may add some of its own.
+  template <class /*U*/, class... /*Args*/> using if_makes = int;
 
   /// What `self = other` does.
   constexpr Self &assign_copy(const Self &other) {
@@ -134,13 +161,13 @@ protected:
       return self().alloc_ == other.alloc_;
     }
   }
-
-  [[nodiscard]] constexpr Self &self() noexcept {
-    return static_cast<Self &>(*this);
-  }
-  [[nodiscard]] constexpr const Self &self() const noexcept {
-    return static_cast<const Self &>(*this);
-  }
+};
+template <class Self, class T, class It, class ConstIt>
+class container<Self, T, void, It, ConstIt>
+    : public basic_container<Self, T, It, ConstIt> {
+protected:
+  template <class U, class... Args>
+  using if_makes = enable_if_t<__is_constructible(U, Args...), int>;
 };
 
 template <class Self, class T, class Alloc, class It, class ConstIt>

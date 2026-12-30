@@ -15,7 +15,8 @@ expect of a container.
 
 | Layer | What it adds |
 |---|---|
-| `container` | names of types, `empty`, `cbegin`, `max_size`, `swap`, and which allocator an assignment takes along |
+| `basic_container` | names of types, `empty`, `cbegin` |
+| `container` | `max_size`, `swap`, and which allocator an assignment takes along |
 | `ordered_container` | all comparisons, element by element |
 | `reversible_container` | `rbegin` and its relatives |
 | `sequence` | `push_back`, `front`, `back`, and each form of `insert`, `assign`, `erase` and of the functions for ranges |

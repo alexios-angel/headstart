@@ -13,8 +13,8 @@ inline namespace HEADSTART_ABI {
 namespace detail {
 
 /// One more layer for all containers that find an element by its key, whether
-/// they sort them or not. `Base` is what holds the elements: a tree or a table.
-/// It has for this one:
+/// they sort them or not. `Base` is what holds the elements: a tree, a table or
+/// rows. It has for this one:
 ///
 ///     is_set, is_unique      whether an element is its own key, and the only
 ///                            one with it
@@ -29,6 +29,8 @@ namespace detail {
 ///     add_from(first, last)  adds many
 ///     find_spot(key), find_spot(near, key), emplace_at(spot, args...)
 ///                            what add() does in two steps
+///     if_makes<T, args...>   keeps a function out if there can't be a T of
+///                            these arguments
 ///
 /// The layer above it takes elements away: erase(where), erase(first, last).
 template <class Base> class keyed_functions : public Base {
@@ -36,6 +38,8 @@ protected:
   using Base::is_set;
   using Base::is_unique;
   template <class K> using key_arg = typename Base::template key_arg<K>;
+  template <class U, class... Args>
+  using if_makes = typename Base::template if_makes<U, Args...>;
   /// Keeps a function out if its argument is no key and can't stand for one.
   template <class K>
   using if_like_key =
@@ -86,13 +90,14 @@ private:
 
 public:
   /// Makes an element of these arguments, unless its key is there already.
-  template <class... Args> HEADSTART_CONSTEXPR20 added emplace(Args &&...args) {
+  template <class... Args, if_makes<value_type, Args...> = 0>
+  HEADSTART_CONSTEXPR20 added emplace(Args &&...args) {
     return tell(this->add(nullptr, static_cast<Args &&>(args)...));
   }
   /// The same, but looks near `where` first. In a sorted container nothing has
   /// to be searched if the new one belongs in front of that element, or right
   /// behind it.
-  template <class... Args>
+  template <class... Args, if_makes<value_type, Args...> = 0>
   HEADSTART_CONSTEXPR20 iterator emplace_hint(const_iterator where,
                                               Args &&...args) {
     return this->add(this->place_of(where), static_cast<Args &&>(args)...)
@@ -124,11 +129,13 @@ public:
     return emplace_hint(where, static_cast<P &&>(value));
   }
   /// For a set also from something that stands for a key.
-  template <class K, enable_if_t<is_set && is_unique, if_like_key<K>> = 0>
+  template <class K, enable_if_t<is_set && is_unique, if_like_key<K>> = 0,
+            if_makes<value_type, K> = 0>
   HEADSTART_CONSTEXPR20 added insert(K &&key) {
     return this->emplace_at(this->find_spot(key), static_cast<K &&>(key));
   }
-  template <class K, enable_if_t<is_set && is_unique, if_like_key<K>> = 0>
+  template <class K, enable_if_t<is_set && is_unique, if_like_key<K>> = 0,
+            if_makes<value_type, K> = 0>
   HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, K &&key) {
     return this
         ->emplace_at(this->find_spot(this->place_of(where), key),

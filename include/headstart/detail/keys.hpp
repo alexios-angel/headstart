@@ -9,8 +9,8 @@
 #endif
 
 /// \file
-/// What containers have in common that find an element by its key: trees, and
-/// tables.
+/// What containers have in common that find an element by its key: trees,
+/// tables and rows.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {

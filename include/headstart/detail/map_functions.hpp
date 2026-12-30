@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_MAP_FUNCTIONS_HPP
 
 #include "keys.hpp"
+#include "relations.hpp"
 #include "stdexcept.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -20,10 +21,23 @@ namespace detail {
 ///     emplace_value(spot, key, args...)
 ///                            makes it there if there is none, with a value of
 ///                            these arguments
+///     if_makes<T, args...>   keeps a function out if there can't be a T of
+///                            these arguments
 ///
 /// `T` is the type of the values, which may still be incomplete.
 template <class Base, class T> class map_functions : public Base {
   template <class K> using key_arg = typename Base::template key_arg<K>;
+  /// Keeps a function out if there can't be such a key, or no value of these
+  /// arguments. Both are the same type if there can. `later`, because nobody
+  /// may ask what T can do before a function is called.
+  template <class K, class... Args>
+  using if_makes_both = enable_if_t<
+      is_same_v<typename Base::template if_makes<typename Base::key_type, K>,
+                typename Base::template if_makes<typename later<T, K>::type,
+                                                 Args...>>,
+      int>;
+  template <class K, class M>
+  using if_sets = enable_if_t<__is_assignable(T &, M), if_makes_both<K, M>>;
 
 public:
   using Base::Base;
@@ -35,11 +49,11 @@ public:
 
   /// The value of this key. One that is made of nothing if there was none, a
   /// number is 0 then.
-  template <class K = key_type>
+  template <class K = key_type, if_makes_both<K> = 0, if_no_place<K, Base> = 0>
   HEADSTART_CONSTEXPR20 mapped_type &operator[](const key_arg<K> &key) {
     return this->emplace_value(this->find_spot(key), key).first->second;
   }
-  template <class K = key_type>
+  template <class K = key_type, if_makes_both<K> = 0, if_no_place<K, Base> = 0>
   HEADSTART_CONSTEXPR20 mapped_type &operator[](key_arg<K> &&key) {
     return this
         ->emplace_value(this->find_spot(key), static_cast<key_arg<K> &&>(key))
@@ -66,20 +80,22 @@ public:
 
   /// Makes the value of these arguments, unless the key has one already. Then
   /// nothing happens to them.
-  template <class K = key_type, class... Args, if_no_place<K, Base> = 0>
+  template <class K = key_type, class... Args, if_makes_both<K, Args...> = 0,
+            if_no_place<K, Base> = 0>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> try_emplace(const key_arg<K> &key,
                                                          Args &&...args) {
     return this->emplace_value(this->find_spot(key), key,
                                static_cast<Args &&>(args)...);
   }
-  template <class K = key_type, class... Args, if_no_place<K, Base> = 0>
+  template <class K = key_type, class... Args, if_makes_both<K, Args...> = 0,
+            if_no_place<K, Base> = 0>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> try_emplace(key_arg<K> &&key,
                                                          Args &&...args) {
     return this->emplace_value(this->find_spot(key),
                                static_cast<key_arg<K> &&>(key),
                                static_cast<Args &&>(args)...);
   }
-  template <class K = key_type, class... Args>
+  template <class K = key_type, class... Args, if_makes_both<K, Args...> = 0>
   HEADSTART_CONSTEXPR20 iterator try_emplace(const_iterator where,
                                              const key_arg<K> &key,
                                              Args &&...args) {
@@ -88,7 +104,7 @@ public:
                         static_cast<Args &&>(args)...)
         .first;
   }
-  template <class K = key_type, class... Args>
+  template <class K = key_type, class... Args, if_makes_both<K, Args...> = 0>
   HEADSTART_CONSTEXPR20 iterator try_emplace(const_iterator where,
                                              key_arg<K> &&key, Args &&...args) {
     return this
@@ -99,18 +115,18 @@ public:
   }
 
   /// Gives a key this value, whether it has one already or not.
-  template <class K = key_type, class M, if_no_place<K, Base> = 0>
+  template <class K = key_type, class M, if_sets<K, M> = 0>
   HEADSTART_CONSTEXPR20 pair<iterator, bool>
   insert_or_assign(const key_arg<K> &key, M &&value) {
     return set_value(this->find_spot(key), key, static_cast<M &&>(value));
   }
-  template <class K = key_type, class M, if_no_place<K, Base> = 0>
+  template <class K = key_type, class M, if_sets<K, M> = 0>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> insert_or_assign(key_arg<K> &&key,
                                                               M &&value) {
     return set_value(this->find_spot(key), static_cast<key_arg<K> &&>(key),
                      static_cast<M &&>(value));
   }
-  template <class K = key_type, class M>
+  template <class K = key_type, class M, if_sets<K, M> = 0>
   HEADSTART_CONSTEXPR20 iterator insert_or_assign(const_iterator where,
                                                   const key_arg<K> &key,
                                                   M &&value) {
@@ -118,7 +134,7 @@ public:
                      static_cast<M &&>(value))
         .first;
   }
-  template <class K = key_type, class M>
+  template <class K = key_type, class M, if_sets<K, M> = 0>
   HEADSTART_CONSTEXPR20 iterator insert_or_assign(const_iterator where,
                                                   key_arg<K> &&key, M &&value) {
     return set_value(this->find_spot(this->place_of(where), key),
