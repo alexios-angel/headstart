@@ -172,6 +172,8 @@ functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite` is the
 - **`tan`, `cbrt`, `tgamma` and 19 other functions are slow at run time.** They need 0.7 to 14
   microseconds, your libc about 0.01. `exp`, `log`, `sin`, `cos` and `pow` are quick.
   [This table](docs/design/0007-mathematics.md) shows each of them.
+- **On i386, armv7 and ppc64le Headstart can't ask Linux for anything yet.** A program needs its C
+  library there, a thread that waits keeps a processor busy, and `wait_for()` ends when it likes.
 - **The order in an `unordered_map` is another one**, and so are the numbers that `hash` gives.
 - **`-DHEADSTART_CHECKS=1`** ends the program at a broken promise, such as an index behind the end.
   Files that disagree about it don't link, instead of failing when they run.

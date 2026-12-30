@@ -33,6 +33,7 @@ TEST(condition_variable, two_threads_take_turns) {
       "a condition_variable_any");
 }
 
+#ifdef HEADSTART_KNOWS_SYSTEM // else no thread can sleep
 TEST(condition_variable, two_threads_take_turns_in_a_crowd) {
   hs::mutex door;
   hs::condition_variable changed;
@@ -44,6 +45,7 @@ TEST(condition_variable, two_threads_take_turns_in_a_crowd) {
     changed.notify_one();
   }));
 }
+#endif
 
 /// A queue with few places: some threads fill it, others empty it. Each waits
 /// for another thing, but nobody knows who is woken.

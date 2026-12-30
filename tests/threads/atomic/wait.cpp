@@ -103,6 +103,7 @@ TEST(atomic, wait_for_a_flag) {
   CHECK(!flags[0].test() && !flags[1].test());
 }
 
+#ifdef HEADSTART_KNOWS_SYSTEM // else no thread can sleep
 TEST(atomic, wait_in_a_crowd) {
   hs::atomic<int> turn{0};
   CHECK(
@@ -112,6 +113,7 @@ TEST(atomic, wait_in_a_crowd) {
         turn.notify_one();
       }));
 }
+#endif
 
 /// One thread sleeps, and another one wakes it, again and again.
 template <class T> struct meeting {
