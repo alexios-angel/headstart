@@ -101,11 +101,17 @@ TEST(cmath, exact_like_std) {
 // The functions of std may be a few steps off, and ours are the nearest number.
 // A long double knows more digits, unless it is only a double.
 #define CHECK_NEARER(name, ...)                                                \
-  EXPECT_LE(std::fabs(hs::name##l(__VA_ARGS__) - hs::name(__VA_ARGS__)),       \
-            std::fabs(hs::name##l(__VA_ARGS__) - std::name(__VA_ARGS__)))      \
+  EXPECT_LE(how_far(hs::name##l(__VA_ARGS__), hs::name(__VA_ARGS__)),          \
+            how_far(hs::name##l(__VA_ARGS__), std::name(__VA_ARGS__)))         \
       << #name << " of " << x << " and " << y
 
 namespace {
+
+/// Where a long double has no larger numbers than a double, both can be
+/// infinite.
+long double how_far(long double exact, long double x) {
+  return exact == x ? 0 : std::fabs(exact - x);
+}
 
 template <class T> void compare_small(T x, T y) {
   CHECK_NEARER(exp, x);
