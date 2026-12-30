@@ -30,6 +30,10 @@ static_assert(
     hs::is_same_v<hs::common_reference_t<int &, const int &>, const int &>);
 static_assert(
     hs::is_same_v<hs::common_reference_t<int &&, int &>, const int &>);
+static_assert(hs::is_same_v<hs::common_reference_t<const int &&, const int &>,
+                            const int &>);
+static_assert(
+    hs::is_same_v<hs::common_reference_t<int &, const int &&>, const int &>);
 static_assert(hs::is_same_v<hs::common_reference_t<derived &, base &>, base &>);
 static_assert(hs::is_same_v<hs::common_reference_t<int, long>, long>);
 

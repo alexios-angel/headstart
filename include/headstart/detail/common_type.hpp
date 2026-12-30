@@ -103,9 +103,10 @@ struct reference_of<T &&, U &,
                     enable_if_t<is_convertible_v<
                         T &&, typename reference_of<const T &, U &>::type>>>
     : reference_of<const T &, U &> {};
+// It doesn't ask whether there is one, because then GCC 10 and 11 find none for
+// a const T && and a const T &.
 template <class T, class U>
-struct reference_of<T &, U &&, void_t<typename reference_of<U &&, T &>::type>>
-    : reference_of<U &&, T &> {};
+struct reference_of<T &, U &&> : reference_of<U &&, T &> {};
 
 template <class T, class U>
 using by_user =
