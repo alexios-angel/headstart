@@ -38,7 +38,7 @@ inline constexpr bool points_to_array_like<U *, T> = is_array_like<U, T>;
 template <class T> struct default_delete {
   constexpr default_delete() noexcept = default;
   template <class U, enable_if_t<is_convertible_v<U *, T *>, int> = 0>
-  HEADSTART_CONSTEXPR20 default_delete(const default_delete<U> &) noexcept {}
+  constexpr default_delete(const default_delete<U> &) noexcept {}
 
   HEADSTART_CONSTEXPR20 void operator()(T *object) const noexcept {
     static_assert(!is_same_v<remove_cv_t<T>, void>,
@@ -51,7 +51,7 @@ template <class T> struct default_delete {
 template <class T> struct default_delete<T[]> {
   constexpr default_delete() noexcept = default;
   template <class U, enable_if_t<detail::is_array_like<U, T>, int> = 0>
-  HEADSTART_CONSTEXPR20 default_delete(const default_delete<U[]> &) noexcept {}
+  constexpr default_delete(const default_delete<U[]> &) noexcept {}
 
   template <class U, enable_if_t<detail::is_array_like<U, T>, int> = 0>
   HEADSTART_CONSTEXPR20 void operator()(U *objects) const noexcept {

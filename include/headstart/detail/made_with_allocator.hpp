@@ -131,9 +131,9 @@ template <class T, class Alloc, class... Args>
 }
 /// The same in memory that is there already.
 template <class T, class Alloc, class... Args>
-HEADSTART_CONSTEXPR20 T *
-uninitialized_construct_using_allocator(T *place, const Alloc &alloc,
-                                        Args &&...args) {
+constexpr T *uninitialized_construct_using_allocator(T *place,
+                                                     const Alloc &alloc,
+                                                     Args &&...args) {
   return headstart::apply(
       [&](auto &&...each) {
         return detail::make(place, static_cast<decltype(each)>(each)...);

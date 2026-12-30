@@ -121,3 +121,11 @@ CONSTEXPR_20_TEST(memory, objects_with_an_allocator_are_made_in_place) {
   hs::destroy_at(place);
   memory.deallocate(place, 1);
 }
+
+CONSTEXPR_TEST(memory, makes_a_number_where_one_was) {
+  int number = 1;
+  CHECK_EQ(hs::uninitialized_construct_using_allocator(
+               &number, hs::allocator<char>(), 5),
+           &number);
+  CHECK_EQ(number, 5);
+}

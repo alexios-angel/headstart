@@ -230,6 +230,11 @@ CONSTEXPR_20_TEST(unique_ptr, assigns_to_the_deleter_behind_a_reference) {
   CHECK_EQ(object.number, 0);
 }
 
+CONSTEXPR_TEST(memory, a_deleter_becomes_that_of_a_base) {
+  const hs::default_delete<animal> one = hs::default_delete<cat>();
+  const hs::default_delete<const int[]> row = hs::default_delete<int[]>();
+  CHECK(sizeof(one) == 1 && sizeof(row) == 1);
+}
 CONSTEXPR_20_TEST(memory, unique_ptr_of_an_array_copies_its_deleter) {
   const hs::default_delete<int[]> deleter;
   const hs::unique_ptr<int[]> p(new int[2]{1, 2}, deleter);
