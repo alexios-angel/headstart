@@ -30,15 +30,15 @@ from the code.
 | `<map>` | 3 of 5 | 1 of 1 |  |  | `pmr::map`, `pmr::multimap` |
 | `<memory>` | 38 of 50 | 6 of 27 | 1 of 5 | 1 of 1 | `atomic_compare_exchange_strong`, `atomic_compare_exchange_strong_explicit`, `atomic_compare_exchange_weak`, `atomic_compare_exchange_weak_explicit`, `atomic_exchange`, `atomic_exchange_explicit`, `atomic_is_lock_free`, `atomic_load`, `atomic_load_explicit`, `atomic_store`, `atomic_store_explicit`, `inout_ptr`, `inout_ptr_t`, `make_obj_using_allocator`, `out_ptr`, `out_ptr_t`, `ranges::construct_at`, `ranges::destroy`, `ranges::destroy_at`, `ranges::destroy_n`, `ranges::uninitialized_copy`, `ranges::uninitialized_copy_n`, `ranges::uninitialized_copy_n_result`, `ranges::uninitialized_copy_result`, `ranges::uninitialized_default_construct`, `ranges::uninitialized_default_construct_n`, `ranges::uninitialized_fill`, `ranges::uninitialized_fill_n`, `ranges::uninitialized_move`, `ranges::uninitialized_move_n`, `ranges::uninitialized_move_n_result`, `ranges::uninitialized_move_result`, `ranges::uninitialized_value_construct`, `ranges::uninitialized_value_construct_n`, `uninitialized_construct_using_allocator`, `uninitialized_move_n`, `uses_allocator_construction_args` |
 | `<new>` | 11 of 11 | 2 of 2 |  |  |  |
-| `<numeric>` | 13 of 13 | 1 of 1 | 0 of 2 | 5 of 5 | `ranges::iota`, `ranges::iota_result` |
 | `<numbers>` |  | 26 of 26 |  |  |  |
+| `<numeric>` | 13 of 13 | 1 of 1 | 0 of 2 | 5 of 5 | `ranges::iota`, `ranges::iota_result` |
 | `<optional>` | 7 of 7 |  |  |  |  |
 | `<ratio>` | 33 of 33 |  |  |  |  |
 | `<set>` | 3 of 5 | 1 of 1 |  |  | `pmr::multiset`, `pmr::set` |
 | `<source_location>` |  | 1 of 1 |  |  |  |
 | `<span>` |  | 4 of 6 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<stdexcept>` | 9 of 9 |  |  |  |  |
-| `<string>` | 8 of 24 | 3 of 4 |  |  | `getline`, `pmr::basic_string`, `pmr::string`, `pmr::u16string`, `pmr::u32string`, `pmr::u8string`, `pmr::wstring`, `stod`, `stof`, `stoi`, `stol`, `stold`, `stoll`, `stoul`, `stoull`, `to_string`, `to_wstring` |
+| `<string>` | 17 of 24 | 3 of 4 |  |  | `getline`, `pmr::basic_string`, `pmr::string`, `pmr::u16string`, `pmr::u32string`, `pmr::u8string`, `pmr::wstring`, `stold` |
 | `<string_view>` | 6 of 6 | 1 of 3 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<tuple>` | 15 of 16 | 0 of 1 |  |  | `basic_common_reference`, `common_type` |
 | `<type_traits>` | 205 of 205 | 18 of 18 | 8 of 8 | 2 of 3 | `is_within_lifetime` |
@@ -47,4 +47,4 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 2 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash`, `pmr::vector` |
 
-Not begun yet: `<atomic>`, `<barrier>`, `<cfenv>`, `<cinttypes>`, `<cmath>`, `<complex>`, `<condition_variable>`, `<coroutine>`, `<cstdio>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<deque>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<latch>`, `<mdspan>`, `<memory_resource>`, `<mutex>`, `<numeric>`, `<ostream>`, `<print>`, `<queue>`, `<random>`, `<ranges>`, `<regex>`, `<scoped_allocator>`, `<semaphore>`, `<shared_mutex>`, `<sstream>`, `<stack>`, `<stop_token>`, `<streambuf>`, `<system_error>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<unordered_map>`, `<unordered_set>`, `<valarray>`.
+Not begun yet: `<barrier>`, `<cfenv>`, `<cinttypes>`, `<complex>`, `<condition_variable>`, `<coroutine>`, `<cstdio>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<deque>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<latch>`, `<mdspan>`, `<memory_resource>`, `<mutex>`, `<ostream>`, `<print>`, `<queue>`, `<random>`, `<ranges>`, `<regex>`, `<scoped_allocator>`, `<semaphore>`, `<shared_mutex>`, `<sstream>`, `<stack>`, `<stop_token>`, `<streambuf>`, `<system_error>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<unordered_map>`, `<unordered_set>`, `<valarray>`.

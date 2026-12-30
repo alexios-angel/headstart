@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_DIGITS_HPP
 #define HEADSTART_DETAIL_DIGITS_HPP
 
+#include "arithmetic.hpp"
 #include "bits.hpp"
 #include "blocks.hpp"
 #include "wide_multiply.hpp"
@@ -243,9 +244,15 @@ inline constexpr char digit_values[] =
     "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
     "$$$$$$$$$$$$$$$$$$$$$$$";
 
-constexpr unsigned digit_value(char letter) noexcept {
-  return static_cast<unsigned>(
-      digit_values[static_cast<unsigned char>(letter)]);
+template <class Char> constexpr unsigned digit_value(Char letter) noexcept {
+  const auto code =
+      static_cast<typename sized_integer<sizeof(Char)>::without_sign>(letter);
+  if constexpr (sizeof(Char) > 1) {
+    if (code > 255) {
+      return 36;
+    }
+  }
+  return static_cast<unsigned>(digit_values[code]);
 }
 
 /// What was read: the number, the place behind it, and whether it was too

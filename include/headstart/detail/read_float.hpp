@@ -393,6 +393,26 @@ read_quickly(const Char *first, const Char *last, bool negative, T &value,
                                                                     : nullptr;
 }
 
+/// Reads any floating-point number, behind its sign, in the quickest way that
+/// is right. The answers are those of read_carefully(), which is the only way
+/// for wide characters.
+template <class T, class Char>
+HEADSTART_ALWAYS_INLINE constexpr const Char *
+read_float(const Char *first, const Char *last, bool negative, T &value,
+           chars_format format, errc &error) noexcept {
+  if constexpr (sizeof(Char) == 1) {
+    const bool is_quick =
+        !__builtin_is_constant_evaluated() && static_cast<int>(format) != 4;
+    const Char *const end =
+        is_quick ? detail::read_quickly(first, last, negative, value, format)
+                 : nullptr;
+    if (end != nullptr) {
+      return end;
+    }
+  }
+  return detail::read_carefully(first, last, negative, value, format, error);
+}
+
 } // namespace detail
 } // namespace HEADSTART_ABI
 } // namespace headstart

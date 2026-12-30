@@ -15,6 +15,10 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
+/// The type T, but a compiler doesn't know it before the template is used. So
+/// it doesn't make the functions for it either.
+template <int Never, class T> using when_used = enable_if_t<Never == 0, T>;
+
 /// Whether T is one of the other types.
 #if HEADSTART_MSVC
 template <class T, class... Types>

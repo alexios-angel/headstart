@@ -5,6 +5,7 @@
 #include "detail/allocator_traits.hpp"
 #include "detail/container.hpp"
 #include "detail/from_range.hpp"
+#include "detail/number_text.hpp"
 #include "detail/pointer_traits.hpp"
 #include "detail/remove.hpp"
 #include "detail/string_store.hpp"
@@ -817,6 +818,76 @@ template <class Char, class Traits, class Alloc, class T = Char>
 HEADSTART_CONSTEXPR20 size_t erase(basic_string<Char, Traits, Alloc> &from,
                                    const T &value) {
   return headstart::erase_if(from, [&](Char c) { return c == value; });
+}
+
+/// A number as text. Up to C++23, a floating-point one has six digits behind
+/// the point, as printf() writes it for "%f". From C++26 on it has the fewest
+/// digits that no other number has.
+///
+///     hs::to_string(42) == "42"
+template <class T, detail::if_number<T> = 0>
+[[nodiscard]] HEADSTART_CONSTEXPR20 string to_string(T value) {
+  return detail::number_to_text<string>(+value);
+}
+template <class T, detail::if_number<T> = 0>
+[[nodiscard]] HEADSTART_CONSTEXPR20 wstring to_wstring(T value) {
+  return detail::number_to_text<wstring>(+value);
+}
+
+/// The whole number at the beginning of a text, behind spaces and a sign.
+/// `count` gets the place where it ends. With the base 0, a number has base 16
+/// behind 0x, 2 behind 0b, 8 behind another 0, and otherwise 10.
+///
+///     hs::stoi("42 apples") == 42
+///
+/// Throws invalid_argument if the text doesn't begin with a number, and
+/// out_of_range if that is too large for its type.
+template <int Never = 0>
+constexpr int stoi(string_view text, size_t *count = nullptr, int base = 10) {
+  return detail::read_whole_text<detail::when_used<Never, int>>(
+      text.begin(), text.end(), count, base);
+}
+#define HEADSTART_STRING_TO(name, type, view)                                  \
+  template <int Never = 0>                                                     \
+  constexpr type name(view text, size_t *count = nullptr, int base = 10) {     \
+    return detail::read_whole_text<detail::when_used<Never, type>>(            \
+        text.begin(), text.end(), count, base);                                \
+  }                                                                            \
+  static_assert(true)
+HEADSTART_STRING_TO(stoi, int, wstring_view);
+/// The same for longer numbers.
+HEADSTART_STRING_TO(stol, long, string_view);
+HEADSTART_STRING_TO(stol, long, wstring_view);
+HEADSTART_STRING_TO(stoll, long long, string_view);
+HEADSTART_STRING_TO(stoll, long long, wstring_view);
+HEADSTART_STRING_TO(stoul, unsigned long, string_view);
+HEADSTART_STRING_TO(stoul, unsigned long, wstring_view);
+HEADSTART_STRING_TO(stoull, unsigned long long, string_view);
+HEADSTART_STRING_TO(stoull, unsigned long long, wstring_view);
+#undef HEADSTART_STRING_TO
+
+/// The floating-point number at the beginning of a text, behind spaces and a
+/// sign: "0.5", "5e-1", in base 16 "0x1p-1", or "inf" and "nan". The rest is as
+/// with stoi().
+template <int Never = 0>
+constexpr double stod(string_view text, size_t *count = nullptr) {
+  return detail::read_float_text<detail::when_used<Never, double>>(
+      text.begin(), text.end(), count);
+}
+template <int Never = 0>
+constexpr double stod(wstring_view text, size_t *count = nullptr) {
+  return detail::read_float_text<detail::when_used<Never, double>>(
+      text.begin(), text.end(), count);
+}
+template <int Never = 0>
+constexpr float stof(string_view text, size_t *count = nullptr) {
+  return detail::read_float_text<detail::when_used<Never, float>>(
+      text.begin(), text.end(), count);
+}
+template <int Never = 0>
+constexpr float stof(wstring_view text, size_t *count = nullptr) {
+  return detail::read_float_text<detail::when_used<Never, float>>(
+      text.begin(), text.end(), count);
 }
 
 template <class Char, class Alloc>

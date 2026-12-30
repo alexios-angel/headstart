@@ -279,9 +279,6 @@ to_float_chars(char *first, char *last, T value, chars_format format,
   }
   return {end, no_error};
 }
-/// The type T, but a compiler doesn't know it before the template is used. So
-/// it doesn't make the functions for it either.
-template <int Never, class T> using when_used = enable_if_t<Never == 0, T>;
 /// A negative precision is as none for printf(): 6 digits, and in base 16 as
 /// many as there are.
 constexpr int real_precision(chars_format format, int precision) noexcept {
@@ -396,16 +393,9 @@ from_chars(const char *first, const char *last, T &value,
            chars_format format = chars_format::general) {
   const bool negative = first != last && *first == '-';
   const char *const digits = first + (negative ? 1 : 0);
-  if (!__builtin_is_constant_evaluated() && static_cast<int>(format) != 4) {
-    const char *const end =
-        detail::read_quickly(digits, last, negative, value, format);
-    if (end != nullptr) {
-      return {end, detail::no_error};
-    }
-  }
   errc error = detail::no_error;
   const char *const end =
-      detail::read_carefully(digits, last, negative, value, format, error);
+      detail::read_float(digits, last, negative, value, format, error);
   if (end == nullptr) {
     return {first, errc::invalid_argument};
   }
