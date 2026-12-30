@@ -115,9 +115,11 @@ constexpr char *write_all_pairs(char *to, uint64 value) noexcept {
   return detail::write_fraction<Pairs>(to + 2, parts.low);
 }
 
-/// Writes a number below 10^10.
-HEADSTART_ALWAYS_INLINE constexpr char *
-write_small_number(char *to, uint64 value) noexcept {
+/// Writes a number below 10^10. As a template it makes the functions for pairs
+/// only if somebody calls it.
+template <class Char>
+HEADSTART_ALWAYS_INLINE constexpr Char *
+write_small_number(Char *to, uint64 value) noexcept {
   if (value < 100) {
     if (value < 10) {
       *to = static_cast<char>('0' + value);
@@ -171,7 +173,8 @@ constexpr char *write_few_hex_pairs(char *to, uint64 value) noexcept {
   return detail::write_hex_pairs<Pairs>(to + 2 - skip, value);
 }
 /// Writes a number in base 16, and gives the place behind it.
-template <class T> constexpr char *write_hex(char *to, T value) noexcept {
+template <class T, class Char>
+constexpr Char *write_hex(Char *to, T value) noexcept {
   if (value < 0x100) {
     const auto low = static_cast<size_t>(value);
     if (low < 16) {

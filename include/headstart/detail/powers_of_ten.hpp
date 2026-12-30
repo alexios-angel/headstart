@@ -18,7 +18,7 @@ namespace detail {
 /// from the lowest byte to the highest. A text is the quickest table to
 /// compile, and as a template it is only in programs that use it.
 template <class = void>
-inline constexpr char powers_of_ten[] =
+inline constexpr char powers_of_ten[(16 * 667) + 1] =
     "@;\241\6)\252\77\21Z\326;\222\326S\364\356"
     "\10\305$\244Y\312\307J\370ee\33f\264X\225"
     "J\366-\15\360\274y]v\277>\242\177\341\256\272"
@@ -702,9 +702,10 @@ constexpr int log2_of_power(int exponent) noexcept {
 /// 10^exponent / 2^(log2_of_power(exponent) - 127), for exponents from -342 to
 /// 324. It is exact from 10^0 to 10^55, and less than 1 too large for all
 /// others.
-template <class = void>
+template <class Never = void>
 constexpr wide_number power_of_ten(int exponent) noexcept {
-  const char *const at = powers_of_ten<> + (ptrdiff_t{16} * (exponent + 342));
+  const char *const at =
+      powers_of_ten<Never> + (ptrdiff_t{16} * (exponent + 342));
   const uint64 low = detail::load_word(at);
   return {detail::load_word(at + 8), low};
 }
