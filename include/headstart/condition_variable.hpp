@@ -1,6 +1,7 @@
 #ifndef HEADSTART_CONDITION_VARIABLE_HPP
 #define HEADSTART_CONDITION_VARIABLE_HPP
 
+#include "detail/threads.hpp"
 #include "mutex.hpp"
 #include "stop_token.hpp"
 
@@ -279,6 +280,77 @@ private:
     return ready();
   }
 };
+
+#ifdef HEADSTART_HAS_THREAD_KEYS
+namespace detail {
+
+/// What a thread tells others when it ends, and what it said it would before.
+struct last_notice {
+  condition_variable &changed;
+  mutex &door;
+  last_notice *before;
+  bool postponed;
+};
+HEADSTART_ONE_PER_PROGRAM inline once_flag last_notices_known;
+HEADSTART_ONE_PER_PROGRAM inline threads::key last_notices = 0;
+
+/// The system calls this with the newest notice of a thread that ends. Some
+/// systems end the thread-local variables only after the first call, so the
+/// notices wait for the second one.
+inline void give_last_notices(void *newest) {
+  auto *notice = static_cast<last_notice *>(newest);
+  if (!notice->postponed) {
+    notice->postponed = true;
+    threads::set_value(last_notices, notice);
+    return;
+  }
+  while (notice != nullptr) {
+    last_notice *const before = notice->before;
+    notice->changed.notify_all();
+    notice->door.unlock();
+    delete notice;
+    notice = before;
+  }
+}
+/// No system does it for the thread that ends the program.
+inline void end_thread_with_the_program() {
+  void *newest = threads::value_of(last_notices);
+  while (newest != nullptr) {
+    threads::set_value(last_notices, nullptr);
+    detail::give_last_notices(newest);
+    newest = threads::value_of(last_notices);
+  }
+}
+inline void expect_no_error(int error) {
+  if (error != 0) {
+    detail::raise<system_error>(known_error{static_cast<errc>(error)});
+  }
+}
+
+} // namespace detail
+
+/// Keeps the lock until this thread ends. After the last of its thread-local
+/// variables is gone, it wakes all that wait, and unlocks.
+inline void notify_all_at_thread_exit(condition_variable &changed,
+                                      unique_lock<mutex> lock) {
+  headstart::call_once(detail::last_notices_known, [] {
+    detail::expect_no_error(detail::threads::make_key(
+        &detail::last_notices, detail::give_last_notices));
+    detail::expect_no_error(detail::threads::at_the_end_of_the_program(
+        detail::end_thread_with_the_program));
+  });
+  auto *const before = static_cast<detail::last_notice *>(
+      detail::threads::value_of(detail::last_notices));
+  const auto *const notice =
+      new detail::last_notice{changed, *lock.mutex(), before, false};
+  const int error = detail::threads::set_value(detail::last_notices, notice);
+  if (error != 0) {
+    delete notice;
+    detail::expect_no_error(error);
+  }
+  lock.release();
+}
+#endif
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
