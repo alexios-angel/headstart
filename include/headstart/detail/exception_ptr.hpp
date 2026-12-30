@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_EXCEPTION_PTR_HPP
 #define HEADSTART_DETAIL_EXCEPTION_PTR_HPP
 
+#include "c_library.hpp"
 #include "exception.hpp"
 
 // The runtime of the compiler keeps the exceptions of each thread. It is a part
@@ -35,28 +36,21 @@ using terminate_handler = void (*)();
 // make one for what this thread has caught last, copy it, end it, throw it.
 namespace detail::runtime {
 #if HEADSTART_EXCEPTION_PTR != 3
-// The names under which the linker knows the functions. Their headers would
-// take longer to read than this whole one.
-#define HEADSTART_TEXT_OF_VALUE(...) #__VA_ARGS__
-#define HEADSTART_TEXT_OF(...) HEADSTART_TEXT_OF_VALUE(__VA_ARGS__)
-#define HEADSTART_LINKED(name)                                                 \
-  __asm__(HEADSTART_TEXT_OF(__USER_LABEL_PREFIX__) name)
-
-int count_uncaught() noexcept HEADSTART_LINKED("_ZSt19uncaught_exceptionsv");
-terminate_handler get_handler() noexcept
-    HEADSTART_LINKED("_ZSt13get_terminatev");
+// They are called by the names that the linker knows. Their headers would take
+// longer to read than this whole one.
+int count_uncaught() noexcept HEADSTART_FROM_C(_ZSt19uncaught_exceptionsv);
+terminate_handler get_handler() noexcept HEADSTART_FROM_C(_ZSt13get_terminatev);
 terminate_handler set_handler(terminate_handler) noexcept
-    HEADSTART_LINKED("_ZSt13set_terminatePFvvE");
+    HEADSTART_FROM_C(_ZSt13set_terminatePFvvE);
 #endif
 
 #if HEADSTART_EXCEPTION_PTR == 1
-void *last_caught() noexcept
-    HEADSTART_LINKED("__cxa_current_primary_exception");
+void *last_caught() noexcept HEADSTART_FROM_C(__cxa_current_primary_exception);
 void add_owner(void *) noexcept
-    HEADSTART_LINKED("__cxa_increment_exception_refcount");
+    HEADSTART_FROM_C(__cxa_increment_exception_refcount);
 void remove_owner(void *) noexcept
-    HEADSTART_LINKED("__cxa_decrement_exception_refcount");
-void raise(void *) HEADSTART_LINKED("__cxa_rethrow_primary_exception");
+    HEADSTART_FROM_C(__cxa_decrement_exception_refcount);
+void raise(void *) HEADSTART_FROM_C(__cxa_rethrow_primary_exception);
 
 inline void make(void **to) noexcept { *to = runtime::last_caught(); }
 inline void copy(void **to, void *const *from) noexcept {
@@ -74,13 +68,13 @@ struct handed_over {
   void *exception;
   ~handed_over() {} // NOLINT(modernize-use-equals-default)
 };
-handed_over last_caught() noexcept HEADSTART_LINKED("_ZSt17current_exceptionv");
+handed_over last_caught() noexcept HEADSTART_FROM_C(_ZSt17current_exceptionv);
 void copy(void **to, void *const *from) noexcept
-    HEADSTART_LINKED("_ZNSt15__exception_ptr13exception_ptrC1ERKS0_");
+    HEADSTART_FROM_C(_ZNSt15__exception_ptr13exception_ptrC1ERKS0_);
 void end(void **what) noexcept
-    HEADSTART_LINKED("_ZNSt15__exception_ptr13exception_ptrD1Ev");
-[[noreturn]] void raise(handed_over) HEADSTART_LINKED(
-    "_ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE");
+    HEADSTART_FROM_C(_ZNSt15__exception_ptr13exception_ptrD1Ev);
+[[noreturn]] void raise(handed_over) HEADSTART_FROM_C(
+    _ZSt17rethrow_exceptionNSt15__exception_ptr13exception_ptrE);
 
 inline void make(void **to) noexcept { *to = runtime::last_caught().exception; }
 [[noreturn]] inline void raise_again(void *const *what) {
