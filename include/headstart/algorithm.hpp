@@ -30,13 +30,16 @@
 
 // C++17 has no use for these, and shouldn't pay for them.
 #if HEADSTART_CONCEPTS
+#include "detail/range_bounds.hpp"
 #include "detail/range_change.hpp"
 #include "detail/range_compare.hpp"
 #include "detail/range_copy.hpp"
 #include "detail/range_fold.hpp"
 #include "detail/range_merge.hpp"
 #include "detail/range_min_max.hpp"
+#include "detail/range_order.hpp"
 #include "detail/range_search.hpp"
+#include "detail/range_sort.hpp"
 #endif
 
 #if HEADSTART_SYSTEM_HEADER

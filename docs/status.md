@@ -6,7 +6,7 @@ from the code.
 
 | header | C++17 | C++20 | C++23 | C++26 | missing |
 |---|---|---|---|---|---|
-| `<algorithm>` | 86 of 86 | 95 of 125 | 14 of 19 |  | `ranges::binary_search`, `ranges::equal_range`, `ranges::find_end`, `ranges::find_last`, `ranges::find_last_if`, `ranges::find_last_if_not`, `ranges::inplace_merge`, `ranges::lower_bound`, `ranges::make_heap`, `ranges::next_permutation`, `ranges::next_permutation_result`, `ranges::nth_element`, `ranges::partial_sort`, `ranges::partial_sort_copy`, `ranges::partial_sort_copy_result`, `ranges::partition`, `ranges::pop_heap`, `ranges::prev_permutation`, `ranges::prev_permutation_result`, `ranges::push_heap`, `ranges::remove`, `ranges::remove_if`, `ranges::reverse`, `ranges::rotate`, `ranges::search`, `ranges::search_n`, `ranges::shift_left`, `ranges::shift_right`, `ranges::shuffle`, `ranges::sort`, `ranges::sort_heap`, `ranges::stable_partition`, `ranges::stable_sort`, `ranges::unique`, `ranges::upper_bound` |
+| `<algorithm>` | 86 of 86 | 115 of 125 | 14 of 19 |  | `ranges::equal_range`, `ranges::find_end`, `ranges::find_last`, `ranges::find_last_if`, `ranges::find_last_if_not`, `ranges::partition`, `ranges::remove`, `ranges::remove_if`, `ranges::rotate`, `ranges::search`, `ranges::search_n`, `ranges::shift_left`, `ranges::shift_right`, `ranges::stable_partition`, `ranges::unique` |
 | `<any>` | 5 of 5 |  |  |  |  |
 | `<array>` | 5 of 5 | 1 of 1 |  |  |  |
 | `<atomic>` | 85 of 85 | 12 of 12 |  |  |  |

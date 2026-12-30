@@ -9,6 +9,8 @@
 
 #include <headstart/algorithm.hpp>
 
+#include <compare>
+
 namespace kinds {
 
 /// An iterator that nobody can copy, so its elements are read only once.
@@ -117,6 +119,124 @@ struct item {
   char name;
   constexpr int negative() const { return -key; }
 };
+
+/// Two arrays as one range. What its iterator gives is a pair of places that is
+/// made for each look, as that of a zip_view.
+template <class A, class B> struct twins {
+  struct both {
+    A a;
+    B b;
+  };
+  struct slot {
+    A *a;
+    B *b;
+    constexpr slot(A *left, B *right) : a(left), b(right) {}
+    constexpr slot(const slot &) = default;
+    constexpr const slot &operator=(const slot &other) const {
+      *a = *other.a;
+      *b = *other.b;
+      return *this;
+    }
+    constexpr const slot &operator=(const both &other) const {
+      *a = other.a;
+      *b = other.b;
+      return *this;
+    }
+    constexpr operator both() const { return {*a, *b}; }
+  };
+  friend constexpr bool operator==(const both &x, const both &y) {
+    return x.a == y.a;
+  }
+  friend constexpr auto operator<=>(const both &x, const both &y) {
+    return x.a <=> y.a;
+  }
+
+  struct iterator {
+    using value_type = both;
+    using difference_type = hs::ptrdiff_t;
+
+    A *a = nullptr;
+    B *b = nullptr;
+
+    constexpr slot operator*() const { return {a, b}; }
+    constexpr slot operator[](difference_type n) const {
+      return {a + n, b + n};
+    }
+    constexpr iterator &operator+=(difference_type n) {
+      a += n;
+      b += n;
+      return *this;
+    }
+    constexpr iterator &operator-=(difference_type n) { return *this += -n; }
+    constexpr iterator &operator++() { return *this += 1; }
+    constexpr iterator &operator--() { return *this += -1; }
+    constexpr iterator operator++(int) {
+      const iterator old = *this;
+      *this += 1;
+      return old;
+    }
+    constexpr iterator operator--(int) {
+      const iterator old = *this;
+      *this += -1;
+      return old;
+    }
+    friend constexpr iterator operator+(iterator it, difference_type n) {
+      return it += n;
+    }
+    friend constexpr iterator operator+(difference_type n, iterator it) {
+      return it += n;
+    }
+    friend constexpr iterator operator-(iterator it, difference_type n) {
+      return it -= n;
+    }
+    friend constexpr difference_type operator-(const iterator &x,
+                                               const iterator &y) {
+      return x.a - y.a;
+    }
+    friend constexpr bool operator==(const iterator &x, const iterator &y) {
+      return x.a == y.a;
+    }
+    friend constexpr auto operator<=>(const iterator &x, const iterator &y) {
+      return x.a <=> y.a;
+    }
+  };
+
+  A *a;
+  B *b;
+  hs::ptrdiff_t count;
+  constexpr iterator begin() const { return {a, b}; }
+  constexpr iterator end() const { return {a + count, b + count}; }
+};
+
+/// A number whose iterators move and exchange it in their own way, which
+/// leaves a trace. A pointer to it has no such way.
+struct traced {
+  int value = 0;
+  int moves = 0;
+  int swaps = 0;
+  constexpr traced() = default;
+  constexpr traced(int number) : value(number) {}
+  friend constexpr bool operator==(const traced &a, const traced &b) {
+    return a.value == b.value;
+  }
+  friend constexpr auto operator<=>(const traced &a, const traced &b) {
+    return a.value <=> b.value;
+  }
+};
+template <class Tag> constexpr traced iter_move(const walker<traced, Tag> &it) {
+  traced result = *it;
+  ++result.moves;
+  return result;
+}
+template <class Tag>
+constexpr void iter_swap(const walker<traced, Tag> &a,
+                         const walker<traced, Tag> &b) {
+  const traced old = *a;
+  *a = *b;
+  *b = old;
+  ++(*a).swaps;
+  ++(*b).swaps;
+}
 
 /// A range that is gone behind the call that gets it.
 using gone = part<int *, stop<int>>;
