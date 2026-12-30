@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_TEXT_HPP
 
 #include "bits.hpp"
+#include "char_set.hpp"
 #include "char_traits.hpp"
 #include "raise.hpp"
 #include "reverse_iterator.hpp"
@@ -73,55 +74,6 @@ constexpr size_t find_last_word(const Char *text, size_t size, const Char *word,
     --at;
   }
   return at;
-}
-
-/// A few characters, among which others are looked up.
-template <class Traits, class Char, class = void> struct char_set {
-  const Char *chars;
-  size_t count;
-
-  constexpr char_set(const Char *from, size_t size) noexcept
-      : chars(from), count(size) {}
-  [[nodiscard]] constexpr bool has(Char c) const noexcept {
-    return Traits::find(chars, count, c) != nullptr;
-  }
-};
-/// One bit for each of 256 characters, so that the answer takes one step.
-template <class Char>
-struct char_set<char_traits<Char>, Char, enable_if_t<sizeof(Char) == 1>> {
-  uint64 bits[4] = {};
-
-  constexpr char_set(const Char *from, size_t size) noexcept {
-    for (size_t i = 0; i < size; ++i) {
-      const auto c = static_cast<unsigned char>(from[i]);
-      bits[c / 64] |= uint64{1} << (c % 64U);
-    }
-  }
-  [[nodiscard]] constexpr bool has(Char c) const noexcept {
-    const auto number = static_cast<unsigned char>(c);
-    return (bits[number / 64] >> (number % 64U) & 1U) != 0;
-  }
-};
-/// The first character that is in a set, or the first one that isn't.
-template <bool Wanted, class Set, class Char>
-constexpr size_t find_in_set(const Char *text, size_t size, size_t from,
-                             const Set &set) noexcept {
-  for (; from < size; ++from) {
-    if (set.has(text[from]) == Wanted) {
-      return from;
-    }
-  }
-  return static_cast<size_t>(-1);
-}
-template <bool Wanted, class Set, class Char>
-constexpr size_t find_last_in_set(const Char *text, size_t size, size_t from,
-                                  const Set &set) noexcept {
-  for (size_t i = from < size ? from + 1 : size; i > 0; --i) {
-    if (set.has(text[i - 1]) == Wanted) {
-      return i - 1;
-    }
-  }
-  return static_cast<size_t>(-1);
 }
 
 /// A class with data() and size() gets all the questions from here.
