@@ -65,6 +65,14 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL Clang
   set(HEADSTART_GOOGLEMOCK OFF)
 endif()
 
+# Does start.hpp know this system and this processor?
+include(CheckCXXSymbolExists)
+set(CMAKE_REQUIRED_INCLUDES ${PROJECT_SOURCE_DIR}/include)
+check_cxx_symbol_exists(HEADSTART_ENTRY headstart/detail/target.hpp HEADSTART_STARTS)
+if(NOT HEADSTART_STARTS)
+  message(STATUS "start.hpp doesn't know this target: programs without a C library are left out")
+endif()
+
 # read_comment(FILE KEY VARIABLE): what follows "// KEY: " in the first lines.
 function(read_comment file key variable)
   file(STRINGS ${file} lines LIMIT_COUNT 5)
@@ -115,10 +123,34 @@ function(add_area folder)
   add_test(NAME test-${area} COMMAND test-${area})
 endfunction()
 
+# add_alone(AREA FILE): a program of its own, without a C library. Sanitizers and
+# the measuring of coverage need one, so they are off.
+function(add_alone area file)
+  set(measures "$<AND:$<CXX_COMPILER_ID:Clang>,$<VERSION_GREATER:$<CXX_COMPILER_VERSION>,13>>")
+  get_filename_component(name ${file} NAME_WE)
+  set(name test-${area}-${name})
+  add_executable(${name} ${file})
+  target_link_libraries(${name} PRIVATE headstart)
+  set_warnings(${name})
+  target_compile_options(${name} PRIVATE -ffreestanding -fno-exceptions -fno-rtti -fno-sanitize=all
+    $<${measures}:-fno-profile-instr-generate -fno-coverage-mapping>)
+  target_link_options(${name} PRIVATE -nostdlib -static -fno-sanitize=all
+    $<${measures}:-noprofilelib>)
+  add_test(NAME ${name} COMMAND ${name})
+  add_dependencies(test-${area} ${name})
+endfunction()
+
 file(GLOB folders CONFIGURE_DEPENDS LIST_DIRECTORIES true */*)
 foreach(folder IN LISTS folders)
   if(IS_DIRECTORY ${folder})
     add_area(${folder})
+    file(GLOB files CONFIGURE_DEPENDS ${folder}/alone/*.cpp)
+    get_filename_component(area ${folder} NAME)
+    foreach(file IN LISTS files)
+      if(HEADSTART_STARTS)
+        add_alone(${area} ${file})
+      endif()
+    endforeach()
   endif()
 endforeach()
 
