@@ -1,0 +1,299 @@
+#ifndef HEADSTART_DETAIL_SORT_HPP
+#define HEADSTART_DETAIL_SORT_HPP
+
+#include "heap.hpp"
+#include "light.hpp"
+#include "min_max.hpp"
+#include "rotate.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Sorting: a range is split around one of its elements, and then both parts
+/// are, until only a few are left.
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+namespace detail {
+
+/// The middle one of three elements.
+template <class It, class Compare>
+constexpr It middle_of(It a, It b, It c, Compare &less) {
+  const bool before_b = detail::truth(less(*a, *b));
+  if (before_b != detail::truth(less(*a, *c))) {
+    return a;
+  }
+  return detail::truth(less(*b, *c)) == before_b ? b : c;
+}
+/// An element that is probably near the middle, if all were in order. In a long
+/// range each of the three that it looks at is such a middle itself.
+template <class It, class Compare>
+constexpr It guess_middle(It first, iter_difference<It> count, Compare &less) {
+  using difference = iter_difference<It>;
+  const auto step = static_cast<difference>(count / 8);
+  It a = first;
+  It b = first + static_cast<difference>(4 * step);
+  It c = first + static_cast<difference>(7 * step);
+  if (step >= 16) {
+    a = detail::guess_middle(a, step, less);
+    b = detail::guess_middle(b, step, less);
+    c = detail::guess_middle(c, step, less);
+  }
+  return detail::middle_of(a, b, c, less);
+}
+
+/// Splits a range whose first place is free, and gives the place that is free
+/// in the end. That one goes from side to side: what doesn't belong to one of
+/// them fills it, and leaves a free place where it was.
+template <class It, class Test>
+constexpr It split_from_both_ends(It left, It right, Test comes_before) {
+  for (;;) {
+    do {
+      --right;
+    } while (left != right && !comes_before(*right));
+    if (left == right) {
+      return left;
+    }
+    *left = static_cast<iter_moved<It>>(*right);
+    do {
+      ++left;
+    } while (left != right && comes_before(*left));
+    if (left == right) {
+      return left;
+    }
+    *right = static_cast<iter_moved<It>>(*left);
+  }
+}
+/// Splits a range around its first element, the pivot, and says where that is
+/// then. An element comes before it if test(element, pivot) holds.
+template <bool Light, class It, class Test>
+constexpr It split_around(It first, It last, Test test) {
+  using value = iter_value<It>;
+  value pivot = static_cast<iter_moved<It>>(*first);
+  const auto comes_before = [&](const value &x) { return test(x, pivot); };
+  It place = first;
+  if constexpr (Light) {
+    place = detail::split(first + 1, last, comes_before) - 1;
+    detail::make(first, *place);
+  } else {
+    place = detail::split_from_both_ends(first, last, comes_before);
+  }
+  *place = static_cast<value &&>(pivot);
+  return place;
+}
+
+/// Whether a range is in order now. It is turned round if it was upside down.
+template <class It, class Compare>
+constexpr bool is_soon_in_order(It first, It last, Compare &less) {
+  It it = first;
+  It next = first;
+  ++next;
+  const bool is_down = detail::truth(less(*next, *it));
+  for (; next != last; ++next) {
+    if (detail::truth(less(*next, *it)) != is_down) {
+      return false;
+    }
+    it = next;
+  }
+  if (is_down) {
+    headstart::reverse(first, last);
+  }
+  return true;
+}
+
+/// Puts the last few elements in order that aren't worth another split.
+template <bool Light, class It, class Compare>
+constexpr void finish_sorting(It first, It last, Compare &less) {
+  if constexpr (Light) {
+    detail::sort_few(first, static_cast<size_t>(last - first), less);
+  } else if (first != last) {
+    for (It it = first; ++it != last;) {
+      detail::insert_last(first, it, less);
+    }
+  }
+}
+/// How many these are at most.
+template <bool Light>
+inline constexpr int few = Light ? static_cast<int>(few_light) : 6;
+
+/// Moves the first element to where it belongs: none before it is greater, and
+/// none behind it is less.
+template <bool Light, class It, class Compare>
+constexpr It place_first(It first, It last, Compare &less) {
+  using value = iter_value<It>;
+  return detail::split_around<Light>(
+      first, last, [&less](const value &x, const value &pivot) {
+        return detail::truth(less(x, pivot));
+      });
+}
+/// Whether the first element of a range is equal to the one before it, which
+/// none here is less than. Then all that are equal, too, go to the front, where
+/// they belong, and the range begins behind them.
+template <bool Light, class It, class Compare>
+constexpr bool skip_equal(It &first, It last, Compare &less) {
+  using value = iter_value<It>;
+  It before = first;
+  --before;
+  if (detail::truth(less(*before, *first))) {
+    return false;
+  }
+  first = detail::split_around<Light>(
+      first, last, [&less](const value &x, const value &pivot) {
+        return !detail::truth(less(pivot, x));
+      });
+  ++first;
+  return true;
+}
+
+/// Sorts a range by splitting it. `chances` is how many bad splits it may still
+/// have. After the last one it becomes a heap, which takes longer on average,
+/// but never much longer than that. Unless the range is the first part of all,
+/// the element before it is an old pivot.
+template <bool Light, class It, class Compare>
+constexpr void sort_parts(It first, It last, Compare &less, int chances,
+                          bool is_first) {
+  while (last - first > few<Light>) {
+    const auto count = last - first;
+    if (chances == 0) {
+      heap<It, Compare>(first, last, less).sort_any();
+      return;
+    }
+    detail::swap_places(first, detail::guess_middle(first, count, less));
+    if (!is_first && detail::skip_equal<Light>(first, last, less)) {
+      continue;
+    }
+    const It pivot = detail::place_first<Light>(first, last, less);
+    It behind = pivot;
+    ++behind;
+    const auto left = pivot - first;
+    const auto right = last - behind;
+    chances -= (headstart::min)(left, right) < count / 8 ? 1 : 0;
+    // The smaller part comes first, so few calls are inside of each other.
+    if (left < right) {
+      detail::sort_parts<Light>(first, pivot, less, chances, is_first);
+      first = behind;
+      is_first = false;
+    } else {
+      detail::sort_parts<Light>(behind, last, less, chances, false);
+      last = pivot;
+    }
+  }
+  detail::finish_sorting<Light>(first, last, less);
+}
+template <bool Light, class It, class Compare>
+constexpr void sort_all(It first, It last, Compare &less) {
+  const auto count = last - first;
+  if (count > few<Light> && detail::is_soon_in_order(first, last, less)) {
+    return;
+  }
+  int chances = 1;
+  for (auto left = count; left > 1; left /= 2) {
+    ++chances;
+  }
+  detail::sort_parts<Light>(first, last, less, chances, true);
+}
+
+/// Exchanges numbers from both ends until those before `left` aren't greater
+/// than the pivot, and those behind `right` aren't less.
+template <class It>
+constexpr void split_numbers(It &left, It &right, const iter_value<It> pivot) {
+  while (left <= right) {
+    while (*left < pivot) {
+      ++left;
+    }
+    while (pivot < *right) {
+      --right;
+    }
+    if (left <= right) {
+      const iter_value<It> kept = *left;
+      *left = *right;
+      *right = kept;
+      ++left;
+      --right;
+    }
+  }
+}
+/// Puts numbers in order with few expressions. That is what counts while the
+/// program is compiled, where a wrong guess costs nothing.
+template <class It> constexpr void sort_numbers(It first, It last) {
+  using value = iter_value<It>;
+  while (last - first > 1) {
+    It left = first;
+    It right = last;
+    --right;
+    // Three places far from each other. Often a constant is made of a few parts
+    // that are in order, and the middle one may be the beginning of a part.
+    const auto step = static_cast<iter_difference<It>>((last - first) / 4);
+    It place = right - step;
+    const value a = *place;
+    place -= step;
+    const value b = *place;
+    place -= step;
+    const value c = *place;
+    const bool is_up = a < b;
+    value pivot = b;
+    if (is_up != (a < c)) {
+      pivot = a;
+    } else if (is_up != (b < c)) {
+      pivot = c;
+    }
+    detail::split_numbers(left, right, pivot);
+    if (right - first < last - left) {
+      detail::sort_numbers(first, ++right);
+      first = left;
+    } else {
+      detail::sort_numbers(left, last);
+      last = ++right;
+    }
+  }
+}
+/// Puts elements in order while the program is compiled.
+template <class It, class Compare>
+constexpr void sort_in_constant(It first, It last, Compare &less) {
+  using value = iter_value<It>;
+  if constexpr (is_plain_order<Compare, value>) {
+    detail::sort_numbers(first, last);
+    if constexpr (!is_plain_less<Compare, value>) {
+      headstart::reverse(first, last);
+    }
+  } else {
+    detail::sort_all<false>(first, last, less);
+  }
+}
+} // namespace detail
+
+/// Puts the elements in order. Equal ones may change places.
+template <class It, class Compare, class... Never>
+constexpr void sort(It first, It last, Compare less, detail::never<Never>...) {
+  if (__builtin_is_constant_evaluated()) {
+    detail::sort_in_constant(first, last, less);
+  } else if constexpr (!detail::is_light<It>) {
+    detail::sort_all<false>(first, last, less);
+  } else if (first != last) {
+    auto *const begin = __builtin_addressof(*first);
+    detail::sort_all<true>(begin, begin + (last - first), less);
+  }
+}
+template <class It, class... Never>
+constexpr void sort(It first, It last, detail::never<Never>...) {
+  headstart::sort(first, last, detail::by_less());
+}
+
+/// Puts the elements of a heap in order.
+template <class It, class Compare, class... Never>
+constexpr void sort_heap(It first, It last, Compare less,
+                         detail::never<Never>...) {
+  // Nothing takes less time, although it doesn't need a heap.
+  headstart::sort(first, last, less);
+}
+template <class It, class... Never>
+constexpr void sort_heap(It first, It last, detail::never<Never>...) {
+  headstart::sort(first, last, detail::by_less());
+}
+
+} // namespace HEADSTART_ABI
+} // namespace headstart
+
+#endif

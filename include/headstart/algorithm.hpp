@@ -11,6 +11,7 @@
 #include "detail/pair.hpp"
 #include "detail/remove.hpp"
 #include "detail/rotate.hpp"
+#include "detail/sort.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
