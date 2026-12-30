@@ -100,6 +100,23 @@ TEST(vector, of_what_is_read_once) {
   CHECK(all == hs::vector<int>{5, 6});
 }
 
+// Elements can forbid to ask for an address, also for that of their vector.
+namespace {
+struct secret {
+  int value;
+  template <class T> friend void operator&(T &&) = delete;
+};
+} // namespace
+CONSTEXPR_20_TEST(vector, of_what_forbids_addresses) {
+  hs::vector<secret> all{{1}, {2}};
+  hs::vector<secret> more;
+  more = all;
+  more.insert(more.begin(), all[1]);
+  all = static_cast<hs::vector<secret> &&>(more);
+  CHECK_EQ(all.size(), 3U);
+  CHECK_EQ(all[0].value * 10 + all[1].value, 21);
+}
+
 // A type can have a vector of itself.
 namespace {
 struct tree {
