@@ -16,6 +16,7 @@
 #include "../detail/start_arguments.hpp"
 #include "../detail/start_steps.hpp"
 #include "windows_threads.hpp"
+#include "windows_variables.hpp"
 
 extern "C" {
 /// Compilers want to find it in a program that has numbers with a point.
@@ -66,6 +67,7 @@ namespace detail::system {
 
 void end_process(unsigned status) HEADSTART_FROM_C(ExitProcess);
 [[noreturn]] HEADSTART_KEPT void end_program(int status) {
+  start::end_variables();
   start::at_the_end.run();
   start::run_destructors(start::endings, start::endings_end);
   system::end_process(static_cast<unsigned>(status));
@@ -120,6 +122,7 @@ HEADSTART_KEPT void begin() {
   system::to_narrow(65001, 0, line, -1, text, size, nullptr, nullptr);
   const int count = start::split_arguments(text, arguments);
   char *none[] = {nullptr};
+  start::make_variables();
   start::run_constructors(constructors, constructors_end, count, arguments,
                           none);
   main_function *const names[] = {main_c, main_0, main_2, main_2_const};

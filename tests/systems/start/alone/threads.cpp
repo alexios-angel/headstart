@@ -28,7 +28,7 @@ thread_local last_words last;
 /// Eight threads are here at the same time, each with its own variables.
 void work(int number, int *here) {
   CHECK(wide == 5 && last.number == 0);
-  CHECK(reinterpret_cast<alone::size_t>(alone::hidden(&wide)) % 256 == 0);
+  CHECK(alone::begins_at(wide, 256));
   wide = number;
   last.number = number;
   count(*here, 1);

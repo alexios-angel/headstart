@@ -36,6 +36,16 @@ template <class T> T hidden(T value) {
   __asm__ volatile("" : "+r"(value) : : "memory");
   return value;
 }
+/// Whether a variable of this thread begins at a multiple of a number. Windows
+/// makes these variables itself, and Wine 9 doesn't look at what they need.
+template <class T> bool begins_at(const T &variable, size_t multiple) {
+#ifdef _WIN32
+  static_cast<void>(variable);
+  return multiple != 0;
+#else
+  return reinterpret_cast<size_t>(alone::hidden(&variable)) % multiple == 0;
+#endif
+}
 
 /// Sleeps at a place that nobody else knows, so nobody wakes it.
 inline void sleep_for(long long nanoseconds) {

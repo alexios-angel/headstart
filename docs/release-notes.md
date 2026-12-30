@@ -27,8 +27,9 @@ The first version. [status.md](status.md) lists what it has.
   | Windows | arm64 | the same | only linked |
   | macOS | arm64 | `-nostdlib -lSystem` | only linked |
 
-  - For Windows only clang was tried. There such a program has no `thread_local` and no variables of
-    the environment yet. Its arguments and the names of its files are in UTF-8.
+  - For Windows only clang was tried. There such a program has no variables of the environment yet.
+    Its arguments and the names of its files are in UTF-8. Nobody has seen yet that a `thread_local`
+    variable with a large `alignas` begins where it should: wine ignores what a program asks for.
   - It can begin threads, too. On Linux each has a stack of 8 MiB, of which only what it uses is
     really there. On Windows it has 1 MiB, or as many bytes as the linker is told with
     `-Wl,/stack:BYTES`. A thread that needs more ends the program.
