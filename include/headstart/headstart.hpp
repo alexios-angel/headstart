@@ -26,6 +26,7 @@
 #include "deque.hpp"
 #include "exception.hpp"
 #include "expected.hpp"
+#include "forward_list.hpp"
 #include "functional.hpp"
 #include "initializer_list.hpp"
 #include "inplace_vector.hpp"

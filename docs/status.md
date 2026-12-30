@@ -26,6 +26,7 @@ from the code.
 | `<deque>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<exception>` | 15 of 15 |  |  |  |  |
 | `<expected>` |  |  | 5 of 5 |  |  |
+| `<forward_list>` | 2 of 3 | 2 of 2 |  |  | `pmr::forward_list` |
 | `<functional>` | 47 of 47 | 9 of 10 | 2 of 2 |  | `compare_three_way` |
 | `<initializer_list>` | 3 of 3 |  |  |  |  |
 | `<iterator>` | 32 of 36 | 51 of 51 |  |  | `istream_iterator`, `istreambuf_iterator`, `ostream_iterator`, `ostreambuf_iterator` |

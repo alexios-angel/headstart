@@ -394,6 +394,13 @@ F:	include/headstart/queue.hpp
 T:	tests/containers/queue
 D:	docs/design/0006-nodes.md
 
+FORWARD_LIST
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/forward_list.hpp
+T:	tests/containers/forward_list
+D:	docs/design/0006-nodes.md
+
 STOP_TOKEN
 M:	Alexios Angel
 S:	Growing

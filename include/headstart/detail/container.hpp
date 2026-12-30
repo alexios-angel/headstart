@@ -146,14 +146,25 @@ protected:
 template <class Self, class T, class Alloc, class It, class ConstIt>
 class ordered_container : public container<Self, T, Alloc, It, ConstIt> {};
 
+/// Whether a container knows how many elements it has.
+template <class C, class = void> inline constexpr bool knows_size = false;
+template <class C>
+inline constexpr bool
+    knows_size<C, void_t<decltype(declval<const C &>().size())>> = true;
+
 template <class Self, class... Rest>
 [[nodiscard]] constexpr bool
 operator==(const ordered_container<Self, Rest...> &a,
            const ordered_container<Self, Rest...> &b) {
   const auto &left = static_cast<const Self &>(a);
   const auto &right = static_cast<const Self &>(b);
-  return left.size() == right.size() &&
-         headstart::equal(left.begin(), left.end(), right.begin());
+  if constexpr (knows_size<Self>) {
+    return left.size() == right.size() &&
+           headstart::equal(left.begin(), left.end(), right.begin());
+  } else {
+    return headstart::equal(left.begin(), left.end(), right.begin(),
+                            right.end());
+  }
 }
 template <class Self, class... Rest>
 [[nodiscard]] constexpr bool

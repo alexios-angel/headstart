@@ -28,6 +28,12 @@ Every node has two neighbors, so no function asks whether there is one. `detail/
 of it. `sort` splits and merges chains that know only the way forward, and sets the ways back when it
 is done. If a comparison throws, the ways back are still the old ones, and restore the old order.
 
+A `forward_list` has no ways back and no end, only a pointer to its first node, so it is as large as a
+pointer. All its functions change what is behind a node, and the list itself is the node before the first.
+Its `sort` can't restore an order, but it loses nothing: the parts that it merges stay in one row all the
+time, and two links make the list whole again when a comparison throws. The merge has no branch, because
+nobody can foresee which part has the next element.
+
 ## The tree
 
 `map`, `set` and their `multi` forms are one red-black tree. A link that would lead nowhere leads to
