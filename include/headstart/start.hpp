@@ -82,6 +82,8 @@ HEADSTART_KEPT void *this_program __asm__("__dso_handle");
 // <cstring> has two functions with this name.
 const void *find_byte(const void *, int, size_t) __asm__("memchr");
 int count_ones(unsigned long long bits) __asm__("__popcountdi2");
+int count_zeros(unsigned long long bits) __asm__("__clzdi2");
+int count_last_zeros(unsigned long long bits) __asm__("__ctzdi2");
 
 HEADSTART_KEPT int add_ending(void (*run)(void *), void *with, void *) {
   return at_the_end.add({run, with}) ? 0 : -1;
@@ -96,6 +98,20 @@ HEADSTART_KEPT int count_ones(unsigned long long bits) {
     ++ones;
   }
   return ones;
+}
+/// The zeros in front of the first one. There is at least one.
+HEADSTART_KEPT int count_zeros(unsigned long long bits) {
+  int zeros = 63;
+  for (int half = 32; half != 0; half /= 2) {
+    if (bits >> half != 0) {
+      bits >>= half;
+      zeros -= half;
+    }
+  }
+  return zeros;
+}
+HEADSTART_KEPT int count_last_zeros(unsigned long long bits) {
+  return 63 - start::count_zeros(bits & (0 - bits));
 }
 
 } // namespace detail::start
