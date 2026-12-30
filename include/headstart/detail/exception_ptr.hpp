@@ -149,10 +149,7 @@ public:
   operator!=(const exception_ptr &a, const exception_ptr &b) noexcept {
     return !(a == b);
   }
-  friend constexpr void swap(exception_ptr &a, exception_ptr &b) noexcept {
-    a.trade(b);
-  }
-
+  friend constexpr void swap(exception_ptr &a, exception_ptr &b) noexcept;
   friend HEADSTART_CONSTEXPR20 exception_ptr current_exception() noexcept;
   friend void rethrow_exception(exception_ptr what);
 
@@ -168,6 +165,7 @@ private:
   void *part_[detail::runtime::parts] = {};
 };
 
+constexpr void swap(exception_ptr &a, exception_ptr &b) noexcept { a.trade(b); }
 /// What the innermost handler of this thread has caught.
 [[nodiscard]] HEADSTART_CONSTEXPR20 exception_ptr current_exception() noexcept {
   exception_ptr result;
