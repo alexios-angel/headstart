@@ -250,6 +250,12 @@ S:	Growing
 F:	include/headstart/numeric.hpp
 T:	tests/numerics/numeric
 
+RANGES
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/ranges.hpp
+T:	tests/ranges/ranges
+
 ATOMIC OBJECTS
 M:	Alexios Angel
 S:	Complete

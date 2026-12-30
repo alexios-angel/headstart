@@ -1,0 +1,22 @@
+#ifndef HEADSTART_RANGES_HPP
+#define HEADSTART_RANGES_HPP
+
+#include "config.hpp"
+
+// A range is a concept, so C++17 has none of this. A header of ours that these
+// include has to be read before this line somewhere, see iterator.hpp.
+#if HEADSTART_CONCEPTS
+#include "detail/range_concepts.hpp"
+#include "detail/range_ends.hpp"
+#include "detail/subrange.hpp"
+#include "detail/view_interface.hpp"
+#endif
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Views: ranges that look at the elements of others, and what makes them.
+
+#endif

@@ -34,6 +34,7 @@
 #include "numbers.hpp"
 #include "numeric.hpp"
 #include "optional.hpp"
+#include "ranges.hpp"
 #include "ratio.hpp"
 #include "set.hpp"
 #include "source_location.hpp"
