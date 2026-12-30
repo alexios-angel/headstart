@@ -60,7 +60,10 @@ public:
     append(count, [&](row &made) { made.add_same(count); });
   }
   /// This many copies of one value.
-  HEADSTART_CONSTEXPR20 vector(size_type count, const T &value,
+  // The count isn't a size_type, because a compiler that finds T for two
+  // pointers and an allocator would ask a vector of pointers for it, which
+  // can't be.
+  HEADSTART_CONSTEXPR20 vector(size_t count, const T &value,
                                const Alloc &alloc = Alloc())
       : vector(alloc) {
     append(count, [&](row &made) { made.add_same(count, value); });

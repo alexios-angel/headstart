@@ -73,12 +73,16 @@ CONSTEXPR_20_TEST(vector, finds_its_type) {
   const hs::vector from_pointers(numbers, numbers + 2);
   static_assert(
       hs::is_same_v<decltype(from_pointers), const hs::vector<short>>);
+  const hs::vector with_allocator(numbers, numbers + 2, hs::allocator<short>());
+  static_assert(
+      hs::is_same_v<decltype(with_allocator), const hs::vector<short>>);
   const hs::vector from_range(hs::from_range, from_list);
   static_assert(hs::is_same_v<decltype(from_range), const hs::vector<int>>);
   const hs::vector of_size(hs::size_t{2}, 'a');
   static_assert(hs::is_same_v<decltype(of_size), const hs::vector<char>>);
   const hs::vector copy(from_list);
   static_assert(hs::is_same_v<decltype(copy), const hs::vector<int>>);
+  CHECK(with_allocator == from_pointers);
   CHECK_EQ(from_pointers.size() + of_size.size() + copy.size(), 7U);
 }
 
