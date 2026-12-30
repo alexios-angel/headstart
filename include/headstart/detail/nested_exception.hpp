@@ -22,7 +22,9 @@ public:
       : cause_(headstart::current_exception()) {}
   nested_exception(const nested_exception &) noexcept = default;
   nested_exception &operator=(const nested_exception &) noexcept = default;
-  HEADSTART_CONSTEXPR20 virtual ~nested_exception() = default;
+  // GCC before version 13 finds a destructor in a constant only with a body.
+  // NOLINTNEXTLINE(modernize-use-equals-default)
+  HEADSTART_CONSTEXPR20 virtual ~nested_exception() {}
 
   /// Throws the exception that was caught when this one was made.
   [[noreturn]] void rethrow_nested() const {
