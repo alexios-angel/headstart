@@ -7,6 +7,7 @@
 // include has to be read before this line somewhere, see iterator.hpp.
 #if HEADSTART_CONCEPTS
 #include "detail/all_view.hpp"
+#include "detail/as_const_view.hpp"
 #include "detail/common_view.hpp"
 #include "detail/const_ends.hpp"
 #include "detail/dangling.hpp"
