@@ -3,6 +3,7 @@
 
 #include "arch/arm64_atomics.hpp"
 #include "cstdio.hpp"
+#include "detail/scratch.hpp"
 #include "detail/start_blocks.hpp"
 #include "detail/start_memory.hpp"
 #include "detail/start_output.hpp"
