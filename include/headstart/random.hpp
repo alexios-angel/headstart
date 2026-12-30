@@ -2,6 +2,7 @@
 #define HEADSTART_RANDOM_HPP
 
 #include "detail/bit_generator.hpp"
+#include "detail/canonical.hpp"
 #include "detail/engine_adaptors.hpp"
 #include "detail/random_engines.hpp"
 #include "detail/seed_seq.hpp"
