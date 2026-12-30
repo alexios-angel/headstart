@@ -75,6 +75,7 @@ make(T *place,
     return std::construct_at(here<T>{place}, static_cast<Args &&>(args)...);
   }
 #endif
+  // NOLINTNEXTLINE(bugprone-unhandled-exception-at-new): it asks for no memory.
   return ::new (placement{},
                 const_cast<void *>(static_cast<const volatile void *>(place)))
       T(static_cast<Args &&>(args)...);
