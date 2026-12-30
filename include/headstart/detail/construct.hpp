@@ -65,6 +65,14 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
+#if !HEADSTART_CONSTANT_MEMORY
+/// Whether a constant of C++17 can make a T. There is no place without an
+/// object in it, so a new one is written over the old one.
+template <class T>
+inline constexpr bool is_written_over =
+    ends_as_bytes<T> && __is_assignable(T &, T);
+#endif
+
 /// Makes an object at a place that has none.
 template <class T, class... Args>
 constexpr T *
@@ -73,6 +81,13 @@ make(T *place,
 #if HEADSTART_CONSTANT_MEMORY
   if (__builtin_is_constant_evaluated()) {
     return std::construct_at(here<T>{place}, static_cast<Args &&>(args)...);
+  }
+#else
+  if constexpr (is_written_over<T>) {
+    if (__builtin_is_constant_evaluated()) {
+      *place = T(static_cast<Args &&>(args)...);
+      return place;
+    }
   }
 #endif
   // NOLINTNEXTLINE(bugprone-unhandled-exception-at-new): it asks for no memory.
@@ -88,6 +103,13 @@ template <class T> constexpr void make_empty(T *place) {
   if (__builtin_is_constant_evaluated()) {
     std::construct_at(here<T>{place});
     return;
+  }
+#else
+  if constexpr (is_written_over<T>) {
+    if (__builtin_is_constant_evaluated()) {
+      *place = T();
+      return;
+    }
   }
 #endif
   ::new (placement{},

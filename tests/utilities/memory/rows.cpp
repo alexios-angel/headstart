@@ -162,6 +162,36 @@ CONSTEXPR_20_TEST(rows, of_plain_numbers_are_copied_too) {
   memory.deallocate(place, 6);
 }
 
+// A constant of C++17 has no memory without objects, so the new ones take the
+// place of old ones. That works for all that end without doing anything.
+CONSTEXPR_TEST(rows, of_plain_numbers_work_in_an_array) {
+  const int from[3] = {1, 2, 3};
+  int to[4] = {9, 9, 9, 9};
+  CHECK_EQ(hs::uninitialized_copy(from, from + 3, to), to + 3);
+  CHECK_EQ(to[2] * 10 + to[3], 39);
+  CHECK_EQ(hs::uninitialized_copy_n(from + 1, 2, to), to + 2);
+  CHECK_EQ(hs::uninitialized_move(from, from + 1, to + 3), to + 4);
+  CHECK_EQ(to[0] * 10 + to[3], 21);
+  CHECK_EQ(hs::uninitialized_move_n(from, 2, to).second, to + 2);
+  CHECK_EQ(to[0] * 10 + to[1], 12);
+  hs::uninitialized_fill(to, to + 2, 7);
+  CHECK_EQ(hs::uninitialized_fill_n(to + 2, 2, 8), to + 4);
+  CHECK_EQ(to[1] * 10 + to[3], 78);
+  hs::uninitialized_value_construct(to, to + 1);
+  CHECK_EQ(hs::uninitialized_value_construct_n(to + 1, 1), to + 2);
+  CHECK_EQ(to[0] + to[1], 0);
+  hs::uninitialized_default_construct(to, to + 1);
+  CHECK_EQ(hs::uninitialized_default_construct_n(to + 1, 1), to + 2);
+  CHECK_EQ(to[2], 8);
+  CHECK_EQ(*hs::construct_at(to, 5), 5);
+  hs::destroy_at(to);
+  hs::destroy(to, to + 2);
+  CHECK_EQ(hs::destroy_n(to, 4), to + 4);
+
+  never_empty one(1);
+  CHECK_EQ(hs::construct_at(&one, 2)->value, 2);
+}
+
 CONSTEXPR_TEST(memory, addresses_of_pointers) {
   int object = 1;
   int *pointer = &object;

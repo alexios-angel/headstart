@@ -22,18 +22,18 @@ template <class First, class Second> struct pair;
 template <class T, class... Args,
           class = decltype(::new (detail::placement{}, declval<void *>())
                                T(declval<Args>()...))>
-HEADSTART_CONSTEXPR20 T *construct_at(T *place, Args &&...args) {
+constexpr T *construct_at(T *place, Args &&...args) {
   static_assert(!is_const_v<T>, "a constant object can't be changed");
   return detail::make(place, static_cast<Args &&>(args)...);
 }
 /// Ends an object. The memory stays.
 template <class T, class... Never>
-HEADSTART_CONSTEXPR20 void destroy_at(T *place, detail::never<Never>...) {
+constexpr void destroy_at(T *place, detail::never<Never>...) {
   detail::unmake(*place);
 }
 /// Ends all objects from the first to the last.
 template <class It, class... Never>
-HEADSTART_CONSTEXPR20 void destroy(It first, It last, detail::never<Never>...) {
+constexpr void destroy(It first, It last, detail::never<Never>...) {
   if constexpr (!detail::ends_as_bytes<detail::iter_value<It>>) {
     for (; first != last; ++first) {
       detail::unmake(*first);
@@ -42,8 +42,7 @@ HEADSTART_CONSTEXPR20 void destroy(It first, It last, detail::never<Never>...) {
 }
 /// Ends this many objects and gives the place behind them.
 template <class It, class Size, class... Never>
-HEADSTART_CONSTEXPR20 It destroy_n(It first, Size count,
-                                   detail::never<Never>...) {
+constexpr It destroy_n(It first, Size count, detail::never<Never>...) {
   if constexpr (detail::ends_as_bytes<detail::iter_value<It>>) {
     headstart::advance(first, count);
   } else {
@@ -70,12 +69,18 @@ template <class It> struct row_guard {
 /// Makes objects as long as there is more to make them of. `more` says so, and
 /// `make` makes one at the place that it is given.
 template <class It, class More, class Make>
-HEADSTART_CONSTEXPR20 It make_row(It out, More more, Make make) {
-  row_guard<It> guard{out, out};
-  for (; more(); ++out) {
-    make(__builtin_addressof(*out));
+constexpr It make_row(It out, More more, Make make) {
+  if constexpr (ends_as_bytes<iter_value<It>>) {
+    for (; more(); ++out) {
+      make(__builtin_addressof(*out));
+    }
+  } else {
+    row_guard<It> guard{out, out};
+    for (; more(); ++out) {
+      make(__builtin_addressof(*out));
+    }
+    guard.done = true;
   }
-  guard.done = true;
   return out;
 }
 
@@ -101,11 +106,11 @@ To copy_row_as_bytes(From from, size_t count, To to) noexcept {
 
 /// Makes copies of a row of objects.
 template <class From, class To, class... Never>
-HEADSTART_CONSTEXPR20 To uninitialized_copy(From first, From last, To to,
-                                            detail::never<Never>...) {
+constexpr To uninitialized_copy(From first, From last, To to,
+                                detail::never<Never>...) {
   if constexpr (detail::copies_as_bytes<From, To,
                                         detail::iter_reference<From>>) {
-    if (!HEADSTART_IN_CONSTANT20) {
+    if (!__builtin_is_constant_evaluated()) {
       return detail::copy_row_as_bytes(first, static_cast<size_t>(last - first),
                                        to);
     }
@@ -118,8 +123,8 @@ HEADSTART_CONSTEXPR20 To uninitialized_copy(From first, From last, To to,
       });
 }
 template <class From, class Size, class To, class... Never>
-HEADSTART_CONSTEXPR20 To uninitialized_copy_n(From first, Size count, To to,
-                                              detail::never<Never>...) {
+constexpr To uninitialized_copy_n(From first, Size count, To to,
+                                  detail::never<Never>...) {
   if constexpr (detail::level_of<From> >= detail::level::random_access) {
     return count > 0
                ? headstart::uninitialized_copy(
@@ -139,11 +144,11 @@ HEADSTART_CONSTEXPR20 To uninitialized_copy_n(From first, Size count, To to,
 }
 /// Makes a row of objects by moving from others.
 template <class From, class To, class... Never>
-HEADSTART_CONSTEXPR20 To uninitialized_move(From first, From last, To to,
-                                            detail::never<Never>...) {
+constexpr To uninitialized_move(From first, From last, To to,
+                                detail::never<Never>...) {
   if constexpr (detail::copies_as_bytes<From, To,
                                         decltype(headstart::move(*first))>) {
-    if (!HEADSTART_IN_CONSTANT20) {
+    if (!__builtin_is_constant_evaluated()) {
       return detail::copy_row_as_bytes(first, static_cast<size_t>(last - first),
                                        to);
     }
@@ -157,8 +162,8 @@ HEADSTART_CONSTEXPR20 To uninitialized_move(From first, From last, To to,
 }
 /// Gives both ends, for which a program needs <utility>.
 template <class From, class Size, class To, class... Never>
-HEADSTART_CONSTEXPR20 pair<From, To>
-uninitialized_move_n(From first, Size count, To to, detail::never<Never>...) {
+constexpr pair<From, To> uninitialized_move_n(From first, Size count, To to,
+                                              detail::never<Never>...) {
   if constexpr (detail::level_of<From> >= detail::level::random_access) {
     const From last =
         count > 0 ? first + static_cast<detail::iter_difference<From>>(count)
@@ -178,8 +183,8 @@ uninitialized_move_n(From first, Size count, To to, detail::never<Never>...) {
 
 /// Makes copies of one value.
 template <class It, class T, class... Never>
-HEADSTART_CONSTEXPR20 void uninitialized_fill(It first, It last, const T &value,
-                                              detail::never<Never>...) {
+constexpr void uninitialized_fill(It first, It last, const T &value,
+                                  detail::never<Never>...) {
   static_cast<void>(detail::make_row(
       first, [&] { return first != last; },
       [&](auto *place) {
@@ -188,9 +193,8 @@ HEADSTART_CONSTEXPR20 void uninitialized_fill(It first, It last, const T &value,
       }));
 }
 template <class It, class Size, class T, class... Never>
-HEADSTART_CONSTEXPR20 It uninitialized_fill_n(It first, Size count,
-                                              const T &value,
-                                              detail::never<Never>...) {
+constexpr It uninitialized_fill_n(It first, Size count, const T &value,
+                                  detail::never<Never>...) {
   return detail::make_row(
       first, [&] { return count > 0; },
       [&](auto *place) {
@@ -200,8 +204,8 @@ HEADSTART_CONSTEXPR20 It uninitialized_fill_n(It first, Size count,
 }
 /// Makes objects of nothing. Numbers become 0.
 template <class It, class... Never>
-HEADSTART_CONSTEXPR20 void
-uninitialized_value_construct(It first, It last, detail::never<Never>...) {
+constexpr void uninitialized_value_construct(It first, It last,
+                                             detail::never<Never>...) {
   static_cast<void>(detail::make_row(
       first, [&] { return first != last; },
       [&](auto *place) {
@@ -210,8 +214,8 @@ uninitialized_value_construct(It first, It last, detail::never<Never>...) {
       }));
 }
 template <class It, class Size, class... Never>
-HEADSTART_CONSTEXPR20 It
-uninitialized_value_construct_n(It first, Size count, detail::never<Never>...) {
+constexpr It uninitialized_value_construct_n(It first, Size count,
+                                             detail::never<Never>...) {
   return detail::make_row(
       first, [&] { return count > 0; },
       [&](auto *place) {
@@ -221,8 +225,8 @@ uninitialized_value_construct_n(It first, Size count, detail::never<Never>...) {
 }
 /// Makes objects of nothing. Numbers have any value until they get one.
 template <class It, class... Never>
-HEADSTART_CONSTEXPR20 void
-uninitialized_default_construct(It first, It last, detail::never<Never>...) {
+constexpr void uninitialized_default_construct(It first, It last,
+                                               detail::never<Never>...) {
   static_cast<void>(detail::make_row(
       first, [&] { return first != last; },
       [&](auto *place) {
@@ -231,8 +235,8 @@ uninitialized_default_construct(It first, It last, detail::never<Never>...) {
       }));
 }
 template <class It, class Size, class... Never>
-HEADSTART_CONSTEXPR20 It uninitialized_default_construct_n(
-    It first, Size count, detail::never<Never>...) {
+constexpr It uninitialized_default_construct_n(It first, Size count,
+                                               detail::never<Never>...) {
   return detail::make_row(
       first, [&] { return count > 0; },
       [&](auto *place) {
