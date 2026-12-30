@@ -6,6 +6,7 @@ in the way. A test notices when one of them becomes possible.
 | What | Where | Why |
 |---|---|---|
 | `bit_cast` | GCC 10 | it has no `__builtin_bit_cast`, and nothing else can do it in a constant |
+| what gets memory from the heap: `vector`, `string`, `map`, `function`, `shared_ptr` and all others with something in them | GCC 10 | it takes `new T[n]` for an array of one element if it learns `n` only in the constant. std's containers can't do it there either |
 | `<` and `<=>` with a NaN, and what uses them, such as `partial_order` | GCC 10 and 11 | they refuse every such comparison in a constant but `==` and `!=` |
 | `fdim` and `lerp` of `long double`, if the result has to be rounded | PowerPC | GCC refuses every sum of its two doubles in a constant that isn't exact |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |

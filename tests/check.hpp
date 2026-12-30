@@ -95,6 +95,8 @@ template <class Test> void twice() {
   TEST(area, name##_twice) { check::twice<area##_##name##_constant>(); }       \
   constexpr void area##_##name##_constant::body()
 
+// GCC 10 calls its C++20 201709L. It can't make arrays in a constant, see
+// docs/not-constexpr.md, so there these tests only run.
 #if __cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
 #define CONSTEXPR_20_TEST(area, name) CONSTEXPR_TEST(area, name)
 #else
