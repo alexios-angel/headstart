@@ -31,6 +31,7 @@
 #include "detail/repeat_view.hpp"
 #include "detail/reverse_view.hpp"
 #include "detail/single_view.hpp"
+#include "detail/slide_view.hpp"
 #include "detail/split_view.hpp"
 #include "detail/stride_view.hpp"
 #include "detail/subrange.hpp"
