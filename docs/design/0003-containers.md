@@ -46,6 +46,24 @@ the old object is simply forgotten. A type says so with a member `using headstar
 It names itself, because a class that derives from it may have a pointer into itself, and must not
 inherit the promise. The compiler can't find that out: it only knows types that are trivial.
 
+## Strings
+
+A `string` has 24 bytes. 16 of them hold up to 15 characters, or a pointer and the room of a block.
+The other 8 are the size, and its highest bit says which of the two it is. Nothing points into the
+object, so a string moves as bytes.
+
+- **`readable_text`** has everything that only reads: searching, comparing, `starts_with`. `string`
+  and `string_view` both derive from it, so it exists once for each type of characters.
+- **`set_size`** is the only function that writes the size and the 0 at the end.
+- **`make_gap`** makes room in the middle. `insert` and `replace` only fill it.
+- A function that takes a text looks whether the text is a part of the string itself (`may_have`).
+  If so, it copies the text first. A constant can't compare two places, so there it always copies.
+- An assignment that fails leaves the string as it was, because the new block comes first.
+
+A function that names `string` as its result makes the compiler build the whole class, which costs
+22 million instructions for each type of characters. So the literals `u"text"s` and the like are
+templates, and only `"text"s` is a plain function. This made the header a third cheaper.
+
 ## When an element can't be made
 
 The vector is as before, also after `insert` in the middle, which std doesn't promise. That comes

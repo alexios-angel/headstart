@@ -23,6 +23,7 @@
 #include "optional.hpp"
 #include "source_location.hpp"
 #include "stdexcept.hpp"
+#include "string.hpp"
 #include "string_view.hpp"
 #include "tuple.hpp"
 #include "type_traits.hpp"

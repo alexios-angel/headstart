@@ -160,3 +160,9 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/string_view.hpp
 T:	tests/text/string_view
+
+TEXTS THAT GROW
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/string.hpp
+T:	tests/text/string
