@@ -92,26 +92,47 @@ template <hs::size_t N, class Char> constexpr bool every_byte_counts() {
   }
   return hs::detail::hash_text(text, N - 1) != before;
 }
-constexpr char sentence[] = "The hash of a text is the same everywhere.";
-constexpr auto sentence_hash = hs::detail::hash_text(sentence, 42);
+template <class Char, hs::size_t... Lengths> constexpr bool all_bytes_count() {
+  return (every_byte_counts<Lengths, Char>() && ...);
+}
+/// The hashes of the first 0, 1, 2 ... letters of a text, or of any numbers.
+template <class Char> struct beginnings {
+  Char text[120] = {};
+  hs::size_t hashes[121] = {};
+  constexpr beginnings() {
+    for (hs::size_t i = 0; i < 120; ++i) {
+      text[i] = static_cast<Char>((i * i * 7) + 200);
+    }
+    for (hs::size_t i = 0; i <= 120; ++i) {
+      hashes[i] = hs::detail::hash_text(text, i);
+    }
+  }
+};
+template <class Char> void has_the_same_hashes() {
+  static constexpr beginnings<Char> constant;
+  const beginnings<Char> program;
+  for (hs::size_t i = 0; i <= 120; ++i) {
+    CHECK_EQ(constant.hashes[i], program.hashes[i]);
+  }
+}
 } // namespace
 
+// There is another way for each of up to 3, 16, 32 and 64 bytes, and for more.
 CONSTEXPR_TEST(functional, every_letter_changes_the_hash) {
-  CHECK((every_byte_counts<1, char>()));
-  CHECK((every_byte_counts<7, char>()));
-  CHECK((every_byte_counts<8, char>()));
-  CHECK((every_byte_counts<9, char>()));
-  CHECK((every_byte_counts<17, char>()));
-  CHECK((every_byte_counts<40, char>()));
-  CHECK((every_byte_counts<9, char16_t>()));
-  CHECK((every_byte_counts<9, char32_t>()));
+  CHECK(all_bytes_count<char, 1, 2, 3, 4, 5, 7, 8, 9, 12, 15, 16>());
+  CHECK(all_bytes_count<char, 17, 31, 32, 33, 47, 48, 49, 64>());
+  CHECK(all_bytes_count<char, 65, 80, 81, 112, 113, 161>());
+  CHECK(all_bytes_count<char16_t, 1, 2, 3, 7, 8, 9, 17, 33>());
+  CHECK(all_bytes_count<char32_t, 1, 2, 3, 4, 5, 9, 17>());
+  CHECK(all_bytes_count<unsigned long long, 1, 2, 3, 5, 9, 15>());
 }
 
 // A table made in a constant is read when the program runs.
 TEST(functional, constants_have_the_hashes_of_the_program) {
-  for (int length = 0; length < 42; ++length) {
-    CHECK_EQ(hs::detail::hash_text(sentence, 42), sentence_hash);
-  }
+  has_the_same_hashes<char>();
+  has_the_same_hashes<char16_t>();
+  has_the_same_hashes<char32_t>();
+  has_the_same_hashes<unsigned long long>();
   int x = 0;
   CHECK_EQ(hs::hash<int *>()(&x), reinterpret_cast<hs::size_t>(&x));
 }
@@ -122,4 +143,28 @@ CONSTEXPR_TEST(functional, references_compare_what_they_refer_to) {
   CHECK(hs::ref(a) == hs::ref(b));
   CHECK(hs::ref(a) == 1);
   CHECK(&hs::cref(hs::ref(b)).get() == &b);
+}
+
+// Texts that look alike are the ones that programs have. Each part of a hash is
+// as good as another to tell them apart.
+TEST(functional, hashes_of_similar_texts_spread) {
+  int low[256] = {};
+  int high[256] = {};
+  for (int i = 0; i < 4096; ++i) {
+    const char text[] = {'k',
+                         'e',
+                         'y',
+                         static_cast<char>('0' + i / 512),
+                         static_cast<char>('0' + i / 64 % 8),
+                         static_cast<char>('0' + i / 8 % 8),
+                         static_cast<char>('0' + i % 8)};
+    const hs::size_t hash = hs::detail::hash_text(text, sizeof(text));
+    ++low[hash % 256];
+    ++high[hash >> (8 * sizeof(hash) - 8)];
+  }
+  // 16 on the average, and with random numbers it would be up to about 30.
+  for (int i = 0; i < 256; ++i) {
+    CHECK(low[i] < 40);
+    CHECK(high[i] < 40);
+  }
 }
