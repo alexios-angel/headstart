@@ -55,6 +55,7 @@ public:
 protected:
   Container *container; // The name is part of the standard.
 };
+/// Writes to the end of a container, for example what copy() reads.
 template <class Container, class... Never>
 [[nodiscard]] constexpr back_insert_iterator<Container>
 back_inserter(Container &c, detail::never<Never>...) {
@@ -87,6 +88,7 @@ public:
 protected:
   Container *container;
 };
+/// Writes to the front of a container, for example what copy() reads.
 template <class Container, class... Never>
 [[nodiscard]] constexpr front_insert_iterator<Container>
 front_inserter(Container &c, detail::never<Never>...) {
