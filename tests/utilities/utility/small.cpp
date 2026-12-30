@@ -83,3 +83,21 @@ static_assert(
 static_assert(hs::make_index_sequence<0>::size() == 0);
 static_assert(
     hs::is_same_v<hs::index_sequence_for<int, char>, hs::index_sequence<0, 1>>);
+
+CONSTEXPR_TEST(utility, passes_on_what_it_was_given) {
+  int value = 1;
+  hs::forward<int &>(value) = 2;
+  CHECK_EQ(hs::forward<int>(value), 2);
+  CHECK_EQ(hs::forward<int>(3), 3);
+  CHECK(hs::addressof(value) == &value);
+  CHECK_EQ(hs::move_if_noexcept(value), 2);
+  CHECK_EQ(hs::to_underlying(color::red), 3);
+  CHECK_EQ(hs::index_sequence<4, 5>::size(), 2U);
+}
+TEST(utility, knows_whether_it_is_a_constant) {
+  constexpr bool in_a_constant = hs::is_constant_evaluated();
+  static_assert(in_a_constant);
+  const bool now = hs::is_constant_evaluated();
+  // A compiler may work a constant variable out beforehand.
+  static_cast<void>(now);
+}

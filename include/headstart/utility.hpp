@@ -37,7 +37,7 @@ void as_const(const T &&, detail::never<Never>...) = delete;
 /// Moves only if that can't throw, or if the type can't be copied.
 template <class T, class... Never>
 [[nodiscard]] constexpr conditional_t<!is_nothrow_move_constructible_v<T> &&
-                                          __is_constructible(T, const T &),
+                                          is_constructible_v<T, const T &>,
                                       const T &, T &&>
 move_if_noexcept(T &value, detail::never<Never>...) noexcept {
   return static_cast<T &&>(value);
