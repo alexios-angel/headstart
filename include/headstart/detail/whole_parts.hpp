@@ -383,13 +383,16 @@ constexpr uint64 read_payload(const char *text) noexcept {
   }
   return result;
 }
-/// A NaN with a number in its lowest bits, where they can be reached.
+/// A NaN with a number in its lowest bits, where they can be reached. In a
+/// constant GCC 10 can't reach them.
 template <class T> constexpr T make_nan(const char *text) noexcept {
-  if constexpr (mantissa_bits<T> <= 53 && HEADSTART_GCC != 10) {
-    constexpr uint64 quiet = uint64{1} << (mantissa_bits<T> - 2U);
-    const uint64 bits = detail::read_payload(text) & (quiet - 1);
-    return detail::put_together<T>({bits + (3 * quiet), infinite_exponent<T>},
-                                   false);
+  if constexpr (mantissa_bits<T> <= 53) {
+    if (HEADSTART_GCC != 10 || !__builtin_is_constant_evaluated()) {
+      constexpr uint64 quiet = uint64{1} << (mantissa_bits<T> - 2U);
+      const uint64 bits = detail::read_payload(text) & (quiet - 1);
+      return detail::put_together<T>({bits + (3 * quiet), infinite_exponent<T>},
+                                     false);
+    }
   }
   return not_a_number<T>;
 }

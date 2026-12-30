@@ -14,6 +14,7 @@ in the way. A test notices when one of them becomes possible.
 | `shared_from_this()` | clang 11, GCC 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
 | assigning to a map or a set that is a part of another object | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
+| the number in a NaN, as in `nan("5")` | GCC 10 | the same. At run time it is there |
 | a `volatile` `atomic` | everywhere | a constant can't use a volatile object |
 | an exchange or a `wait` of an `atomic<T>`, if T has bytes between its members and no `==` | everywhere, for other T in GCC 10, too | a constant can't look at such bytes, and GCC 10 has no `__builtin_bit_cast` |
 | `memcpy`, `strlen` and all else in `start.hpp` | everywhere | the compiler and the linker look for them in a program that runs |
