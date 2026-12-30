@@ -107,3 +107,9 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/functional.hpp
 T:	tests/utilities/functional
+
+A VALUE OR NOTHING
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/optional.hpp
+T:	tests/utilities/optional

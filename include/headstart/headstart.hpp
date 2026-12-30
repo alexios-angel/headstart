@@ -15,6 +15,7 @@
 #include "initializer_list.hpp"
 #include "limits.hpp"
 #include "new.hpp"
+#include "optional.hpp"
 #include "source_location.hpp"
 #include "stdexcept.hpp"
 #include "tuple.hpp"
