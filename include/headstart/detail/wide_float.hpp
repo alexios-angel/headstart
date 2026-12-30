@@ -22,6 +22,10 @@ inline constexpr T infinity = static_cast<T>(__builtin_huge_val());
 template <class T>
 inline constexpr T not_a_number = static_cast<T>(__builtin_nan(""));
 
+/// How many words are enough for sums and rests, whatever T is. It takes a T so
+/// that clang doesn't make functions of this size before anybody calls them.
+template <class T> inline constexpr int short_words = 4;
+
 /// The number 0.word[0]word[1]... * 2^exponent, where the first bit is a 1. Or
 /// all words are 0, and so is the number.
 template <int Words> struct wide_float {

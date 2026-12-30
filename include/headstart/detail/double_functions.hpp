@@ -86,7 +86,7 @@ HEADSTART_ALWAYS_INLINE bool raise_e(double guess, triple_sum x, double error,
   const double shifted = (guess * 0x1.71547652b82fep+8) + 0x1.8p52;
   const auto steps = detail::raw_bits<uint64>(shifted);
   const double whole = shifted - 0x1.8p52;
-  const char *row = quick_powers<> + (16 * (steps & 255U));
+  const char *row = quick_powers<void_t<T>> + (16 * (steps & 255U));
   const auto power =
       detail::raw_bits<double>(detail::load_word(row + 8) + (steps << 44U));
   // This is exact: the constant has 34 bits.
@@ -137,11 +137,13 @@ HEADSTART_ALWAYS_INLINE double log_curve(double z, double square) noexcept {
 /// that ln(x) = e ln(2) - ln(r) + ln(1 + z) with z = v * r - 1. The larger
 /// parts of the logarithms are short, so that their sum is exact. The rest is
 /// less than 1 / 2^18.
+template <class T>
 HEADSTART_ALWAYS_INLINE triple_sum log_sum(uint64 bits) noexcept {
   // The upper 12 bits are e + 1088, the next 8 the row of the table.
   const uint64 moved = bits + 0x041a080000000000;
   const uint64 power = moved & (~uint64{0} << 52U);
-  const char *row = quick_logarithms<> + (24 * ((moved >> 44U) & 255U));
+  const char *row =
+      quick_logarithms<void_t<T>> + (24 * ((moved >> 44U) & 255U));
   const double_sum z = detail::miss_one(bits - power + (uint64{1088} << 52U),
                                         detail::load_double(row));
   // 1 + (e + 1088) / 4096. The table has 5184 ln(2) less.
@@ -172,7 +174,7 @@ HEADSTART_ALWAYS_INLINE bool log_in_doubles(T x, T &result) noexcept {
   if (!detail::is_normal_and_positive(bits)) {
     return false;
   }
-  const triple_sum log = detail::log_sum(bits);
+  const triple_sum log = detail::log_sum<T>(bits);
   const double low = log.low + log.last;
   return detail::round_both<T>(log.high + (low - 0x1p-67),
                                log.high + (low + 0x1p-67), result);
@@ -195,7 +197,7 @@ HEADSTART_ALWAYS_INLINE bool pow_in_doubles(double x, double y, double y_half,
   if (!detail::is_normal_and_positive(bits)) {
     return false;
   }
-  triple_sum log = detail::log_sum(bits);
+  triple_sum log = detail::log_sum<T>(bits);
   if constexpr (Large) {
     const double sum = log.high + log.low;
     log = {sum, (log.high - sum) + log.low, log.last};
@@ -236,10 +238,11 @@ HEADSTART_ALWAYS_INLINE double cos_curve(double square) noexcept {
 template <class T>
 HEADSTART_ALWAYS_INLINE bool turn_further(uint64 i, uint64 back, double_sum r,
                                           T &result) noexcept {
-  const char *row = quick_sines<> + (16 * i);
+  const char *row = quick_sines<void_t<T>> + (16 * i);
   const double sine = detail::load_double(row);
   const auto cosine = detail::raw_bits<double>(
-      detail::load_word(quick_sines<> + (16 * (256 - i))) ^ (back << 63U));
+      detail::load_word(quick_sines<void_t<T>> + (16 * (256 - i))) ^
+      (back << 63U));
   const double angle = r.high + r.low;
   const double square = angle * angle;
   const double rest = (detail::load_double(row + 8) +

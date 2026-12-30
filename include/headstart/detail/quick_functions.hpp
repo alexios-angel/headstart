@@ -176,7 +176,7 @@ raise_two(uint64 high, uint64 low, int shift, bool negative) noexcept {
   more = detail::multiply_high(part, 0x00000e35846b9400 + more);
   more = detail::multiply_high(part, 0x003d7f7bff0586f8 + more);
   more = detail::multiply_high(part, 0xb17217f7d1cf7a07 + more);
-  const char *row = quick_powers<> + (16 * (whole & 255U));
+  const char *row = quick_powers<void_t<T>> + (16 * (whole & 255U));
   const uint64 bits = detail::load_word(row + 8) + ((whole & 255U) << 44U);
   const wide_number power = detail::join_words(
       detail::first_bits(bits),
@@ -281,7 +281,8 @@ HEADSTART_ALWAYS_INLINE constexpr quick_number log_of(uint64 bits) noexcept {
   constexpr uint64 fraction = (uint64{1} << 52U) - 1;
   const uint64 moved = bits - 0x3fe5f80000000000;
   const uint64 v = bits - (moved & ~fraction);
-  const char *row = quick_logarithms<> + (24 * ((moved >> 44U) & 255U));
+  const char *row =
+      quick_logarithms<void_t<T>> + (24 * ((moved >> 44U) & 255U));
   // z * 2^72. The product is 2^72 more, which is outside of its 64 bits.
   const auto z = static_cast<long long>(
       (((v & fraction) | (fraction + 1)) << (1U + ((v >> 52U) & 1U))) *
@@ -374,7 +375,8 @@ count_quarters(uint64 bits) noexcept {
   uint64 size = detail::first_bits(bits);
   int exponent = detail::exponent_of(bits);
   if (exponent > 62) {
-    const char *from = two_over_pi<> + (ptrdiff_t{8} * ((exponent - 62) / 64));
+    const char *from =
+        two_over_pi<void_t<T>> + (ptrdiff_t{8} * ((exponent - 62) / 64));
     const auto skipped = static_cast<unsigned>((exponent - 62) % 64);
     for (uint64 &word : inverse) {
       word = (detail::load_word(from) << skipped) |
@@ -428,8 +430,8 @@ constexpr uint64 cosine_loss(uint64 square) noexcept {
 }
 
 /// sin(i / 256 of a quarter turn) * 2^128, where i is from 1 to 255.
-constexpr wide_number load_sine(uint64 i) noexcept {
-  const char *row = quick_sines<> + (16 * i);
+template <class T> constexpr wide_number load_sine(uint64 i) noexcept {
+  const char *row = quick_sines<void_t<T>> + (16 * i);
   return detail::join_words(
       detail::whole_word(detail::load_double(row) * 0x1p62) << 2U,
       detail::load_double(row + 8) * 0x1p116, 12);
@@ -452,9 +454,9 @@ sine_of(const quick_angle &part) noexcept {
   if (i == 0) {
     return detail::small_sine<T>(part, up);
   }
-  const wide_number sine = detail::load_sine(i);
+  const wide_number sine = detail::load_sine<T>(i);
   const uint64 more =
-      detail::multiply_high(detail::load_sine(256 - i).high,
+      detail::multiply_high(detail::load_sine<T>(256 - i).high,
                             detail::multiply_high(a, up)) -
       (detail::multiply_high(sine.high, detail::cosine_loss(square)) >> 8U);
   const uint64 low = sine.low + (more << 57U);

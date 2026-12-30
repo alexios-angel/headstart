@@ -158,16 +158,17 @@ constexpr Integer to_integer(T value) noexcept {
 
 /// The largest number that isn't infinite. All of its bits are 1.
 template <class T> constexpr T find_largest() noexcept {
-  wide_float<4> value =
-      wide_one<4> - detail::make_wide<4>(0, 1, -mantissa_bits<T>);
+  wide_float<short_words<T>> value =
+      wide_one<short_words<T>> -
+      detail::make_wide<short_words<T>>(0, 1, -mantissa_bits<T>);
   value.exponent = infinite_exponent<T> + mantissa_bits<T> - 1;
   return detail::nearest<T>(value);
 }
 
 /// The next number in a direction, and the smallest one from 0.
 template <class T> constexpr T next_number(T value, bool up) noexcept {
-  wide_float<4> wide = detail::widen<4>(value);
-  wide_float<4> step = wide_one<4>;
+  wide_float<short_words<T>> wide = detail::widen<short_words<T>>(value);
+  wide_float<short_words<T>> step = wide_one<short_words<T>>;
   if (value == 0) {
     step.exponent = lowest_exponent<T> + 1;
     step.negative = !up;
@@ -202,7 +203,7 @@ template <class T> constexpr T scale(T value, long power) noexcept {
   if (value == 0 || !detail::is_finite(value)) {
     return value;
   }
-  auto wide = detail::widen<4>(value);
+  auto wide = detail::widen<short_words<T>>(value);
   constexpr long most = 70000;
   wide.exponent += static_cast<int>(power > most    ? most
                                     : power < -most ? -most
@@ -285,8 +286,9 @@ template <class T> constexpr int find_ilogb(T value) noexcept {
   if (detail::is_nan(value)) {
     return no_exponent.nan;
   }
-  return detail::is_finite(value) ? detail::widen<4>(value).exponent - 1
-                                  : most_int;
+  return detail::is_finite(value)
+             ? detail::widen<short_words<T>>(value).exponent - 1
+             : most_int;
 }
 template <class T> constexpr T find_logb(T value) noexcept {
   if (value == 0) {
@@ -302,7 +304,7 @@ template <class T> constexpr T find_frexp(T value, int *exponent) noexcept {
   if (value == 0 || !detail::is_finite(value)) {
     return value;
   }
-  auto wide = detail::widen<4>(value);
+  auto wide = detail::widen<short_words<T>>(value);
   *exponent = wide.exponent;
   wide.exponent = 0;
   return detail::nearest<T>(wide);
@@ -347,8 +349,8 @@ template <class T> constexpr int find_kind(T value) noexcept {
     return value == 0 ? kinds.zero : kinds.infinite;
   }
   // The smallest number with all of its bits.
-  constexpr T smallest = detail::nearest<T>(
-      detail::make_wide<4>(0, 1, lowest_exponent<T> + mantissa_bits<T> - 1));
+  constexpr T smallest = detail::nearest<T>(detail::make_wide<short_words<T>>(
+      0, 1, lowest_exponent<T> + mantissa_bits<T> - 1));
   return detail::absolute(value) < smallest ? kinds.subnormal : kinds.normal;
 }
 

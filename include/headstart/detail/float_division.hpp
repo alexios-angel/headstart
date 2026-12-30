@@ -60,15 +60,15 @@ constexpr wide_float<Words> cut_bits(wide_float<Words> value,
 /// is exact may come out a little too small, and then the next step finds the
 /// missing 1.
 template <class T> constexpr divided<T> divide_long(T x, T y) noexcept {
-  wide_float<4> rest = detail::widen<4>(x);
-  const wide_float<4> divisor = detail::widen<4>(y);
-  const wide_float<4> inverse = detail::inverse_root(divisor, 1);
+  wide_float<short_words<T>> rest = detail::widen<short_words<T>>(x);
+  const wide_float<short_words<T>> divisor = detail::widen<short_words<T>>(y);
+  const wide_float<short_words<T>> inverse = detail::inverse_root(divisor, 1);
   uint64 quotient = 0;
   while (!detail::is_smaller(rest, divisor)) {
-    wide_float<4> part = rest * inverse;
+    wide_float<short_words<T>> part = rest * inverse;
     part = detail::cut_bits(part, part.exponent < 120 ? part.exponent : 120);
     if (part.word[0] == 0) {
-      part = wide_one<4>;
+      part = wide_one<short_words<T>>;
     }
     // Its last bits, if it isn't so large that these are zeros.
     quotient += part.exponent < 256

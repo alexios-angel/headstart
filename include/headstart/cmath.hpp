@@ -334,14 +334,17 @@ HEADSTART_TO_INTEGER(llround, long long,
                      detail::to_integer<long long>(detail::round_away(x)));
 
 /// A quiet NaN. The text may have a number, which becomes a part of it.
-[[nodiscard]] constexpr double nan(const char *text) noexcept {
-  return detail::make_nan<double>(text);
+template <class T = double>
+[[nodiscard]] constexpr T nan(const char *text) noexcept {
+  return detail::make_nan<T>(text);
 }
-[[nodiscard]] constexpr float nanf(const char *text) noexcept {
-  return detail::make_nan<float>(text);
+template <class T = float>
+[[nodiscard]] constexpr T nanf(const char *text) noexcept {
+  return detail::make_nan<T>(text);
 }
-[[nodiscard]] constexpr long double nanl(const char *text) noexcept {
-  return detail::make_nan<long double>(text);
+template <class T = long double>
+[[nodiscard]] constexpr T nanl(const char *text) noexcept {
+  return detail::make_nan<T>(text);
 }
 
 /// The size of a number. There is none for a type without a sign.

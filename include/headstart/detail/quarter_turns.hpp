@@ -162,7 +162,8 @@ take_quarters(const wide_float<Words> &x) noexcept {
     uint64 carry = 0;
     for (int j = size - 1; j >= 0; --j) {
       const uint64 word =
-          detail::load_word(two_over_pi<> + (ptrdiff_t{8} * (skipped + j)));
+          detail::load_word(two_over_pi<void_t<wide_float<Words>>> +
+                            (ptrdiff_t{8} * (skipped + j)));
       const wide_number part =
           detail::multiply_add(x.word[i], word, product[i + j + 2], carry);
       product[i + j + 2] = part.low;
