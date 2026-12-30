@@ -133,14 +133,17 @@ TEST(cmath, nan_like_std) {
 // Only rint and its relatives follow the direction that a program has set, and
 // sqrt where it is an instruction of the processor.
 TEST(cmath, other_directions) {
+  // What GCC puts in place of a call only knows the usual direction.
+  double (*const volatile std_rint)(double) = std::rint;
+  long long (*const volatile std_llrint)(double) = std::llrint;
   const double sine = hs::sin(0.7);
   for (const int direction : {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
     std::fesetround(direction);
     for (volatile double x : {2.5, -2.5, 0.25, -0.25, 4503599627370495.5}) {
-      const double from_std = std::rint(x);
+      const double from_std = std_rint(x);
       EXPECT_TRUE(is_same_number(hs::rint(x), from_std)) << x;
       EXPECT_TRUE(is_same_number(hs::nearbyint(x), from_std)) << x;
-      EXPECT_EQ(hs::llrint(x), std::llrint(x)) << x;
+      EXPECT_EQ(hs::llrint(x), std_llrint(x)) << x;
     }
     volatile double angle = 0.7;
     EXPECT_EQ(hs::sin(angle), sine);
