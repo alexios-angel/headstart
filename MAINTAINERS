@@ -184,3 +184,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/climits.hpp
 T:	tests/support/climits
+
+KINDS OF CHARACTERS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/cctype.hpp
+T:	tests/text/cctype
