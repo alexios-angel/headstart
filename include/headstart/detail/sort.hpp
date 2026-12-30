@@ -12,7 +12,8 @@
 
 /// \file
 /// Sorting: a range is split around one of its elements, and then both parts
-/// are, until only a few are left.
+/// are, until only a few are left. The page about algorithms in docs/design/
+/// says which elements go which way.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
