@@ -7,6 +7,8 @@ The first version. [status.md](status.md) lists what it has.
 - `sin`, `exp`, `pow` and all others of `<cmath>` work in a constant, and return the number that is
   nearest to the exact result. The C library's functions are off by one unit in the last place at
   times, so a program that changes from one to the other can see a different last digit.
+  - In a program that sets another direction of rounding, `sqrt`, `fma`, `exp`, `log`, `sin`, `cos`
+    and `pow` can give the number beside the nearest one.
 - A program can do without a C library: it includes `headstart/start.hpp` once, in the file with
   `main`, and is linked with these flags. On i386, armv7, ppc64le, riscv64 and s390x it still needs
   one.
@@ -28,8 +30,6 @@ The first version. [status.md](status.md) lists what it has.
     `new.hpp` has no `bad_alloc`.
   - `new` and `delete` get their memory straight from the system. All threads share one lock, a
     block has a size of a power of two, and the system gets nothing back before the program ends.
-  - Exceptions don't work there. Compile with `-fno-exceptions`, and what would throw one ends the
-    program instead.
   - Exceptions and `typeid` don't work there. Compile with `-fno-exceptions -fno-rtti`, and what
     would throw an exception ends the program instead.
 - `<cstdio>` has only `puts` so far. It is the function of the C library, so what both write comes
@@ -45,17 +45,6 @@ The first version. [status.md](status.md) lists what it has.
   `is_lock_free()` is false, as it is with the standard libraries of all three compilers.
 - `inplace_vector` is the one of compile-time-containers. Without room, `push_back()` ends the
   program where std's throws `bad_alloc`; `try_push_back()` gives a null pointer in both.
-- `<mutex>` works in a constant, too. There is only one thread there, so a wait that nobody can end is
-  an error that names what it waits for.
-- `<mutex>` and `<shared_mutex>` work in a constant, too. There is only one thread there, so a wait
-  that nobody can end is an error that names what it waits for.
-- `<mutex>`, `<shared_mutex>` and `<condition_variable>` work in a constant, too. There is only one
-  thread there, so a wait that nobody can end is an error that names what it waits for.
-- `<mutex>`, `<shared_mutex>`, `<condition_variable>` and `<semaphore>` work in a constant, too.
-  There is only one thread there, so a wait that nobody can end is an error that names what it waits
-  for.
-- `<mutex>`, `<shared_mutex>`, `<condition_variable>`, `<semaphore>` and `<latch>` work in a
-  constant, too. There is only one thread there, so a wait that nobody can end is an error that
 - `<mutex>`, `<shared_mutex>`, `<condition_variable>`, `<semaphore>`, `<latch>` and `<barrier>` work
   in a constant, too. There is only one thread there, so a wait that nobody can end is an error that
   names what it waits for.
