@@ -27,7 +27,7 @@ constexpr It keep_others(It first, It last, Test goes) {
   It next = first;
   for (++next; next != last; ++next) {
     if (!goes(next)) {
-      *first = static_cast<remove_reference_t<iter_reference<It>> &&>(*next);
+      *first = static_cast<iter_moved<It>>(*next);
       ++first;
     }
   }

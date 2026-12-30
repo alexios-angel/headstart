@@ -152,6 +152,22 @@ constexpr bool holds(const T (&array)[N], std::initializer_list<U> elements) {
   return true;
 }
 
+/// Whether two arrays have the same elements in any order, as far as the first
+/// `size` of them count.
+template <class T, hs::size_t N>
+constexpr bool has_all_of(const T (&a)[N], const T (&b)[N], int size) {
+  for (int i = 0; i < size; ++i) {
+    int more = 0;
+    for (int k = 0; k < size; ++k) {
+      more += (a[k] == a[i] ? 1 : 0) - (b[k] == a[i] ? 1 : 0);
+    }
+    if (more != 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /// Small numbers that look random, and are always the same ones.
 struct dice {
   unsigned state = 2463534242U;

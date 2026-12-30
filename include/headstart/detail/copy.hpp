@@ -27,10 +27,6 @@ constexpr void copy_block(In from, iter_difference<In> count, Out to) {
                           static_cast<size_t>(count));
   }
 }
-
-/// What std::move makes of an element.
-template <class It>
-using iter_moved = remove_reference_t<iter_reference<It>> &&;
 } // namespace detail
 
 /// Copies a range to another place, from the first element to the last. The new

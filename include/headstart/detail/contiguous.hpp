@@ -21,6 +21,10 @@ namespace detail {
 template <class T>
 inline constexpr bool is_simple = !__is_class(T) && !__is_union(T);
 
+/// What std::move makes of an element.
+template <class It>
+using iter_moved = remove_reference_t<iter_reference<It>> &&;
+
 /// The type of the elements that are side by side behind an iterator. It is
 /// void if they aren't, and if they are volatile.
 template <class It, bool = level_of<It> == level::contiguous> struct block {
