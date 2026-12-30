@@ -80,6 +80,9 @@ back the type that they took.
   difference of two lengths before you turn it into that type.
 - **What is gone after the call.** The forms take iterators into a temporary range out of the result.
   A value that the function of a user has made is none of these, not even if it is such an iterator.
+- **What a program may hand in.** A test may take only elements that aren't `const`, and answer with
+  an `optional`. An element may be an array, which nobody can copy, or it may have a constructor for
+  everything. The tests in `calls.cpp`, `answers.cpp`, `bits.cpp` and `outputs.cpp` do such things.
 
 ## Sorting
 

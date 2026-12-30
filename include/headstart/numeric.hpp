@@ -19,7 +19,8 @@
 #endif
 
 /// \file
-/// Sums and other results of whole ranges, and a few functions of numbers.
+/// Sums and other results of whole ranges, and a few functions of numbers. The
+/// forms with an execution policy are missing, which would use threads.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {

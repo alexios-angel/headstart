@@ -56,5 +56,6 @@
 
 /// \file
 /// Everything that searches, copies, changes and compares ranges of elements.
+/// The forms with an execution policy are missing, which would use threads.
 
 #endif
