@@ -3,6 +3,7 @@
 
 #include "detail/copy.hpp"
 #include "detail/equal.hpp"
+#include "detail/fill.hpp"
 #include "detail/pair.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
