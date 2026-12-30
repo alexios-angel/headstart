@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_ALLOCATOR_ROWS_HPP
 
 #include "allocator_traits.hpp"
+#include "fill.hpp"
 #include "uninitialized.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -141,6 +142,15 @@ template <class Alloc, class T> struct growing_row {
   /// nothing.
   template <class... Args>
   HEADSTART_CONSTEXPR20 void add_same(size_t count, const Args &...args) {
+    if constexpr (leaves_making<Alloc, T, const Args &...> &&
+                  fills_block<T *, T>) {
+      // Numbers can't fail, and a loop that knows that is several times faster.
+      if (!HEADSTART_IN_CONSTANT20) {
+        detail::fill_block(last, last + count, T(args...));
+        last += count;
+        return;
+      }
+    }
     if constexpr (!leaves_making<Alloc, T, const Args &...>) {
       for (; count > 0; --count) {
         add(args...);
