@@ -18,14 +18,6 @@ template <class T> class reference_wrapper;
 
 namespace detail {
 
-// HEADSTART_INVOKE(f, args...) calls f(args...), or a member of the first
-// argument if f is a pointer to a member. New compilers do this by themselves,
-// without a function that has to be instantiated and inlined.
-#if HEADSTART_HAS_BUILTIN(__builtin_invoke)
-#define HEADSTART_INVOKE __builtin_invoke
-#else
-#define HEADSTART_INVOKE headstart::detail::invoke
-
 template <class T> inline constexpr bool is_wrapped_reference = false;
 template <class T>
 inline constexpr bool is_wrapped_reference<reference_wrapper<T>> = true;
@@ -66,6 +58,9 @@ object_of(T &&object) noexcept(noexcept(Way::get(static_cast<T &&>(object))))
   return Way::get(static_cast<T &&>(object));
 }
 
+/// Calls function(args...), or a member of the first argument if the function
+/// is a pointer to a member. New compilers have a builtin for it, but that
+/// knows only the reference_wrapper of std.
 template <class F, class... Args>
 constexpr auto invoke(F &&function, Args &&...args) noexcept(
     noexcept(static_cast<F &&>(function)(static_cast<Args &&>(args)...)))
@@ -88,7 +83,6 @@ constexpr auto invoke(Member Class::*member, T &&object) noexcept(
     -> decltype(detail::object_of<Class>(static_cast<T &&>(object)).*member) {
   return detail::object_of<Class>(static_cast<T &&>(object)).*member;
 }
-#endif
 
 template <class, class F, class... Args> struct invoke_traits {
   static constexpr bool can = false;
@@ -96,12 +90,12 @@ template <class, class F, class... Args> struct invoke_traits {
 };
 template <class F, class... Args>
 struct invoke_traits<
-    void_t<decltype(HEADSTART_INVOKE(declval<F>(), declval<Args>()...))>, F,
+    void_t<decltype(detail::invoke(declval<F>(), declval<Args>()...))>, F,
     Args...> {
-  using type = decltype(HEADSTART_INVOKE(declval<F>(), declval<Args>()...));
+  using type = decltype(detail::invoke(declval<F>(), declval<Args>()...));
   static constexpr bool can = true;
   static constexpr bool nothrow =
-      noexcept(HEADSTART_INVOKE(declval<F>(), declval<Args>()...));
+      noexcept(detail::invoke(declval<F>(), declval<Args>()...));
 };
 
 template <class T> void want(type_identity_t<T>) noexcept;
