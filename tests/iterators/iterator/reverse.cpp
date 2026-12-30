@@ -5,8 +5,10 @@
 #include <headstart/type_traits.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <initializer_list>
 #include <iterator>
+#include <type_traits>
 #include <vector>
 
 namespace hs = headstart;
@@ -137,6 +139,21 @@ template <class C> constexpr int count_promises(C b) {
 } // namespace
 static_assert(count_promises(any_box<true>()) == 17);
 static_assert(count_promises(box()) == 0);
+
+namespace {
+template <class Size> struct sized {
+  constexpr Size size() const { return 3; }
+};
+template <class... Sizes>
+constexpr bool have_signed_sizes_of_std =
+    (hs::is_same_v<
+         decltype(hs::ssize(sized<Sizes>())),
+         std::common_type_t<std::ptrdiff_t, std::make_signed_t<Sizes>>> &&
+     ...);
+} // namespace
+static_assert(
+    have_signed_sizes_of_std<unsigned char, unsigned short, unsigned,
+                             unsigned long, unsigned long long, int, long>);
 
 CONSTEXPR_TEST(iterator, access_to_lists) {
   const std::initializer_list<int> list = {1, 2, 3};

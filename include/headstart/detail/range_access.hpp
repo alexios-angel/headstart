@@ -136,14 +136,18 @@ template <class T, size_t N, class... Never>
                                     detail::never<Never>...) noexcept {
   return N;
 }
+namespace detail {
+/// The type of a size with a sign, or of a distance if that has more bits.
+template <class Size>
+using signed_size =
+    decltype(true ? ptrdiff_t() : typename sign_pair<Size>::with_sign());
+} // namespace detail
 /// The same with a sign, so that it can be compared with an int.
 template <class C, class... Never>
 [[nodiscard]] constexpr auto
 ssize(const C &c, detail::never<Never>...) noexcept(noexcept(c.size()))
-    -> conditional_t<(sizeof(c.size()) > sizeof(ptrdiff_t)), long long,
-                     ptrdiff_t> {
-  return static_cast<conditional_t<(sizeof(c.size()) > sizeof(ptrdiff_t)),
-                                   long long, ptrdiff_t>>(c.size());
+    -> detail::signed_size<decltype(c.size())> {
+  return static_cast<detail::signed_size<decltype(c.size())>>(c.size());
 }
 template <class T, size_t N, class... Never>
 [[nodiscard]] constexpr ptrdiff_t ssize(const T (&)[N],
