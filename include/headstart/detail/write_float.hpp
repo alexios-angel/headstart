@@ -574,8 +574,8 @@ write_short(Char *first, const Char *last, float_parts<T> parts,
   }
   Char digits[24]{};
   text.digits.write(digits, 17);
-  return detail::write_digits(first, last, {digits, count, text.exponent},
-                              all ? precision : -1, '\0');
+  return detail::write_digits(first, last, {digits, count, text.exponent}, -1,
+                              '\0');
 }
 
 /// Writes a floating-point number. The format can be `no_format`, and a
