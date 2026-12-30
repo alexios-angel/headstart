@@ -45,10 +45,11 @@ template <class R> constexpr level find_strength() noexcept {
 template <class R>
 inline constexpr level strength = detail_walk::find_strength<R>();
 /// The same for algorithms of C++17, with level::none if they can't use it.
+/// They go by the category, which may be weaker than the concept.
 template <class R>
 inline constexpr level old_strength =
     forward_range<R>
-        ? weaker(detail::level_of<iterator_t<R>>, level::random_access)
+        ? weaker(detail::find_level<iterator_t<R>>::value, level::random_access)
         : level::none;
 
 /// Whether an iterator can be asked for a member of its element.

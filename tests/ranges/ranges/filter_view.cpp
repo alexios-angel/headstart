@@ -180,8 +180,8 @@ template <class R> consteval bool is_like_std() {
   static_assert(std::is_same_v<typename it::iterator_concept,
                                typename other::iterator_concept>);
   static_assert(
-      requires { typename it::iterator_category; } ==
-      requires { typename other::iterator_category; });
+      std::is_same_v<typename std::iterator_traits<it>::iterator_category,
+                     typename std::iterator_traits<other>::iterator_category>);
   static_assert(std::ranges::common_range<ours> ==
                 std::ranges::common_range<theirs>);
   return true;
@@ -189,5 +189,8 @@ template <class R> consteval bool is_like_std() {
 static_assert(is_like_std<int (&)[4]>());
 static_assert(is_like_std<const hs::vector<int> &>());
 static_assert(is_like_std<hs::vector<int>>());
+// This one makes its elements, so for C++17 it can be read only once.
+using made = decltype(hs::declval<int (&)[4]>() | views::transform(is_even));
+static_assert(is_like_std<made &>());
 #endif
 } // namespace
