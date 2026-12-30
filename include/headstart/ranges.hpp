@@ -15,6 +15,7 @@
 #include "detail/range_ends.hpp"
 #include "detail/single_view.hpp"
 #include "detail/subrange.hpp"
+#include "detail/transform_view.hpp"
 #include "detail/view_interface.hpp"
 #endif
 
