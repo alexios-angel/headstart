@@ -68,8 +68,8 @@ constexpr void settle_ring(list_links &end, const list_links *was) noexcept {
   if (end.after == was) {
     detail::close_ring(end);
   } else {
-    detail::join(end.before, &end);
-    detail::join(&end, end.after);
+    end.before->after = &end;
+    end.after->before = &end;
   }
 }
 /// Exchanges the nodes of two rings.

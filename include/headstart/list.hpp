@@ -139,17 +139,16 @@ public:
   }
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
-    return iterator(end_.after);
+    return iterator(end_place()->after);
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator begin() const noexcept {
-    return const_iterator(end_.after);
+    return const_iterator(end_place()->after);
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator end() noexcept {
-    return iterator(&end_);
+    return iterator(end_place());
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator end() const noexcept {
-    // Nobody gets a way to change it: an iterator that reads has no other.
-    return const_iterator(const_cast<links *>(&end_));
+    return const_iterator(end_place());
   }
 
   /// How many elements there are.
@@ -186,7 +185,7 @@ public:
   }
   /// Takes the last element away, or the first one.
   HEADSTART_CONSTEXPR20 void pop_back() noexcept {
-    erase(const_iterator(end_.before));
+    erase(const_iterator(end_place()->before));
   }
   HEADSTART_CONSTEXPR20 void pop_front() noexcept { erase(begin()); }
 
@@ -332,18 +331,32 @@ public:
     if (size_ < 2) {
       return;
     }
-    detail::ring_repair ring(end_);
-    links *rest = end_.after;
-    end_.after =
-        detail::take_sorted(rest, size_, &end_, [&](links *a, links *b) {
-          return detail::truth(less(*iterator(a), *iterator(b)));
-        });
+    links *const end = end_place();
+    detail::ring_repair ring(*end);
+    links *rest = end->after;
+    end->after = detail::take_sorted(rest, size_, end, [&](links *a, links *b) {
+      return detail::truth(less(*iterator(a), *iterator(b)));
+    });
     ring.forward_is_right = true;
   }
   /// Turns the order of the elements round.
-  HEADSTART_CONSTEXPR20 void reverse() noexcept { detail::reverse_ring(end_); }
+  HEADSTART_CONSTEXPR20 void reverse() noexcept {
+    detail::reverse_ring(*end_place());
+  }
 
 private:
+  /// The end as a place, also for a function that only reads. Nobody gets a way
+  /// to change it: an iterator that reads has no other.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 links *end_place() const noexcept {
+    auto *const end = const_cast<links *>(&end_);
+    // In a constant, GCC gives an object another address when a function
+    // returns it, and before GCC 13 also when it is a parameter. No pointer in
+    // other memory follows, so the nodes hear of it here.
+    if (headstart::is_constant_evaluated() && end->before->after != end) {
+      detail::settle_ring(*end, end->before->after);
+    }
+    return end;
+  }
   /// Ends the nodes from one to another, which are in no ring any more, and
   /// says how many.
   HEADSTART_CONSTEXPR20 size_type end_nodes(links *first,
@@ -384,7 +397,7 @@ private:
   // For the layers below.
   HEADSTART_CONSTEXPR20 void give_back() noexcept { clear(); }
   HEADSTART_CONSTEXPR20 void swap_elements(list &other) noexcept {
-    detail::swap_rings(end_, other.end_);
+    detail::swap_rings(*end_place(), *other.end_place());
     detail::swap_values(size_, other.size_);
   }
   template <class From, class End>

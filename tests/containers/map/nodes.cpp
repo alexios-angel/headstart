@@ -15,8 +15,8 @@ HEADSTART_CONSTEXPR20 int key_in(const hs::map<int, int>::node_type &node) {
 } // namespace
 
 CONSTEXPR_20_TEST(map, takes_nodes_out_and_in) {
-  with_each_tree([](auto all) {
-    using tree = decltype(all);
+  with_each_tree([](auto &all) {
+    using tree = hs::remove_cvref_t<decltype(all)>;
     all.insert({element<tree>(1), element<tree>(2), element<tree>(3)});
     const auto *const place = &*++all.begin();
     typename tree::node_type node = all.extract(2);

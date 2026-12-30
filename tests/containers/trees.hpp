@@ -50,12 +50,17 @@ template <class Expected, class T> constexpr void is_a(const T & /*value*/) {
   static_assert(headstart::is_same_v<T, Expected>);
 }
 
-/// Calls a function with each kind of tree.
+/// Calls a function with each kind of tree. It gets a reference, because clang
+/// 11 forgets in a constant what a function does to a parameter.
 template <class Test> HEADSTART_CONSTEXPR20 void with_each_tree(Test test) {
-  test(headstart::map<int, int>());
-  test(headstart::multimap<int, int>());
-  test(headstart::set<int>());
-  test(headstart::multiset<int>());
+  headstart::map<int, int> map;
+  headstart::multimap<int, int> multimap;
+  headstart::set<int> set;
+  headstart::multiset<int> multiset;
+  test(map);
+  test(multimap);
+  test(set);
+  test(multiset);
 }
 
 /// A key that can be compared with a number, and that counts how many were made

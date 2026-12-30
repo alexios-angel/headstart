@@ -24,8 +24,8 @@ template <class C> constexpr int once_or_many(int once, int many) {
 } // namespace
 
 CONSTEXPR_20_TEST(map, adds_elements) {
-  with_each_tree([](auto all) {
-    using tree = decltype(all);
+  with_each_tree([](auto &all) {
+    using tree = hs::remove_cvref_t<decltype(all)>;
     const auto two = element<tree>(2);
     CHECK(tells(all.insert(two), 2, true));
     CHECK(tells(all.insert(two), 2, false));
@@ -80,8 +80,9 @@ constexpr typename C::const_iterator nth(const C &all, hs::size_t number) {
 }
 /// Adds a key with this place as a hint. That has to do the same as without.
 template <class C>
-HEADSTART_CONSTEXPR20 void takes_hint(C all, int key, hs::size_t place) {
-  C without = all;
+HEADSTART_CONSTEXPR20 void takes_hint(const C &old, int key, hs::size_t place) {
+  C all = old;
+  C without = old;
   without.insert(element<C>(key));
   const auto one = all.insert(nth(all, place), element<C>(key));
   CHECK_EQ(key_of(*one), key);
@@ -108,7 +109,11 @@ CONSTEXPR_20_TEST(map, takes_a_hint) {
     takes_each_hint<tree>({});
     takes_each_hint<tree>({4});
     takes_each_hint<tree>({1, 3, 5, 6});
-    takes_each_hint<tree>({2, 2, 4, 4, 4});
+  });
+}
+CONSTEXPR_20_TEST(map, takes_a_hint_among_equal_keys) {
+  with_each_tree([](const auto &none) {
+    takes_each_hint<hs::remove_cvref_t<decltype(none)>>({2, 2, 4, 4, 4});
   });
 }
 // Among equal keys, the new element is as near to the hint as possible.
@@ -135,8 +140,8 @@ CONSTEXPR_20_TEST(map, puts_an_equal_key_near_the_hint) {
 }
 
 CONSTEXPR_20_TEST(map, takes_elements_away) {
-  with_each_tree([](auto all) {
-    using tree = decltype(all);
+  with_each_tree([](auto &all) {
+    using tree = hs::remove_cvref_t<decltype(all)>;
     all = {element<tree>(1), element<tree>(2), element<tree>(2),
            element<tree>(3), element<tree>(4), element<tree>(5)};
     CHECK_EQ(static_cast<int>(all.erase(2)), once_or_many<tree>(1, 2));
@@ -158,8 +163,8 @@ CONSTEXPR_20_TEST(map, takes_elements_away) {
   });
 }
 CONSTEXPR_20_TEST(map, takes_away_what_passes_a_test) {
-  with_each_tree([](auto all) {
-    using tree = decltype(all);
+  with_each_tree([](auto &all) {
+    using tree = hs::remove_cvref_t<decltype(all)>;
     for (int i = 1; i < 10; ++i) {
       all.insert(element<tree>(i));
     }

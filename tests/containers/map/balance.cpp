@@ -63,7 +63,8 @@ struct dice {
 };
 /// Adds and takes away elements with keys below `range`, and looks each time.
 template <class C>
-HEADSTART_CONSTEXPR20 void changes(C all, int steps, int range) {
+HEADSTART_CONSTEXPR20 void changes(const C &none, int steps, int range) {
+  C all = none;
   dice numbers;
   for (int step = 0; step < steps; ++step) {
     const int key = numbers.below(range);
@@ -139,9 +140,9 @@ TEST(set, is_flat_after_each_order_of_changes) {
 
 // In order, elements go to one end without a search, and still have to be flat.
 CONSTEXPR_20_TEST(map, is_flat_when_keys_come_in_order) {
-  with_each_tree([](auto up) {
+  with_each_tree([](auto &up) {
     auto down = up;
-    using tree = decltype(up);
+    using tree = decltype(down);
     for (int i = 0; i < 20; ++i) {
       up.insert(element<tree>(i));
       down.insert(element<tree>(19 - i));

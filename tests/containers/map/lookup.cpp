@@ -29,7 +29,8 @@ template <class C> HEADSTART_CONSTEXPR20 void finds(const C &all, int key) {
   CHECK_EQ(all.count(key), equal);
 }
 template <class C>
-HEADSTART_CONSTEXPR20 void finds_each_key(C all, int count = 20) {
+HEADSTART_CONSTEXPR20 void finds_each_key(const C &none, int count = 20) {
+  C all = none;
   for (int i = 0; i < count; ++i) {
     for (int key = -1; key < 2 * count + 2; ++key) {
       finds(all, key);

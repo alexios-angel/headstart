@@ -50,8 +50,8 @@ TEST(map, of_what_is_read_once) {
 }
 
 CONSTEXPR_20_TEST(map, copies_and_moves) {
-  with_each_tree([](auto first) {
-    using tree = decltype(first);
+  with_each_tree([](auto &first) {
+    using tree = hs::remove_cvref_t<decltype(first)>;
     first = {element<tree>(1), element<tree>(3), element<tree>(2)};
     const auto *const place = &*first.begin();
     tree copy = first;

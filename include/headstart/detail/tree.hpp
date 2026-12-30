@@ -126,7 +126,7 @@ public:
 
   HEADSTART_CONSTEXPR20 tree(const tree &other)
       : tree(other, traits::select_on_container_copy_construction(
-                        other.get_allocator())) {}
+                        Alloc(other.alloc_))) {}
   HEADSTART_CONSTEXPR20 tree(const tree &other,
                              const type_identity_t<Alloc> &alloc)
       : tree(other.less_, alloc) {
@@ -175,13 +175,13 @@ public:
   }
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
-    return iterator(end_.child[1]);
+    return iterator(end_place()->child[1]);
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator begin() const noexcept {
-    return const_iterator(end_.child[1]);
+    return const_iterator(end_place()->child[1]);
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator end() noexcept {
-    return iterator(&end_);
+    return iterator(end_place());
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator end() const noexcept {
     return const_iterator(end_place());
@@ -342,8 +342,12 @@ public:
   }
   template <class K = Key, if_no_place<K, tree> = 0>
   HEADSTART_CONSTEXPR20 node_type extract(const key_arg<K> &key) {
+    // Not as one expression: GCC 11 and 12 end the node twice in a constant.
     const const_iterator at(find_place(key));
-    return at == end() ? node_type() : extract(at);
+    if (at == end()) {
+      return node_type();
+    }
+    return extract(at);
   }
   /// Moves all elements here from another container, but those whose key is
   /// here already.
@@ -354,7 +358,8 @@ public:
     if (&other.end_ == &end_) {
       return;
     }
-    for (links *at = other.end_.child[1]; at != &other.end_;) {
+    const links *const end = other.end_place();
+    for (links *at = end->child[1]; at != end;) {
       links *const one = at;
       at = at->step_forward();
       const spot place = find_spot(key_of(one));
@@ -409,12 +414,13 @@ public:
   }
   /// Takes all elements away.
   HEADSTART_CONSTEXPR20 void clear() noexcept {
-    for (links *at = end_.child[1]; at != &end_;) {
+    links *const end = end_place();
+    for (links *at = end->child[1]; at != end;) {
       links *const gone = at;
       at = at->step_forward();
       detail::free_node(alloc_, static_cast<node *>(gone));
     }
-    detail::close_tree(end_);
+    detail::close_tree(*end);
     size_ = 0;
   }
 
@@ -424,11 +430,12 @@ protected:
   [[nodiscard]] HEADSTART_CONSTEXPR20 spot find_spot(const K &key) const {
     if constexpr (is_quick<K>) {
       // Keys often come in order, and here it costs next to nothing to see it.
-      if (fits_behind(end_.child[0], key)) {
-        return {end_.child[0], 1};
+      const links *const end = end_place();
+      if (fits_behind(end->child[0], key)) {
+        return {end->child[0], 1};
       }
-      if (detail::truth(less_(key, key_of(end_.child[1])))) {
-        return {end_.child[1], 0};
+      if (detail::truth(less_(key, key_of(end->child[1])))) {
+        return {end->child[1], 0};
       }
     }
     if constexpr (is_unique) {
@@ -473,7 +480,14 @@ private:
   /// The end as a place, also for a function that only reads. Nobody gets a way
   /// to change it: an iterator that reads has no other.
   [[nodiscard]] HEADSTART_CONSTEXPR20 links *end_place() const noexcept {
-    return const_cast<links *>(&end_);
+    auto *const end = const_cast<links *>(&end_);
+    // In a constant, GCC gives an object another address when a function
+    // returns it, and before GCC 13 also when it is a parameter. No pointer in
+    // other memory follows, so the nodes hear of it here.
+    if (headstart::is_constant_evaluated() && end->child[0]->child[1] != end) {
+      detail::settle_tree(*end);
+    }
+    return end;
   }
   [[nodiscard]] static constexpr const Key &key_of(const T &value) noexcept {
     if constexpr (is_set) {
@@ -515,9 +529,10 @@ private:
   /// aren't greater.
   template <bool Behind, class K>
   [[nodiscard]] HEADSTART_CONSTEXPR20 spot descend(const K &key) const {
-    links *at = end_.parent;
+    links *const end = end_place();
+    links *at = end->parent;
     if (at == nullptr) {
-      return {end_place(), 0};
+      return {end, 0};
     }
     int side = side_for<Behind>(at, key);
     if constexpr (is_quick<K>) {
@@ -537,9 +552,10 @@ private:
   /// compared with ==. It ends at the element with this key, which is above the
   /// lowest ones more often than not.
   [[nodiscard]] HEADSTART_CONSTEXPR20 spot seek(Key key) const {
-    links *at = end_.parent;
+    links *const end = end_place();
+    links *at = end->parent;
     if (at == nullptr) {
-      return {end_place(), 0};
+      return {end, 0};
     }
     const Key same = detail::hidden(key);
     while (true) {
@@ -661,7 +677,7 @@ private:
   template <class From, class End>
   HEADSTART_CONSTEXPR20 void add_from(From first, End last) {
     for (; first != last; ++first) {
-      add(&end_, *first);
+      add(end_place(), *first);
     }
   }
   [[nodiscard]] static constexpr added
@@ -676,7 +692,7 @@ private:
   // For the layers below.
   HEADSTART_CONSTEXPR20 void give_back() noexcept { clear(); }
   HEADSTART_CONSTEXPR20 void swap_nodes(tree &other) noexcept {
-    detail::swap_trees(end_, other.end_);
+    detail::swap_trees(*end_place(), *other.end_place());
     detail::swap_values(size_, other.size_);
   }
   HEADSTART_CONSTEXPR20 void swap_elements(tree &other) {
@@ -706,8 +722,8 @@ private:
   /// in the same place. So there is nothing to compare. `make` makes a node.
   template <class Other, class Make>
   HEADSTART_CONSTEXPR20 void add_copies(Other &other, Make make) {
-    links *from = other.end_.parent;
-    links *up = &end_;
+    links *from = other.end_place()->parent;
+    links *up = end_place();
     int side = 0;
     for (; size_ < other.size_; ++size_) {
       links *const made = make(static_cast<node *>(from)->value);

@@ -49,6 +49,16 @@ time. How much that matters depends on the comparison:
   comparison begin early. So here the search guesses. It compares once on each level, and once more at the
   end.
 
+## The end in a constant
+
+An end is inside of its container, so the outer nodes hold the address of the container. When a container
+moves, its constructor tells them. But in a constant GCC gives an object another address without any
+constructor: when a function returns it, when an aggregate is made of it, and before GCC 13 when it is a
+parameter. Pointers in the object itself follow, those in its nodes don't.
+
+So nobody asks for the end but through `end_place()`. In a constant it looks whether the last node still
+leads there, and tells the nodes if not. A running program has none of that.
+
 ## The table
 
 The elements of the unordered containers are a ring, as in a list, with equal keys side by side.
