@@ -3,6 +3,7 @@
 
 #include "detail/bounds.hpp"
 #include "detail/copy.hpp"
+#include "detail/counting.hpp"
 #include "detail/equal.hpp"
 #include "detail/fill.hpp"
 #include "detail/find.hpp"
