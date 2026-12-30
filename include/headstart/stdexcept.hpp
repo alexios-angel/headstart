@@ -1,7 +1,7 @@
 #ifndef HEADSTART_STDEXCEPT_HPP
 #define HEADSTART_STDEXCEPT_HPP
 
-#include "detail/construct.hpp"
+#include "detail/count.hpp"
 #include "exception.hpp"
 
 #if HEADSTART_SYSTEM_HEADER

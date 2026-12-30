@@ -8,13 +8,6 @@
 #pragma GCC system_header
 #endif
 
-#if HEADSTART_MSVC
-extern "C" {
-long _InterlockedIncrement(long volatile *);
-long _InterlockedDecrement(long volatile *);
-}
-#endif
-
 /// \file
 /// Making and ending objects at a given place, also in a constant.
 
@@ -85,6 +78,19 @@ make(T *place,
       T(static_cast<Args &&>(args)...);
 }
 
+/// Makes an object of nothing. A number may then be anything, but 0 in a
+/// constant.
+template <class T> constexpr void make_empty(T *place) {
+#if HEADSTART_CONSTANT_MEMORY
+  if (__builtin_is_constant_evaluated()) {
+    std::construct_at(here<T>{place});
+    return;
+  }
+#endif
+  ::new (placement{},
+         const_cast<void *>(static_cast<const volatile void *>(place))) T;
+}
+
 /// Ends an object, or each one of an array.
 template <class T> constexpr void unmake([[maybe_unused]] T &object) noexcept {
   if constexpr (!ends_as_bytes<T>) {
@@ -98,30 +104,6 @@ constexpr void unmake([[maybe_unused]] T (&objects)[N]) noexcept {
       detail::unmake(object);
     }
   }
-}
-
-/// Counts for several threads at once.
-constexpr void count_up(int &users) noexcept {
-  if (__builtin_is_constant_evaluated()) {
-    ++users;
-    return;
-  }
-#if HEADSTART_MSVC
-  _InterlockedIncrement(reinterpret_cast<volatile long *>(&users));
-#else
-  __atomic_fetch_add(&users, 1, __ATOMIC_RELAXED);
-#endif
-}
-/// Gives the number that is left.
-constexpr int count_down(int &users) noexcept {
-  if (__builtin_is_constant_evaluated()) {
-    return --users;
-  }
-#if HEADSTART_MSVC
-  return _InterlockedDecrement(reinterpret_cast<volatile long *>(&users));
-#else
-  return __atomic_sub_fetch(&users, 1, __ATOMIC_ACQ_REL);
-#endif
 }
 
 } // namespace detail
