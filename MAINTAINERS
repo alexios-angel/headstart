@@ -71,3 +71,9 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/exception.hpp
 T:	tests/diagnostics/exception
+
+MEMORY FROM THE SYSTEM
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/new.hpp
+T:	tests/support/new
