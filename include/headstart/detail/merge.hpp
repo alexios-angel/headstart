@@ -57,6 +57,38 @@ constexpr void merge_to_back(It first, It end, T *row, T *row_end, It to,
                            headstart::move_backward(first, end, to));
 }
 
+/// The place behind all elements that aren't greater than a value. It is looked
+/// for one step away from the end, then two more, then four, and so on, because
+/// it is probably near.
+template <class It, class T, class Compare>
+constexpr It find_upper_from_end(It first, It last, const T &value,
+                                 Compare &less) {
+  using difference = iter_difference<It>;
+  for (difference step = 1; step < last - first;) {
+    const It it = last - step;
+    if (!detail::truth(less(value, *it))) {
+      first = it + difference{1};
+      break;
+    }
+    last = it;
+    step = static_cast<difference>(2 * step);
+  }
+  return detail::find_upper(first, last - first, value, less);
+}
+/// Merges a range with a row that was put aside and has only a few elements.
+/// What comes behind each of them is moved at once.
+template <class T, class It, class Compare>
+constexpr void insert_row(It first, It end, T *row, T *row_end, It to,
+                          Compare &less) {
+  while (row != row_end) {
+    --row_end;
+    const It place = detail::find_upper_from_end(first, end, *row_end, less);
+    to = headstart::move_backward(place, end, to);
+    *--to = static_cast<T &&>(*row_end);
+    end = place;
+  }
+}
+
 /// Two parts of a range that follow each other, and how many elements they
 /// have.
 template <class It> struct two_parts {
@@ -70,6 +102,15 @@ template <class It> struct two_parts {
 template <class It, class Compare>
 HEADSTART_CONSTEXPR20 void merge_aside(two_parts<It> at, iter_value<It> *place,
                                        Compare &less) {
+  using value = iter_value<It>;
+  if constexpr (level_of<It> >= level::random_access) {
+    if (at.right <= at.left / 8) {
+      value *end = headstart::uninitialized_move(at.middle, at.last, place);
+      const row_guard<value *> guard{place, end};
+      detail::insert_row(at.first, at.middle, place, end, at.last, less);
+      return;
+    }
+  }
   while (!detail::truth(less(*at.middle, *at.first))) {
     if (++at.first == at.middle) {
       return;
@@ -77,7 +118,6 @@ HEADSTART_CONSTEXPR20 void merge_aside(two_parts<It> at, iter_value<It> *place,
     --at.left;
   }
   // From here on nobody has to ask any more where the smallest element is.
-  using value = iter_value<It>;
   if (at.left <= at.right) {
     value *end = headstart::uninitialized_move(at.first, at.middle, place);
     const row_guard<value *> guard{place, end};
@@ -129,6 +169,15 @@ constexpr void merge_parts(two_parts<It> at, room_for<iter_value<It>> room,
     at.left = static_cast<difference>(at.left - inner.left);
     at.right = static_cast<difference>(at.right - inner.right);
   }
+}
+/// Merges them with a little room that needs no memory of the system.
+template <class It, class Compare>
+void merge_with_little_room(two_parts<It> at, Compare &less) {
+  using value = iter_value<It>;
+  constexpr size_t count = sizeof(value) < 1024 ? 1024 / sizeof(value) : 1;
+  alignas(value) unsigned char bytes[count * sizeof(value)];
+  void *const place = bytes;
+  detail::merge_parts(at, {static_cast<value *>(place), count}, less);
 }
 /// Merges them with memory for the smaller one, if there is enough.
 template <class It, class Compare>

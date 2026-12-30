@@ -172,7 +172,7 @@ std::vector<int> sorted_numbers(int size, kinds::dice &dice) {
 TEST(algorithm, merges_like_std) { // Not in a constant, where std can't.
   kinds::dice dice;
   for (const int left : {0, 1, 5, 100, 999}) {
-    for (const int right : {0, 1, 7, 100, 1000}) {
+    for (const int right : {0, 1, 7, 12, 100, 120, 1000}) {
       std::vector<int> a = sorted_numbers(left, dice);
       const std::vector<int> b = sorted_numbers(right, dice);
       std::vector<int> mine(a.size() + b.size());
@@ -181,8 +181,11 @@ TEST(algorithm, merges_like_std) { // Not in a constant, where std can't.
       std::merge(a.begin(), a.end(), b.begin(), b.end(), other.begin());
       CHECK(mine == other);
       a.insert(a.end(), b.begin(), b.end());
-      hs::inplace_merge(a.begin(), a.begin() + left, a.end());
+      int asked = 0;
+      hs::inplace_merge(a.begin(), a.begin() + left, a.end(),
+                        [&asked](int x, int y) { return ++asked, x < y; });
       CHECK(a == other);
+      CHECK(asked < left + right || asked == 0);
     }
   }
 }
