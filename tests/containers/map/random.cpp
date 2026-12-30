@@ -8,6 +8,9 @@
 
 namespace hs = headstart;
 
+// In C++23, clang 17 can't read operator[] of the map of libstdc++ 14.
+#if !(defined(__clang__) && __clang_major__ == 17 && defined(__GLIBCXX__) &&   \
+      HEADSTART_STANDARD > 202002L)
 // They only run, because std::map isn't constexpr in every version.
 TEST(map, does_the_same_as_std) {
   CHECK_EQ((same::rows<same::associative_driver<same::map_kind>,
@@ -43,4 +46,6 @@ TEST(map, does_the_same_while_compiling) {
           std::make_index_sequence<20>{})),
       100);
 }
+#endif
+
 #endif
