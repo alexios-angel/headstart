@@ -57,9 +57,9 @@ constexpr long long multiply_high(long long a, long long b) noexcept {
   const auto product = static_cast<uint128>(static_cast<int128>(a) * b);
   return static_cast<long long>(static_cast<uint64>(product >> 64U));
 #else
-  const auto high = static_cast<long long>(
-      detail::multiply_high(static_cast<uint64>(a), static_cast<uint64>(b)));
-  return high - (a < 0 ? b : 0) - (b < 0 ? a : 0);
+  const auto x = static_cast<uint64>(a), y = static_cast<uint64>(b);
+  return static_cast<long long>(detail::multiply_high(x, y) - (a < 0 ? y : 0) -
+                                (b < 0 ? x : 0));
 #endif
 }
 
