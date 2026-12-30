@@ -97,6 +97,15 @@
 #define HEADSTART_CONCEPTS 0
 #endif
 
+// A text can be an argument of a template.
+#if HEADSTART_CONCEPTS && ((defined(__cpp_nontype_template_args) &&            \
+                            __cpp_nontype_template_args >= 201911L) ||         \
+                           (defined(__clang__) && __clang_major__ >= 18))
+#define HEADSTART_TEXT_PARAMETERS 1
+#else
+#define HEADSTART_TEXT_PARAMETERS 0
+#endif
+
 #if defined(__cpp_impl_three_way_comparison) &&                                \
     __cpp_impl_three_way_comparison >= 201907L
 #define HEADSTART_SPACESHIP 1
@@ -184,6 +193,31 @@
 #else
 #define HEADSTART_EXTENSIONS_ON
 #define HEADSTART_EXTENSIONS_OFF
+#endif
+
+// Only a standard library may define "text"sv and others without an underscore.
+// Between these two lines a header does, without a warning.
+#if HEADSTART_MSVC
+#define HEADSTART_LITERALS_ON                                                  \
+  __pragma(warning(push)) __pragma(warning(disable : 4455))
+#define HEADSTART_LITERALS_OFF __pragma(warning(pop))
+#elif defined(__clang__)
+#define HEADSTART_LITERALS_ON                                                  \
+  _Pragma("clang diagnostic push")                                             \
+      _Pragma("clang diagnostic ignored \"-Wuser-defined-literals\"")
+#define HEADSTART_LITERALS_OFF _Pragma("clang diagnostic pop")
+#else
+#define HEADSTART_LITERALS_ON                                                  \
+  _Pragma("GCC diagnostic push")                                               \
+      _Pragma("GCC diagnostic ignored \"-Wliteral-suffix\"")
+#define HEADSTART_LITERALS_OFF _Pragma("GCC diagnostic pop")
+#endif
+
+// Several empty base classes take no room, but MSVC has to be told so.
+#if defined(_MSC_VER)
+#define HEADSTART_EMPTY_BASES __declspec(empty_bases)
+#else
+#define HEADSTART_EMPTY_BASES
 #endif
 
 // How std is opened, to declare a name in it that the compiler looks for.

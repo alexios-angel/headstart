@@ -154,3 +154,9 @@ F:	include/headstart/vector.hpp
 F:	tests/same.hpp
 T:	tests/containers/vector
 D:	docs/design/0003-containers.md
+
+TEXTS THAT BELONG TO SOMEBODY ELSE
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/string_view.hpp
+T:	tests/text/string_view
