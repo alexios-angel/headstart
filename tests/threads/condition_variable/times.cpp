@@ -86,6 +86,26 @@ TEST(condition_variable, a_notice_ends_a_long_wait) {
   CHECK_EQ(good, 4);
 }
 
+TEST(condition_variable, notices_do_not_make_a_wait_longer) {
+  hs::mutex door;
+  hs::condition_variable changed;
+  bool done = false;
+  check::together(2, "a short wait with many notices", [&](int number) {
+    if (number == 0) {
+      hs::unique_lock guard(door);
+      static_cast<void>(changed.wait_for(guard, check::milliseconds{20},
+                                         [] { return false; }));
+      __atomic_store_n(&done, true, __ATOMIC_RELAXED);
+      return;
+    }
+    while (!__atomic_load_n(&done, __ATOMIC_RELAXED)) {
+      changed.notify_all();
+      usleep(1000);
+    }
+  });
+  CHECK(done);
+}
+
 TEST(condition_variable, a_thread_that_waits_does_not_work) {
   hs::mutex door;
   hs::condition_variable changed;

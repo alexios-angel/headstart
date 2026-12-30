@@ -75,6 +75,24 @@ TEST(shared_mutex, a_writer_gets_its_turn) {
   CHECK(written);
 }
 
+TEST(shared_mutex, lets_no_reader_in_while_a_writer_waits) {
+  hs::shared_mutex door;
+  door.lock_shared();
+  check::together(2, "a reader who sees that a writer waits", [&](int number) {
+    if (number == 0) {
+      const hs::unique_lock guard(door);
+      return;
+    }
+    while (door.try_lock_shared()) {
+      door.unlock_shared();
+      sched_yield();
+    }
+    door.unlock_shared(); // Now the writer gets it.
+  });
+  CHECK(door.try_lock());
+  door.unlock();
+}
+
 // Sleeping readers and writers are woken, whoever unlocks.
 TEST(shared_mutex, sleepers_wake_up) {
   hs::shared_mutex door;
@@ -111,22 +129,25 @@ TEST(shared_mutex, a_thread_that_waits_does_not_work) {
       [&] { door.unlock_shared(); }));
 }
 
-// A writer that gives up opens the lock for readers again.
+// A writer that gives up opens the lock for readers again, and wakes them.
 TEST(shared_timed_mutex, a_writer_that_gives_up_leaves_it_open) {
   hs::shared_timed_mutex door;
   bool locked = true;
   bool shared = false;
+  double took = 0;
   door.lock_shared();
   check::together(2, "a writer that gives up", [&](int number) {
     if (number == 0) {
       locked = door.try_lock_for(check::milliseconds{40});
     } else {
       usleep(20000);
+      const double begin = check::seconds();
       const hs::shared_lock guard(door, check::milliseconds{5000});
+      took = check::seconds() - begin;
       shared = guard.owns_lock();
     }
   });
   door.unlock_shared();
   CHECK(!locked);
-  CHECK(shared);
+  CHECK(shared && took < 4);
 }
