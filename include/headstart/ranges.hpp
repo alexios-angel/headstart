@@ -9,6 +9,7 @@
 #include "detail/all_view.hpp"
 #include "detail/dangling.hpp"
 #include "detail/empty_view.hpp"
+#include "detail/filter_view.hpp"
 #include "detail/range_adaptor.hpp"
 #include "detail/range_concepts.hpp"
 #include "detail/range_ends.hpp"
