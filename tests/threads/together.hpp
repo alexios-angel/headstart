@@ -99,6 +99,26 @@ template <class Act> void together(int count, const char *what, Act act) {
   }
 }
 
+/// A thousand rounds of meet(), beginning with one of them.
+template <class Act>
+void meet_a_while(int from, const char *what, const Act &act) {
+  check::together(2, what, [&](int number) {
+    check::stay_on(number);
+    for (int round = from; round < from + 1000; ++round) {
+      act(number, round);
+    }
+  });
+}
+/// Two threads on two processors call act(0, round) and act(1, round), round
+/// after round, and may wait for each other in each of them. On a busy machine
+/// that takes some milliseconds, so after ten seconds no more rounds begin.
+template <class Act> void meet(int rounds, const char *what, const Act &act) {
+  const double end = check::seconds() + check::times(10);
+  for (int from = 0; from < rounds && check::seconds() < end; from += 1000) {
+    check::meet_a_while(from, what, act);
+  }
+}
+
 } // namespace check
 
 #endif

@@ -42,13 +42,7 @@ int count(const char *what, Act act, Wrong wrong) {
       all.y.store(0, hs::memory_order_relaxed);
     }
   };
-  const int rounds = check::times(20000);
-  check::together(2, what, [&](int number) {
-    check::stay_on(number);
-    for (int round = 0; round < rounds; ++round) {
-      play(number, round);
-    }
-  });
+  check::meet(check::times(20000), what, play);
   return result;
 }
 

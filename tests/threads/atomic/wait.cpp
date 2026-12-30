@@ -132,12 +132,8 @@ template <class T> struct meeting {
 };
 template <class T> static void meet_when_one_falls_asleep(const char *what) {
   meeting<T> both;
-  const int rounds = check::times(20000);
-  check::together(2, what, [&](int number) {
-    check::stay_on(number);
-    for (int round = 0; round < rounds; ++round) {
-      number == 0 ? both.sleep(round) : both.wake(round);
-    }
+  check::meet(check::times(20000), what, [&](int number, int round) {
+    number == 0 ? both.sleep(round) : both.wake(round);
   });
 }
 /// It takes a while to compare two of them, so a wake comes more often between
