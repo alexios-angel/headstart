@@ -3,6 +3,7 @@
 
 #include "detail/keyed_functions.hpp"
 #include "detail/map_functions.hpp"
+#include "detail/pmr.hpp"
 #include "detail/tree.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -153,6 +154,16 @@ swap(multimap<Key, T, Less, Alloc> &a,
      multimap<Key, T, Less, Alloc> &b) noexcept(noexcept(a.swap(b))) {
   a.swap(b);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class Key, class T, class Less = less<Key>>
+using map =
+    headstart::map<Key, T, Less, polymorphic_allocator<pair<const Key, T>>>;
+template <class Key, class T, class Less = less<Key>>
+using multimap = headstart::multimap<Key, T, Less,
+                                     polymorphic_allocator<pair<const Key, T>>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

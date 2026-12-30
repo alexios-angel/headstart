@@ -118,6 +118,13 @@ S:	Growing
 F:	include/headstart/memory.hpp
 T:	tests/utilities/memory
 
+MEMORY FROM A PLACE THAT A PROGRAM CHOOSES
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/memory_resource.hpp
+F:	include/headstart/detail/pmr.hpp
+T:	tests/utilities/memory_resource
+
 A VALUE OR NOTHING
 M:	Alexios Angel
 S:	Complete

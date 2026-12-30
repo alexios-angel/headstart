@@ -40,6 +40,8 @@ The first version. [status.md](status.md) lists what it has.
     far, which can't show every mistake in the order of what other threads see.
 - An `exception_ptr` keeps the same exceptions as std's, so a handler may use either. A program
   without a C++ library doesn't have it.
+- `pmr::vector` and all other containers of `pmr` work in a constant, too, as long as nobody names a
+  resource. `<memory_resource>` doesn't have the two pools yet.
 - An `atomic<shared_ptr<T>>` has a lock inside, which puts a thread to sleep if it takes long. So
   `is_lock_free()` is false, as it is with the standard libraries of all three compilers.
 - `inplace_vector` is the one of compile-time-containers. Without room, `push_back()` ends the

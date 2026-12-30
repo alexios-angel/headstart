@@ -2,6 +2,7 @@
 #define HEADSTART_SET_HPP
 
 #include "detail/keyed_functions.hpp"
+#include "detail/pmr.hpp"
 #include "detail/tree.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -135,6 +136,14 @@ swap(multiset<Key, Less, Alloc> &a,
      multiset<Key, Less, Alloc> &b) noexcept(noexcept(a.swap(b))) {
   a.swap(b);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class Key, class Less = less<Key>>
+using set = headstart::set<Key, Less, polymorphic_allocator<Key>>;
+template <class Key, class Less = less<Key>>
+using multiset = headstart::multiset<Key, Less, polymorphic_allocator<Key>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

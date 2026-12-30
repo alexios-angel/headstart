@@ -3,6 +3,7 @@
 
 #include "detail/keyed_functions.hpp"
 #include "detail/map_functions.hpp"
+#include "detail/pmr.hpp"
 #include "detail/table.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -127,6 +128,20 @@ swap(unordered_multimap<Key, T, Hash, Equal, Alloc> &a,
          &b) noexcept(noexcept(a.swap(b))) {
   a.swap(b);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class Key, class T, class Hash = hash<Key>,
+          class Same = equal_to<Key>>
+using unordered_map =
+    headstart::unordered_map<Key, T, Hash, Same,
+                             polymorphic_allocator<pair<const Key, T>>>;
+template <class Key, class T, class Hash = hash<Key>,
+          class Same = equal_to<Key>>
+using unordered_multimap =
+    headstart::unordered_multimap<Key, T, Hash, Same,
+                                  polymorphic_allocator<pair<const Key, T>>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

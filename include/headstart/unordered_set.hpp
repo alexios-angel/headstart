@@ -2,6 +2,7 @@
 #define HEADSTART_UNORDERED_SET_HPP
 
 #include "detail/keyed_functions.hpp"
+#include "detail/pmr.hpp"
 #include "detail/table.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -126,6 +127,16 @@ HEADSTART_CONSTEXPR20 void swap(unordered_multiset<Key, Hash, Equal, Alloc> &a,
                                     &b) noexcept(noexcept(a.swap(b))) {
   a.swap(b);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class Key, class Hash = hash<Key>, class Same = equal_to<Key>>
+using unordered_set =
+    headstart::unordered_set<Key, Hash, Same, polymorphic_allocator<Key>>;
+template <class Key, class Hash = hash<Key>, class Same = equal_to<Key>>
+using unordered_multiset =
+    headstart::unordered_multiset<Key, Hash, Same, polymorphic_allocator<Key>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

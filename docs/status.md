@@ -23,7 +23,7 @@ from the code.
 | `<cstdint>` | 28 of 28 |  |  |  |  |
 | `<cstdio>` | 2 of 48 |  |  |  | `FILE`, `clearerr`, `fclose`, `feof`, `ferror`, `fflush`, `fgetc`, `fgetpos`, `fgets`, `fopen`, `fpos_t`, `fprintf`, `fputc`, `fputs`, `fread`, `freopen`, `fscanf`, `fseek`, `fsetpos`, `ftell`, `fwrite`, `getc`, `getchar`, `perror`, `printf`, `putc`, `putchar`, `remove`, `rename`, `rewind`, `scanf`, `setbuf`, `setvbuf`, `snprintf`, `sprintf`, `sscanf`, `tmpfile`, `tmpnam`, `ungetc`, `vfprintf`, `vfscanf`, `vprintf`, `vscanf`, `vsnprintf`, `vsprintf`, `vsscanf` |
 | `<cstring>` | 23 of 23 |  |  |  |  |
-| `<deque>` | 2 of 3 | 2 of 2 |  |  | `pmr::deque` |
+| `<deque>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<exception>` | 15 of 15 |  |  |  |  |
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<functional>` | 44 of 47 | 9 of 10 | 2 of 2 |  | `boyer_moore_horspool_searcher`, `boyer_moore_searcher`, `compare_three_way`, `default_searcher` |
@@ -31,9 +31,10 @@ from the code.
 | `<iterator>` | 32 of 36 | 51 of 51 |  |  | `istream_iterator`, `istreambuf_iterator`, `ostream_iterator`, `ostreambuf_iterator` |
 | `<latch>` |  | 1 of 1 |  |  |  |
 | `<limits>` | 3 of 3 |  |  |  |  |
-| `<list>` | 2 of 3 | 2 of 2 |  |  | `pmr::list` |
-| `<map>` | 3 of 5 | 1 of 1 |  |  | `pmr::map`, `pmr::multimap` |
+| `<list>` | 3 of 3 | 2 of 2 |  |  |  |
+| `<map>` | 5 of 5 | 1 of 1 |  |  |  |
 | `<memory>` | 50 of 50 | 27 of 27 | 5 of 5 | 1 of 1 |  |
+| `<memory_resource>` | 7 of 10 |  |  |  | `pmr::pool_options`, `pmr::synchronized_pool_resource`, `pmr::unsynchronized_pool_resource` |
 | `<mutex>` | 18 of 18 |  |  |  |  |
 | `<new>` | 11 of 11 | 2 of 2 |  |  |  |
 | `<numbers>` |  | 26 of 26 |  |  |  |
@@ -43,22 +44,22 @@ from the code.
 | `<ranges>` | 2 of 2 | 43 of 74 | 1 of 27 | 0 of 3 | `from_range`, `from_range_t`, `ranges::adjacent_transform_view`, `ranges::adjacent_view`, `ranges::as_rvalue_view`, `ranges::basic_istream_view`, `ranges::chunk_by_view`, `ranges::common_view`, `ranges::concat_view`, `ranges::drop_view`, `ranges::drop_while_view`, `ranges::elements_of`, `ranges::elements_view`, `ranges::enumerate_view`, `ranges::iota_view`, `ranges::istream_view`, `ranges::join_view`, `ranges::join_with_view`, `ranges::keys_view`, `ranges::lazy_split_view`, `ranges::repeat_view`, `ranges::reverse_view`, `ranges::split_view`, `ranges::stride_view`, `ranges::take_view`, `ranges::take_while_view`, `ranges::to`, `ranges::values_view`, `ranges::views::adjacent`, `ranges::views::adjacent_transform`, `ranges::views::as_rvalue`, `ranges::views::chunk_by`, `ranges::views::common`, `ranges::views::concat`, `ranges::views::counted`, `ranges::views::drop`, `ranges::views::drop_while`, `ranges::views::elements`, `ranges::views::enumerate`, `ranges::views::indices`, `ranges::views::iota`, `ranges::views::istream`, `ranges::views::join`, `ranges::views::join_with`, `ranges::views::keys`, `ranges::views::lazy_split`, `ranges::views::pairwise`, `ranges::views::pairwise_transform`, `ranges::views::repeat`, `ranges::views::reverse`, `ranges::views::split`, `ranges::views::stride`, `ranges::views::take`, `ranges::views::take_while`, `ranges::views::values`, `ranges::views::zip`, `ranges::views::zip_transform`, `ranges::wistream_view`, `ranges::zip_transform_view`, `ranges::zip_view` |
 | `<ratio>` | 33 of 33 |  |  |  |  |
 | `<semaphore>` |  | 2 of 2 |  |  |  |
-| `<set>` | 3 of 5 | 1 of 1 |  |  | `pmr::multiset`, `pmr::set` |
+| `<set>` | 5 of 5 | 1 of 1 |  |  |  |
 | `<shared_mutex>` | 4 of 4 |  |  |  |  |
 | `<source_location>` |  | 1 of 1 |  |  |  |
 | `<span>` |  | 4 of 6 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<stack>` | 3 of 3 |  |  |  |  |
 | `<stdexcept>` | 9 of 9 |  |  |  |  |
-| `<string>` | 17 of 24 | 3 of 4 |  |  | `getline`, `pmr::basic_string`, `pmr::string`, `pmr::u16string`, `pmr::u32string`, `pmr::u8string`, `pmr::wstring`, `stold` |
+| `<string>` | 22 of 24 | 4 of 4 |  |  | `getline`, `stold` |
 | `<string_view>` | 6 of 6 | 1 of 3 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<system_error>` | 14 of 14 |  |  |  |  |
 | `<tuple>` | 15 of 16 | 0 of 1 |  |  | `basic_common_reference`, `common_type` |
 | `<type_traits>` | 205 of 205 | 18 of 18 | 8 of 8 | 2 of 3 | `is_within_lifetime` |
 | `<typeindex>` | 2 of 2 |  |  |  |  |
-| `<unordered_map>` | 3 of 5 | 1 of 1 |  |  | `pmr::unordered_map`, `pmr::unordered_multimap` |
-| `<unordered_set>` | 3 of 5 | 1 of 1 |  |  | `pmr::unordered_multiset`, `pmr::unordered_set` |
+| `<unordered_map>` | 5 of 5 | 1 of 1 |  |  |  |
+| `<unordered_set>` | 5 of 5 | 1 of 1 |  |  |  |
 | `<utility>` | 25 of 26 | 7 of 8 | 3 of 3 | 0 of 2 | `basic_common_reference`, `common_type`, `constant_wrapper`, `cw` |
 | `<variant>` | 14 of 14 |  |  |  |  |
-| `<vector>` | 2 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash`, `pmr::vector` |
+| `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<memory_resource>`, `<ostream>`, `<print>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<stop_token>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<forward_list>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<stop_token>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.

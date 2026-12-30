@@ -6,6 +6,7 @@
 #include "detail/copy.hpp"
 #include "detail/fill.hpp"
 #include "detail/from_range.hpp"
+#include "detail/pmr.hpp"
 #include "detail/rotate.hpp"
 #include "detail/stdexcept.hpp"
 
@@ -514,6 +515,12 @@ HEADSTART_CONSTEXPR20 void
 swap(vector<T, Alloc> &a, vector<T, Alloc> &b) noexcept(noexcept(a.swap(b))) {
   a.swap(b);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class T>
+using vector = headstart::vector<T, polymorphic_allocator<T>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

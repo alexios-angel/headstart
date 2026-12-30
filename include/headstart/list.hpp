@@ -6,6 +6,7 @@
 #include "detail/front_sequence.hpp"
 #include "detail/links.hpp"
 #include "detail/node.hpp"
+#include "detail/pmr.hpp"
 #include "detail/sort_links.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -453,6 +454,11 @@ HEADSTART_CONSTEXPR20 typename list<T, Alloc>::size_type
 erase_if(list<T, Alloc> &from, Predicate passes) {
   return from.remove_if(passes);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class T> using list = headstart::list<T, polymorphic_allocator<T>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

@@ -7,6 +7,7 @@
 #include "detail/from_range.hpp"
 #include "detail/front_sequence.hpp"
 #include "detail/page_iterator.hpp"
+#include "detail/pmr.hpp"
 #include "detail/rotate.hpp"
 #include "stdexcept.hpp"
 
@@ -808,6 +809,11 @@ HEADSTART_CONSTEXPR20 void
 swap(deque<T, Alloc> &a, deque<T, Alloc> &b) noexcept(noexcept(a.swap(b))) {
   a.swap(b);
 }
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class T> using deque = headstart::deque<T, polymorphic_allocator<T>>;
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

@@ -35,6 +35,7 @@
 #include "list.hpp"
 #include "map.hpp"
 #include "memory.hpp"
+#include "memory_resource.hpp"
 #include "mutex.hpp"
 #include "new.hpp"
 #include "numbers.hpp"

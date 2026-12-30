@@ -6,6 +6,7 @@
 #include "detail/container.hpp"
 #include "detail/from_range.hpp"
 #include "detail/number_text.hpp"
+#include "detail/pmr.hpp"
 #include "detail/pointer_traits.hpp"
 #include "detail/remove.hpp"
 #include "detail/string_store.hpp"
@@ -933,6 +934,20 @@ HEADSTART_LITERAL(u32string, char32_t);
 HEADSTART_LITERALS_OFF
 } // namespace string_literals
 } // namespace literals
+
+namespace pmr {
+/// The same with memory from a memory_resource, see memory_resource.hpp.
+template <class Char, class Traits = char_traits<Char>>
+using basic_string =
+    headstart::basic_string<Char, Traits, polymorphic_allocator<Char>>;
+using string = basic_string<char>;
+using wstring = basic_string<wchar_t>;
+using u16string = basic_string<char16_t>;
+using u32string = basic_string<char32_t>;
+#ifdef __cpp_char8_t
+using u8string = basic_string<char8_t>;
+#endif
+} // namespace pmr
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
