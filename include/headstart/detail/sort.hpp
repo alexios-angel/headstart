@@ -3,8 +3,8 @@
 
 #include "heap.hpp"
 #include "light.hpp"
-#include "min_max.hpp"
-#include "rotate.hpp"
+#include "merge.hpp"
+#include "nearly_sorted.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -18,30 +18,36 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-/// The middle one of three elements.
+/// The middle one of three elements. `ups` counts how often three went up, less
+/// how often they went down.
 template <class It, class Compare>
-constexpr It middle_of(It a, It b, It c, Compare &less) {
-  const bool before_b = detail::truth(less(*a, *b));
-  if (before_b != detail::truth(less(*a, *c))) {
+constexpr It middle_of(It a, It b, It c, int &ups, Compare &less) {
+  const bool goes_up = detail::truth(less(*a, *b));
+  if (goes_up != detail::truth(less(*a, *c))) {
     return a;
   }
-  return detail::truth(less(*b, *c)) == before_b ? b : c;
+  if (detail::truth(less(*b, *c)) != goes_up) {
+    return c;
+  }
+  ups += goes_up ? 1 : -1;
+  return b;
 }
 /// An element that is probably near the middle, if all were in order. In a long
 /// range each of the three that it looks at is such a middle itself.
 template <class It, class Compare>
-constexpr It guess_middle(It first, iter_difference<It> count, Compare &less) {
+constexpr It guess_middle(It first, iter_difference<It> count, int &ups,
+                          Compare &less) {
   using difference = iter_difference<It>;
   const auto step = static_cast<difference>(count / 8);
   It a = first;
   It b = first + static_cast<difference>(4 * step);
   It c = first + static_cast<difference>(7 * step);
   if (step >= 16) {
-    a = detail::guess_middle(a, step, less);
-    b = detail::guess_middle(b, step, less);
-    c = detail::guess_middle(c, step, less);
+    a = detail::guess_middle(a, step, ups, less);
+    b = detail::guess_middle(b, step, ups, less);
+    c = detail::guess_middle(c, step, ups, less);
   }
-  return detail::middle_of(a, b, c, less);
+  return detail::middle_of(a, b, c, ups, less);
 }
 
 /// Splits a range whose first place is free, and gives the place that is free
@@ -85,25 +91,6 @@ constexpr It split_around(It first, It last, Test test) {
   return place;
 }
 
-/// Whether a range is in order now. It is turned round if it was upside down.
-template <class It, class Compare>
-constexpr bool is_soon_in_order(It first, It last, Compare &less) {
-  It it = first;
-  It next = first;
-  ++next;
-  const bool is_down = detail::truth(less(*next, *it));
-  for (; next != last; ++next) {
-    if (detail::truth(less(*next, *it)) != is_down) {
-      return false;
-    }
-    it = next;
-  }
-  if (is_down) {
-    headstart::reverse(first, last);
-  }
-  return true;
-}
-
 /// Puts the last few elements in order that aren't worth another split.
 template <bool Light, class It, class Compare>
 constexpr void finish_sorting(It first, It last, Compare &less) {
@@ -128,6 +115,17 @@ constexpr It place_first(It first, It last, Compare &less) {
       first, last, [&less](const value &x, const value &pivot) {
         return detail::truth(less(x, pivot));
       });
+}
+/// The same, but if nine elements far from each other were in order, `ups` is 4
+/// or -4. Then a processor guesses well, and large elements should rather stay
+/// where they are.
+template <bool Light, class It, class Compare>
+constexpr It place_pivot(It first, It last, int ups, Compare &less) {
+  constexpr bool may_stay = Light && !is_simple<iter_value<It>>;
+  if (may_stay && (ups == 4 || ups == -4)) {
+    return detail::place_first<false>(first, last, less);
+  }
+  return detail::place_first<Light>(first, last, less);
 }
 /// Whether the first element of a range is equal to the one before it, which
 /// none here is less than. Then all that are equal, too, go to the front, where
@@ -161,11 +159,13 @@ constexpr void sort_parts(It first, It last, Compare &less, int chances,
       heap<It, Compare>(first, last, less).sort_any();
       return;
     }
-    detail::swap_places(first, detail::guess_middle(first, count, less));
+    int ups = 0;
+    const It middle = detail::guess_middle(first, count, ups, less);
+    detail::swap_places(first, middle);
     if (!is_first && detail::skip_equal<Light>(first, last, less)) {
       continue;
     }
-    const It pivot = detail::place_first<Light>(first, last, less);
+    const It pivot = detail::place_pivot<Light>(first, last, ups, less);
     It behind = pivot;
     ++behind;
     const auto left = pivot - first;
@@ -184,9 +184,56 @@ constexpr void sort_parts(It first, It last, Compare &less, int chances,
   detail::finish_sorting<Light>(first, last, less);
 }
 template <bool Light, class It, class Compare>
+constexpr void sort_all(It first, It last, Compare &less);
+/// Sorts a range in which only a few elements aren't where they belong. If it
+/// isn't one, the answer is false. `end` is where its first order breaks.
+template <bool Light, class It, class Compare>
+bool sort_nearly_sorted(It first, It end, It last, bool goes_down,
+                        Compare &less) {
+  const bool began_up = !goes_down;
+  if (!detail::breaks_rarely(first, end, last, goes_down, less)) {
+    return false;
+  }
+  if (goes_down) {
+    headstart::reverse(first, last);
+  }
+  if (goes_down || !began_up) {
+    end = detail::last_in_order(first, last, less);
+    if (end == last) {
+      return true;
+    }
+    ++end;
+  }
+  if (last - first <= 128) {
+    return detail::insert_all(first, end, last, less);
+  }
+  It top = --end;
+  top = detail::leave_strangers_behind(first, top, last, less);
+  if (top == last) {
+    return false;
+  }
+  ++top;
+  detail::sort_all<Light>(top, last, less);
+  detail::merge_with_little_room<It>(
+      {first, top, last, top - first, last - top}, less);
+  return true;
+}
+template <bool Light, class It, class Compare>
 constexpr void sort_all(It first, It last, Compare &less) {
   const auto count = last - first;
-  if (count > few<Light> && detail::is_soon_in_order(first, last, less)) {
+  if (count < 2) {
+    return;
+  }
+  bool goes_down = false;
+  const It end = detail::end_of_run(first, last, goes_down, less);
+  if (end == last) {
+    if (goes_down) {
+      headstart::reverse(first, last);
+    }
+    return;
+  }
+  if (count >= 16 && !__builtin_is_constant_evaluated() &&
+      detail::sort_nearly_sorted<Light>(first, end, last, goes_down, less)) {
     return;
   }
   int chances = 1;

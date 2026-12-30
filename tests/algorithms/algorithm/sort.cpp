@@ -16,6 +16,28 @@ using kinds::careful;
 using kinds::level;
 
 namespace {
+/// Number i of `size` in a range that was in order, until somebody changed it.
+constexpr int changed_number(int order, int i, int size, kinds::dice &dice) {
+  const int half = size / 2;
+  switch (order) {
+  case 0:
+    return i % 40 == 20 ? dice.below(size) : i;
+  case 1:
+    return i % 40 == 20 ? dice.below(size) : size - i;
+  case 2: // New ones at the end.
+    return i < size - (size / 16) ? i : dice.below(size);
+  case 3: // A few that are too large in a row, and then more than a few.
+    return i >= half && i < half + 5 ? size + i : i;
+  case 4:
+    return i >= half && i < half + 12 ? size + i : i;
+  case 5: // The first ones are too large.
+    return i < 4 ? size - i : i;
+  case 6: // The first ones are too small for a range that goes down.
+    return i < 4 ? i : size - i;
+  default: // Too many changes.
+    return i % 7 == 3 ? dice.below(size) : i;
+  }
+}
 /// Number i of `size` in one of several orders.
 constexpr int number(int order, int i, int size, kinds::dice &dice) {
   switch (order) {
@@ -33,11 +55,13 @@ constexpr int number(int order, int i, int size, kinds::dice &dice) {
     return i % 7;
   case 6:
     return i == size - 1 ? -1 : i;
-  default:
+  case 7:
     return 5;
+  default:
+    return changed_number(order - 8, i, size, dice);
   }
 }
-constexpr int orders = 8;
+constexpr int orders = 16;
 
 struct less_answer {
   constexpr kinds::answer operator()(const careful &a, const careful &b) const {
@@ -69,6 +93,39 @@ CONSTEXPR_TEST(algorithm, sorts_a_few_in_every_order) {
     check_size<int>(kinds::pointer_maker(), size, size % orders, hs::less<>());
     check_size<int>(kinds::pointer_maker(), size, 0, hs::greater<int>());
   }
+}
+CONSTEXPR_TEST(algorithm, leaves_strangers_behind) {
+  // A constant is sorted another way, so this part is called by itself.
+  hs::less<> less;
+  int row[] = {0, 1, 2, 90, 3, 4, 5, 6, 7, 8, 9, 10, 2, 11, 12, 13};
+  CHECK(hs::detail::leave_strangers_behind(row, row + 3, row + 16, less) ==
+        row + 13);
+  CHECK(row[14] + row[15] == 92);
+  row[14] = 14;
+  row[15] = 14;
+  CHECK(kinds::holds(row,
+                     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 14}));
+  int large[] = {99, 98, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+  CHECK(hs::detail::leave_strangers_behind(large, large, large + 16, less) ==
+        large + 13);
+  CHECK(large[14] + large[15] == 99 + 98);
+  for (int i = 0; i < 14; ++i) {
+    CHECK_EQ(large[i], i + 1);
+  }
+}
+CONSTEXPR_TEST(algorithm, sees_whether_an_order_breaks_rarely) {
+  hs::less<> less;
+  bool goes_down = true;
+  const int up[] = {9, 1, 2, 3, 4, 5, 6, 7, 8, 3};
+  CHECK(hs::detail::breaks_rarely(up, up + 2, up + 10, goes_down, less));
+  CHECK(!goes_down);
+  const int down[] = {1, 9, 8, 7, 6, 5, 4, 3, 2, 8};
+  CHECK(hs::detail::breaks_rarely(down, down + 2, down + 10, goes_down, less));
+  CHECK(goes_down);
+  const int neither[] = {1, 9, 2, 7, 3, 8, 4, 6, 2, 5};
+  goes_down = false;
+  CHECK(!hs::detail::breaks_rarely(neither, neither + 2, neither + 10,
+                                   goes_down, less));
 }
 CONSTEXPR_TEST(algorithm, sorts_with_all_kinds) {
   kinds::each<level::random_access>([](auto it) {
@@ -304,8 +361,9 @@ template <class T, class Compare> void check_borders(Compare less) {
     row.front() = T(77);
     row.back() = T(88);
     kinds::dice dice;
+    const int order = size % 2 == 0 ? 0 : 8;
     for (int i = 1; i <= size; ++i) {
-      row[static_cast<std::size_t>(i)] = T(dice.below(100));
+      row[static_cast<std::size_t>(i)] = T(number(order, i, size, dice));
     }
     hs::sort(row.begin() + 1, row.end() - 1, less);
     CHECK(row.front() == T(77) && row.back() == T(88));
@@ -321,8 +379,12 @@ TEST(algorithm, a_wrong_comparison_stays_inside) {
     return dice.below(2) == 0;
   };
   const auto always = [](const auto &, const auto &) { return true; };
+  const auto often_right = [&](const auto &a, const auto &b) {
+    return (a < b) != (dice.below(40) == 0);
+  };
   check_borders<int>(random);
   check_borders<int>(always);
+  check_borders<int>(often_right);
   check_borders<careful>(random);
   check_borders<careful>(always);
 }

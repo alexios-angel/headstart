@@ -32,12 +32,18 @@ constexpr It find_pair(It first, It last, Test test) {
   }
   return last;
 }
+/// The last element before the first one that is less than the one before it,
+/// or the end if there is none.
+template <class It, class Compare>
+constexpr It last_in_order(It first, It last, Compare &less) {
+  return detail::find_pair(first, last, [&less](const It &a, const It &b) {
+    return detail::truth(less(*b, *a));
+  });
+}
 /// Whether no element is less than the one before it.
 template <class It, class Compare>
 constexpr bool is_in_order(It first, It last, Compare &less) {
-  return detail::find_pair(first, last, [&less](const It &a, const It &b) {
-           return detail::truth(less(*b, *a));
-         }) == last;
+  return detail::last_in_order(first, last, less) == last;
 }
 } // namespace detail
 
@@ -61,9 +67,7 @@ template <class It, class... Never>
 template <class It, class Compare, class... Never>
 [[nodiscard]] constexpr It is_sorted_until(It first, It last, Compare less,
                                            detail::never<Never>...) {
-  It it = detail::find_pair(first, last, [&less](const It &a, const It &b) {
-    return detail::truth(less(*b, *a));
-  });
+  It it = detail::last_in_order(first, last, less);
   return it == last ? last : ++it;
 }
 template <class It, class... Never>

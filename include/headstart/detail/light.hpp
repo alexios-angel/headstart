@@ -77,14 +77,14 @@ constexpr void merge_halves(const T *from, size_t count, T *to, Compare &less) {
   }
 }
 
-/// Moves the last element of a range to where it belongs. All before it are in
-/// order.
+/// Moves the last element of a range to where it belongs, and says where that
+/// is. All before it are in order.
 template <class It, class Compare>
-constexpr void insert_last(It first, It last, Compare &less) {
+constexpr It insert_last(It first, It last, Compare &less) {
   It before = last;
   --before;
   if (!detail::truth(less(*last, *before))) {
-    return;
+    return last;
   }
   iter_value<It> kept = static_cast<iter_moved<It>>(*last);
   do {
@@ -92,6 +92,7 @@ constexpr void insert_last(It first, It last, Compare &less) {
     last = before;
   } while (last != first && detail::truth(less(kept, *--before)));
   *last = static_cast<iter_value<It> &&>(kept);
+  return last;
 }
 
 /// Puts pairs of elements in order, one after the other. The two digits of each
