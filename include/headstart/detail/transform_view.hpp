@@ -23,14 +23,6 @@ template <class F, class R>
 concept maps =
     regular_invocable<F &, range_reference_t<R>> &&
     detail::has_reference<invoke_result_t<F &, range_reference_t<R>>>;
-
-/// An algorithm of C++17 wants objects behind an iterator, unless it reads each
-/// of them only once.
-template <class R, class Result>
-inline constexpr detail::level old_strength =
-    is_reference_v<Result> ? detail_walk::old_strength<R>
-                           : detail_walk::weaker(detail_walk::old_strength<R>,
-                                                 detail::level::input);
 } // namespace detail_transform
 
 /// What a function gives for each element of a range. It is called whenever
@@ -110,7 +102,7 @@ class transform_view<V, F>::iterator
     : public detail_walk::along<
           iterator<Const>, iterator_t<detail::maybe_const<Const, V>>,
           detail_walk::strength<detail::maybe_const<Const, V>>,
-          detail_transform::old_strength<
+          detail_walk::strength_of_results<
               detail::maybe_const<Const, V>,
               invoke_result_t<
                   detail::maybe_const<Const, F> &,

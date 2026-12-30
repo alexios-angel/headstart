@@ -51,6 +51,12 @@ inline constexpr level old_strength =
     forward_range<R>
         ? weaker(detail::find_level<iterator_t<R>>::value, level::random_access)
         : level::none;
+/// And for a view that gives a Result for each element. An algorithm of C++17
+/// wants objects behind an iterator, unless it reads each of them only once.
+template <class R, class Result>
+inline constexpr level strength_of_results =
+    is_reference_v<Result> ? old_strength<R>
+                           : weaker(old_strength<R>, level::input);
 
 /// Whether an iterator can be asked for a member of its element.
 template <class It>
