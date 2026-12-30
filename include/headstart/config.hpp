@@ -1,0 +1,171 @@
+#ifndef HEADSTART_CONFIG_HPP
+#define HEADSTART_CONFIG_HPP
+
+/// \file
+/// Every macro that a user may set, and below them what the library has to know
+/// about the compiler. Set them for the whole program, for example with
+/// `-DHEADSTART_CHECKS=1`: files that disagree on the first two don't link.
+
+/// 1: a broken precondition, such as an index behind the end, calls the failure
+/// handler. 0, the default: only constants are checked.
+#ifndef HEADSTART_CHECKS
+#define HEADSTART_CHECKS 0
+#endif
+
+/// 1: errors are thrown. 0: they call the failure handler. The default is what
+/// the compiler was told, as with `-fno-exceptions`.
+#ifndef HEADSTART_EXCEPTIONS
+#if defined(__cpp_exceptions) || defined(__EXCEPTIONS) || defined(_CPPUNWIND)
+#define HEADSTART_EXCEPTIONS 1
+#else
+#define HEADSTART_EXCEPTIONS 0
+#endif
+#endif
+
+/// 0: no vector instructions, only loops. The default is 1, and then the flags
+/// of the compiler, such as `-mavx2`, choose which ones.
+#ifndef HEADSTART_SIMD
+#define HEADSTART_SIMD 1
+#endif
+
+/// 1: warnings about code inside of Headstart are shown. The default is 0, as
+/// for every library that comes with a compiler.
+#ifndef HEADSTART_WARNINGS
+#define HEADSTART_WARNINGS 0
+#endif
+
+// The rest is not for users.
+
+#ifdef __has_builtin
+#define HEADSTART_HAS_BUILTIN(name) __has_builtin(name)
+#else
+#define HEADSTART_HAS_BUILTIN(name) 0
+#endif
+
+#if defined(_MSC_VER) && !defined(__clang__)
+#define HEADSTART_MSVC _MSC_VER
+#define HEADSTART_GCC 0
+#elif defined(__clang__)
+#define HEADSTART_MSVC 0
+#define HEADSTART_GCC 0
+#else
+#define HEADSTART_MSVC 0
+#define HEADSTART_GCC __GNUC__
+#endif
+
+#if defined(_MSVC_LANG)
+#define HEADSTART_STANDARD _MSVC_LANG
+#else
+#define HEADSTART_STANDARD __cplusplus
+#endif
+
+// Each header asks for it behind its includes. GCC 10 and 11 have no other way
+// to stay silent about `explicit(condition)` in C++17.
+#if HEADSTART_MSVC || (HEADSTART_WARNINGS && !(HEADSTART_GCC && __GNUC__ < 12))
+#define HEADSTART_SYSTEM_HEADER 0
+#else
+#define HEADSTART_SYSTEM_HEADER 1
+#endif
+
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define HEADSTART_BIG_ENDIAN 1
+#else
+#define HEADSTART_BIG_ENDIAN 0
+#endif
+
+#if defined(__cpp_concepts) && __cpp_concepts >= 201907L
+#define HEADSTART_CONCEPTS 1
+#else
+#define HEADSTART_CONCEPTS 0
+#endif
+
+#if defined(__cpp_impl_three_way_comparison) &&                                \
+    __cpp_impl_three_way_comparison >= 201907L
+#define HEADSTART_SPACESHIP 1
+#else
+#define HEADSTART_SPACESHIP 0
+#endif
+
+// What needs destructors, memory or a change of a union's member in a constant
+// is constexpr since C++20.
+#if defined(__cpp_constexpr_dynamic_alloc) &&                                  \
+    __cpp_constexpr_dynamic_alloc >= 201907L
+#define HEADSTART_CONSTEXPR20 constexpr
+#define HEADSTART_CONSTANT_MEMORY 1
+#else
+#define HEADSTART_CONSTEXPR20 inline
+#define HEADSTART_CONSTANT_MEMORY 0
+#endif
+
+#if HEADSTART_MSVC
+#define HEADSTART_COLD __declspec(noinline)
+#define HEADSTART_ALWAYS_INLINE __forceinline
+#define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+#define HEADSTART_TAG(name)
+#else
+#define HEADSTART_COLD __attribute__((__cold__, __noinline__))
+#define HEADSTART_ALWAYS_INLINE __attribute__((__always_inline__)) inline
+#if defined(_MSC_VER)
+#define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+#else
+#define HEADSTART_NO_UNIQUE_ADDRESS [[no_unique_address]]
+#endif
+/// For a function whose code depends on a flag such as `-mavx2`: files with
+/// other flags have one of their own.
+#define HEADSTART_TAG(name) __attribute__((__abi_tag__(name)))
+#endif
+
+// `explicit(condition)` is of C++20, but every compiler has it in C++17, too.
+// Between these two lines a header may use it without a warning.
+#if HEADSTART_MSVC
+#define HEADSTART_EXTENSIONS_ON                                                \
+  __pragma(warning(push)) __pragma(warning(disable : 5053))
+#define HEADSTART_EXTENSIONS_OFF __pragma(warning(pop))
+#elif defined(__clang__)
+#define HEADSTART_EXTENSIONS_ON                                                \
+  _Pragma("clang diagnostic push")                                             \
+      _Pragma("clang diagnostic ignored \"-Wc++2a-extensions\"")
+#define HEADSTART_EXTENSIONS_OFF _Pragma("clang diagnostic pop")
+#elif HEADSTART_GCC >= 12
+#define HEADSTART_EXTENSIONS_ON                                                \
+  _Pragma("GCC diagnostic push")                                               \
+      _Pragma("GCC diagnostic ignored \"-Wc++20-extensions\"")
+#define HEADSTART_EXTENSIONS_OFF _Pragma("GCC diagnostic pop")
+#else
+#define HEADSTART_EXTENSIONS_ON
+#define HEADSTART_EXTENSIONS_OFF
+#endif
+
+// How std is opened, to declare a name in it that the compiler looks for.
+// libc++ has another namespace inside, whose name is in its smallest file.
+#if __has_include(<__config_site>)
+#include <__config_site>
+#ifdef _LIBCPP_ABI_NAMESPACE
+#define HEADSTART_BEGIN_STD                                                    \
+  namespace std {                                                              \
+  inline namespace _LIBCPP_ABI_NAMESPACE {
+#else
+#define HEADSTART_BEGIN_STD                                                    \
+  namespace std {                                                              \
+  inline namespace __1 {
+#endif
+#define HEADSTART_END_STD                                                      \
+  }                                                                            \
+  }
+#else
+#define HEADSTART_BEGIN_STD namespace std {
+#define HEADSTART_END_STD }
+#endif
+
+// The namespace says on which options a file was compiled.
+#if HEADSTART_CHECKS && HEADSTART_EXCEPTIONS
+#define HEADSTART_ABI v1_checked
+#elif HEADSTART_CHECKS
+#define HEADSTART_ABI v1_checked_quiet
+#elif HEADSTART_EXCEPTIONS
+#define HEADSTART_ABI v1
+#else
+#define HEADSTART_ABI v1_quiet
+#endif
+
+#endif

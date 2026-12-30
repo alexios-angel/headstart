@@ -1,0 +1,25 @@
+Who looks after what, and where it is.
+
+M: who reads its changes
+S: state. Complete, Growing (what is there works, more will come) or Planned
+F: its headers
+T: its tests, which `./check NAME` runs, with the name of the last folder
+D: its docs
+
+`./check` fails when a header, a folder of tests or a page of docs is missing
+here. `tools/new_header.py` adds an area to the end. A `*` stands for any name.
+
+BUILDING BLOCKS OF ALL HEADERS
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/config.hpp
+F:	include/headstart/headstart.hpp
+F:	include/headstart/detail/*.hpp
+D:	docs/*.md
+D:	docs/design/*.md
+
+BITS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/bit.hpp
+T:	tests/numerics/bit

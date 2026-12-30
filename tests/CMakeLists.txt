@@ -1,0 +1,123 @@
+# Each folder tests/CHAPTER/AREA is one program, test-AREA. One of the first
+# lines of a file may be
+#
+#   // needs: c++20           It is left out when an older C++ is chosen.
+#   // needs: googletest      It is left out without GoogleTest.
+#   // refused: some words    It must not compile, and these words say why.
+cmake_minimum_required(VERSION 3.24...4.3)
+
+option(HEADSTART_GOOGLETEST "Test with GoogleTest. OFF is for compilers that are too old for it" ON)
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF) # which takes as long as building small tests
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 20)
+endif()
+
+# set_warnings(TARGET): what no header may cause.
+function(set_warnings name)
+  target_compile_definitions(${name} PRIVATE HEADSTART_WARNINGS=1)
+  if(MSVC)
+    target_compile_options(${name} PRIVATE /utf-8 /W4 $<$<BOOL:${HEADSTART_STRICT}>:/WX>)
+  else()
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
+                                           -Wno-sign-conversion
+                                           $<$<BOOL:${HEADSTART_STRICT}>:-Werror>)
+  endif()
+endfunction()
+
+add_library(headstart-test-main STATIC main.cpp)
+target_compile_features(headstart-test-main PUBLIC cxx_std_17)
+target_include_directories(headstart-test-main PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(headstart-test-main
+                           PUBLIC HEADSTART_GOOGLETEST=$<BOOL:${HEADSTART_GOOGLETEST}>)
+set_warnings(headstart-test-main)
+
+if(HEADSTART_GOOGLETEST)
+  include(FetchContent)
+  FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz
+    URL_HASH SHA256=6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5
+    FIND_PACKAGE_ARGS NAMES GTest)
+  set(INSTALL_GTEST OFF)
+  set(gtest_force_shared_crt ON) # as every other program with MSVC
+    # Newer headers of libstdc++ don't compile as C++20 with clang 14 and 15.
+  set(chosen_standard ${CMAKE_CXX_STANDARD})
+  set(CMAKE_CXX_STANDARD 17)
+  FetchContent_MakeAvailable(googletest)
+  set(CMAKE_CXX_STANDARD ${chosen_standard})
+  target_link_libraries(headstart-test-main PUBLIC GTest::gmock)
+  # Reading GoogleTest takes far longer than reading a test, so it is read once.
+  target_precompile_headers(headstart-test-main PRIVATE check.hpp)
+endif()
+
+# read_comment(FILE KEY VARIABLE): what follows "// KEY: " in the first lines.
+function(read_comment file key variable)
+  file(STRINGS ${file} lines LIMIT_COUNT 5)
+  set(${variable} "" PARENT_SCOPE)
+  foreach(line IN LISTS lines)
+    if(line MATCHES "^// ${key}: (.*)$")
+      set(${variable} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+    endif()
+  endforeach()
+endfunction()
+
+# add_refused(AREA FILE TEXT): a file that must not compile.
+function(add_refused area file text)
+  get_filename_component(name ${file} NAME_WE)
+  set(name refused-${area}-${name})
+  add_library(${name} OBJECT EXCLUDE_FROM_ALL ${file})
+  target_link_libraries(${name} PRIVATE headstart)
+  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} --build ${PROJECT_BINARY_DIR} --target ${name})
+  set_tests_properties(${name} PROPERTIES PASS_REGULAR_EXPRESSION "${text}" RESOURCE_LOCK build)
+endfunction()
+
+# add_area(FOLDER): the program of an area.
+function(add_area folder)
+  get_filename_component(area ${folder} NAME)
+  file(GLOB files CONFIGURE_DEPENDS ${folder}/*.cpp)
+  set(sources)
+  foreach(file IN LISTS files)
+    read_comment(${file} needs needs)
+    read_comment(${file} refused refused)
+    if((needs MATCHES "c\\+\\+([0-9]+)" AND CMAKE_MATCH_1 GREATER CMAKE_CXX_STANDARD)
+       OR (needs MATCHES "googletest" AND NOT HEADSTART_GOOGLETEST))
+      continue()
+    elseif(refused)
+      add_refused(${area} ${file} "${refused}")
+    else()
+      list(APPEND sources ${file})
+    endif()
+  endforeach()
+  if(NOT sources)
+    return()
+  endif()
+  add_executable(test-${area} ${sources})
+  target_link_libraries(test-${area} PRIVATE headstart headstart-test-main)
+  set_warnings(test-${area})
+  if(HEADSTART_GOOGLETEST)
+    target_precompile_headers(test-${area} REUSE_FROM headstart-test-main)
+  endif()
+  add_test(NAME test-${area} COMMAND test-${area})
+endfunction()
+
+file(GLOB folders CONFIGURE_DEPENDS LIST_DIRECTORIES true */*)
+foreach(folder IN LISTS folders)
+  if(IS_DIRECTORY ${folder})
+    add_area(${folder})
+  endif()
+endforeach()
+
+# Each header has to compile alone, and twice in one file.
+file(GLOB headers CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/include
+     ${PROJECT_SOURCE_DIR}/include/headstart/*.hpp)
+set(sources)
+foreach(header IN LISTS headers)
+  string(MAKE_C_IDENTIFIER ${header} name)
+  set(source ${CMAKE_CURRENT_BINARY_DIR}/alone/${name}.cpp)
+  file(GENERATE OUTPUT ${source} CONTENT "#include <${header}>\n#include <${header}>\n")
+  list(APPEND sources ${source})
+endforeach()
+add_library(headers-alone OBJECT ${sources})
+target_link_libraries(headers-alone PRIVATE headstart)
+set_warnings(headers-alone)

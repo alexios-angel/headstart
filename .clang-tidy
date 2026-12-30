@@ -1,0 +1,98 @@
+# What clang-tidy looks for in the headers: mistakes, code that is hard to
+# read, and names that don't fit in. clangd reads this file, too, so editors
+# show the findings while somebody types.
+#
+# Whole families of checks are on, so that a newer clang-tidy brings its new
+# ones along. A check that is off has its reason beside it.
+Checks:
+  - '-*'
+  - 'bugprone-*'
+  - 'clang-analyzer-*'
+  - 'clang-diagnostic-*'
+  - 'misc-*'
+  - 'modernize-*'
+  - 'performance-*'
+  - 'portability-*'
+  - 'readability-*'
+
+  # The best of families that would mostly repeat the ones above.
+  - 'cppcoreguidelines-init-variables'
+  - 'cppcoreguidelines-misleading-capture-default-by-value'
+  - 'cppcoreguidelines-prefer-member-initializer'
+  - 'cppcoreguidelines-pro-type-cstyle-cast'
+  - 'cppcoreguidelines-slicing'
+  - 'google-build-using-namespace'
+  - 'google-global-names-in-headers'
+  - 'llvm-namespace-comment'
+
+  # The headers have to compile as C++17.
+  - '-modernize-use-constraints'
+  - '-modernize-use-designated-initializers'
+  - '-modernize-type-traits'
+  - '-readability-redundant-typename'
+
+  # They want <utility>, <algorithm> and other headers of std, which is what
+  # this library replaces.
+  - '-cppcoreguidelines-missing-std-forward'
+  - '-misc-include-cleaner'
+  - '-modernize-avoid-c-arrays'
+  - '-modernize-use-integer-sign-comparison'
+  - '-modernize-use-ranges'
+  - '-modernize-use-std-*'
+  - '-readability-use-anyofallof'
+  - '-readability-use-std-min-max'
+
+  # What the standard demands of its own library: constructors and conversions
+  # without `explicit`, `pair` with constructors for everything, assignments to
+  # const objects, enumerations that are as large as an int. And types of ours
+  # that take part in the protocols of std, such as structured bindings.
+  - '-bugprone-forwarding-reference-overload'
+  - '-bugprone-std-namespace-modification'
+  - '-misc-explicit-constructor'
+  - '-misc-unconventional-assign-operator'
+  - '-performance-enum-size'
+
+  # The parentheses of (max)() keep the macro max of Windows away.
+  - '-readability-redundant-parentheses'
+
+  # `namespace a::inline b` is of C++20.
+  - '-modernize-concat-nested-namespaces'
+
+  # #if defined() looks the same in each branch, and a chain of ?: like a table.
+  - '-readability-avoid-nested-conditional-operator'
+  - '-readability-use-concise-preprocessor-directives'
+
+  # A sort of parts calls itself for each half, and a tree for each branch.
+  - '-misc-no-recursion'
+
+  # They complain about what is usual in this kind of code: small structs with
+  # public members, tables full of numbers, short names in short functions.
+  - '-bugprone-easily-swappable-parameters'
+  - '-misc-non-private-member-variables-in-classes'
+  - '-modernize-use-nodiscard'
+  - '-modernize-use-trailing-return-type'
+  - '-readability-identifier-length'
+  - '-readability-magic-numbers'
+  - '-readability-named-parameter'
+
+HeaderFilterRegex: 'include/headstart'
+FormatStyle: file
+
+CheckOptions:
+  # A function should fit on a screen and into a head.
+  readability-function-cognitive-complexity.Threshold: 15
+  readability-function-size.LineThreshold: 48
+  readability-function-size.NestingThreshold: 3
+  readability-function-size.ParameterThreshold: 6
+  readability-function-size.VariableThreshold: 10
+
+  # Names look like those of the standard library.
+  readability-identifier-naming.DefaultCase: lower_case
+  readability-identifier-naming.TemplateParameterCase: aNy_CasE
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^(assert|errno|offsetof|setjmp|va_(arg|copy|end|start))$'
+  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.ClassConstantIgnoredRegexp: '.*NaN$'
+  readability-identifier-naming.ClassMethodIgnoredRegexp: '.*NaN$'
+  readability-identifier-naming.ConstexprMethodIgnoredRegexp: '.*NaN$'
+  readability-identifier-naming.ConstexprVariableIgnoredRegexp: '.*NaN$'

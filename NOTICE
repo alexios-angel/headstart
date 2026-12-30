@@ -1,0 +1,11 @@
+Headstart
+Copyright (c) 2026 Alexios Angel
+
+Licensed under the Apache License 2.0 with LLVM Exceptions, see LICENSE.
+
+What comes from others
+----------------------
+
+tools/std_names.txt is made from libcxx/modules/std/*.inc of the LLVM project
+(https://llvm.org, Apache License 2.0 with LLVM Exceptions). It lists the names
+of the C++ standard library.

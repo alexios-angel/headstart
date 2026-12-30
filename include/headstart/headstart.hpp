@@ -1,0 +1,10 @@
+#ifndef HEADSTART_HEADSTART_HPP
+#define HEADSTART_HEADSTART_HPP
+
+/// \file
+/// All of Headstart. A program compiles faster when it includes only the
+/// headers that it needs.
+
+#include "bit.hpp"
+
+#endif

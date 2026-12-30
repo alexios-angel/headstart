@@ -1,0 +1,53 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# ///
+"""Write all of Headstart into one file, build/single/headstart.hpp, for websites with a compiler.
+
+With --check it also compiles a program that has nothing but this file."""
+
+import argparse
+import os
+import re
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RESULT = ROOT / "build/single/headstart.hpp"
+PROGRAM = '#include "headstart.hpp"\nint main() { return headstart::is_same_v<int, int> ? 0 : 1; }\n'
+
+
+# In a file of its own the pragma is of no use: GCC warns about it there.
+PRAGMA = "#if HEADSTART_SYSTEM_HEADER\n#pragma GCC system_header\n#endif\n\n"
+
+
+def inlined(path, seen):
+    """The text of a header, with ours in place of the first #include that names them."""
+    if path in seen:
+        return ""
+    seen.add(path)
+    return re.sub(r'^#include "(.*)"\n',
+                  lambda found: inlined((path.parent / found[1]).resolve(), seen),
+                  path.read_text(encoding="utf-8").replace(PRAGMA, ""), flags=re.MULTILINE)
+
+
+def main():
+    """Write the file, and try it."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    chosen = parser.parse_args()
+    licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    RESULT.parent.mkdir(parents=True, exist_ok=True)
+    RESULT.write_text(f"/* Headstart in one file, made by tools/single_header.py.\n\n{licence}*/\n"
+                      + inlined(ROOT / "include/headstart/headstart.hpp", set()), encoding="utf-8")
+    if chosen.check:
+        source = RESULT.with_name("try.cpp")
+        source.write_text(PROGRAM)
+        compiler = os.environ.get("CXX", "c++").split()
+        for standard in ("17", "20"):
+            subprocess.run([*compiler, f"-std=c++{standard}", "-Wall", "-Wextra", "-Werror",
+                            "-fsyntax-only", str(source)], check=True)
+
+
+if __name__ == "__main__":
+    main()
