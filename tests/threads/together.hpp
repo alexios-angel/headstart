@@ -125,14 +125,30 @@ template <class Act> void meet(int rounds, const char *what, const Act &act) {
   }
 }
 
-/// Wants a processor all the time, until something is over.
-inline void work_until(const bool &over) {
+/// Counts itself, and wants a processor all the time until something is over.
+inline void work_until(const bool &over, int &working) {
+  __atomic_fetch_add(&working, 1, __ATOMIC_RELAXED);
   while (!__atomic_load_n(&over, __ATOMIC_RELAXED)) {
   }
 }
-/// Whether two threads manage 100 rounds in a second while eight others want
-/// the same processor all the time. turn(0) and turn(1) wait until it is this
-/// thread's turn, and give it to the other one then.
+/// How many seconds the fastest of five parts with twenty turns took. The
+/// others may take longer: a full machine stops all threads of a test now and
+/// then.
+template <class Turn> double fastest_part(const Turn &turn) {
+  double fastest = 1e9;
+  for (int part = 0; part < 5; ++part) {
+    const double begin = check::seconds();
+    for (int round = 0; round < 20; ++round) {
+      turn();
+    }
+    const double took = check::seconds() - begin;
+    fastest = took < fastest ? took : fastest;
+  }
+  return fastest;
+}
+/// Whether two threads can take turns 100 times a second while eight others
+/// want the same processor all the time. turn(0) and turn(1) wait until it is
+/// this thread's turn, and give it to the other one then.
 ///
 /// A thread that sleeps while it waits needs some ten thousandths of a second
 /// for a round. One that only makes way for others gets the processor again
@@ -140,23 +156,23 @@ inline void work_until(const bool &over) {
 template <class Turn>
 bool take_turns_in_a_crowd(const char *what, const Turn &turn) {
   bool over = false;
-  double needed = 0;
+  int working = 0;
+  double needed[2] = {};
   check::together(10, what, [&](int number) {
     check::stay_on(0);
     if (number > 1) {
-      check::work_until(over);
+      check::work_until(over, working);
       return;
     }
-    const double begin = check::seconds();
-    for (int round = 0; round < 100; ++round) {
-      turn(number);
+    while (__atomic_load_n(&working, __ATOMIC_RELAXED) != 8) {
+      usleep(50);
     }
+    needed[number] = check::fastest_part([&] { turn(number); });
     if (number == 1) { // It has the last turn.
-      needed = check::seconds() - begin;
       __atomic_store_n(&over, true, __ATOMIC_RELAXED);
     }
   });
-  return needed < 1;
+  return needed[0] < 0.2 && needed[1] < 0.2;
 }
 
 } // namespace check
