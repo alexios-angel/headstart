@@ -67,9 +67,21 @@ constexpr byte &operator>>=(byte &value, T places) noexcept {
 [[nodiscard]] constexpr byte operator~(byte value) noexcept {
   return static_cast<byte>(~static_cast<unsigned>(value));
 }
-constexpr byte &operator|=(byte &a, byte b) noexcept { return a = a | b; }
-constexpr byte &operator&=(byte &a, byte b) noexcept { return a = a & b; }
-constexpr byte &operator^=(byte &a, byte b) noexcept { return a = a ^ b; }
+
+// For the assignment of an enum clang looks at hundreds of built-in operators.
+// As templates these make it do so only where they are used.
+template <class T, enable_if_t<is_same_v<T, byte>, int> = 0>
+constexpr T &operator|=(T &a, type_identity_t<T> b) noexcept {
+  return a = a | b;
+}
+template <class T, enable_if_t<is_same_v<T, byte>, int> = 0>
+constexpr T &operator&=(T &a, type_identity_t<T> b) noexcept {
+  return a = a & b;
+}
+template <class T, enable_if_t<is_same_v<T, byte>, int> = 0>
+constexpr T &operator^=(T &a, type_identity_t<T> b) noexcept {
+  return a = a ^ b;
+}
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
