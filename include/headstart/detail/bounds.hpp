@@ -3,6 +3,7 @@
 
 #include "advance.hpp"
 #include "predicates.hpp"
+#include "unforeseen.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -18,22 +19,43 @@ inline namespace HEADSTART_ABI {
 template <class First, class Second> struct pair;
 
 namespace detail {
-/// The first place where a test of an iterator fails. It holds everywhere
-/// before that place, and nowhere behind it.
+/// The same as find_border(), for iterators that can't jump.
 template <class It, class Test>
-constexpr It find_border(It first, iter_difference<It> count, Test holds) {
+constexpr It find_border_by_steps(It first, iter_difference<It> count,
+                                  Test &holds) {
+  using difference = iter_difference<It>;
   while (count > 0) {
-    const auto half = static_cast<iter_difference<It>>(count / 2);
+    const auto half = static_cast<difference>(count / 2);
     It middle = first;
     headstart::advance(middle, half);
     if (holds(middle)) {
       first = ++middle;
-      count = static_cast<iter_difference<It>>(count - half - 1);
+      count = static_cast<difference>(count - half - 1);
     } else {
       count = half;
     }
   }
   return first;
+}
+/// The first place where a test of an iterator fails. It holds everywhere
+/// before that place, and nowhere behind it.
+template <class It, class Test>
+constexpr It find_border(It first, iter_difference<It> count, Test holds) {
+  using difference = iter_difference<It>;
+  if constexpr (level_of<It> < level::random_access) {
+    return detail::find_border_by_steps(first, count, holds);
+  } else {
+    while (count > 0) {
+      // Whatever the answer is, half of them are left. If they are an even
+      // number, the one in the middle may be asked again.
+      const auto half = static_cast<difference>(count / 2);
+      const auto rest = static_cast<size_t>(count - half);
+      first += static_cast<difference>(
+          detail::unforeseen(holds(first + half), rest));
+      count = half;
+    }
+    return first;
+  }
 }
 template <class It, class T, class Compare>
 constexpr It find_lower(It first, iter_difference<It> count, const T &value,
