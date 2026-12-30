@@ -12,3 +12,4 @@ in the way. A test notices when one of them becomes possible.
 | `memcpy`, `strlen` and all else in `start.hpp` | everywhere | the compiler and the linker look for them in a program that runs |
 | `function::target` for a type that isn't the one inside | GCC 11 | it can't say that the addresses of two templates' variables differ |
 | `<`, `hash_code()` and `name()` of a `type_index` | everywhere | they ask `std::type_info`, whose functions aren't constexpr |
+| `!=` of two `type_index` with different types | GCC 10, 11 | the compiler thinks that the names of two types may be at the same place |

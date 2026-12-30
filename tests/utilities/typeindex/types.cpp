@@ -9,8 +9,8 @@ namespace hs = headstart;
 CONSTEXPR_TEST(typeindex, tells_types_apart) {
   const hs::type_index number = typeid(int);
   CHECK(number == typeid(int));
-#if HEADSTART_GCC != 10
-  // GCC 10 thinks that the names of two types may be at the same place.
+#if !HEADSTART_GCC || HEADSTART_GCC >= 12
+  // Older ones think that the names of two types may be at the same place.
   CHECK(number != typeid(char));
 #endif
 }
