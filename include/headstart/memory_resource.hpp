@@ -85,7 +85,11 @@ class new_resource final : public pmr::memory_resource {
 };
 class no_resource final : public pmr::memory_resource {
   void *do_allocate(size_t /*bytes*/, size_t /*alignment*/) override {
+#if __has_include(<new>)
     detail::raise<bad_alloc>();
+#else
+    detail::fail("this resource has no memory");
+#endif
   }
   void do_deallocate(void * /*place*/, size_t /*bytes*/,
                      size_t /*alignment*/) override {}
