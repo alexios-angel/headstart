@@ -2,6 +2,7 @@
 #define HEADSTART_ALGORITHM_HPP
 
 #include "detail/bounds.hpp"
+#include "detail/changed_copies.hpp"
 #include "detail/copy.hpp"
 #include "detail/counting.hpp"
 #include "detail/each.hpp"
