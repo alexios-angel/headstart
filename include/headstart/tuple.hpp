@@ -382,20 +382,6 @@ get(const tuple<T...> &&t) noexcept {
       headstart::get<Index>(t));
 }
 
-namespace detail {
-/// The place of a T in a list, where it has to be exactly once.
-template <class T, class... List> constexpr size_t find_type() noexcept {
-  constexpr bool same[] = {is_same_v<T, List>...};
-  constexpr size_t count = (size_t(is_same_v<T, List>) + ...);
-  static_assert(count == 1, "this type has to be in the list exactly once");
-  size_t i = 0;
-  while (!same[i]) {
-    ++i;
-  }
-  return i;
-}
-} // namespace detail
-
 /// The part of this type. It has to be the only one.
 template <class T, class... List>
 [[nodiscard]] constexpr T &get(tuple<List...> &t) noexcept {

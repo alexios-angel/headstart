@@ -57,6 +57,21 @@ template <size_t Index, class... T> struct nth_type {
 #endif
 template <size_t Index, class... T>
 using nth_type_t = typename nth_type<Index, T...>::type;
+
+/// How often a T is in a list.
+template <class T, class... List>
+inline constexpr size_t count_type = (size_t(is_same_v<T, List>) + ... + 0);
+/// The place of a T in a list, where it has to be exactly once.
+template <class T, class... List> constexpr size_t find_type() noexcept {
+  static_assert(count_type<T, List...> == 1,
+                "this type has to be in the list exactly once");
+  const bool same[] = {is_same_v<T, List>..., true};
+  size_t i = 0;
+  while (!same[i]) {
+    ++i;
+  }
+  return i;
+}
 } // namespace detail
 
 } // namespace HEADSTART_ABI
