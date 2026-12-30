@@ -29,12 +29,12 @@ template <size_t Extent> struct span_length {
   constexpr explicit span_length([[maybe_unused]] size_t length) noexcept {
     HEADSTART_EXPECT(length == Extent, "the span has another fixed length");
   }
-  static constexpr size_t count = Extent;
+  static constexpr size_t elements = Extent;
 };
 template <> struct span_length<dynamic_extent> {
   constexpr span_length() noexcept = default;
-  constexpr explicit span_length(size_t length) noexcept : count(length) {}
-  size_t count = 0;
+  constexpr explicit span_length(size_t length) noexcept : elements(length) {}
+  size_t elements = 0;
 };
 
 /// Whether elements of one type can be seen as those of another. Only const may
@@ -149,7 +149,9 @@ public:
   HEADSTART_EXTENSIONS_OFF
 
   [[nodiscard]] constexpr T *data() const noexcept { return data_; }
-  [[nodiscard]] constexpr size_t size() const noexcept { return length::count; }
+  [[nodiscard]] constexpr size_t size() const noexcept {
+    return length::elements;
+  }
   [[nodiscard]] constexpr size_t size_bytes() const noexcept {
     return size() * sizeof(T);
   }
