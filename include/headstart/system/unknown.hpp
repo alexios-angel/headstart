@@ -2,6 +2,7 @@
 #define HEADSTART_SYSTEM_UNKNOWN_HPP
 
 #include "../detail/processor.hpp"
+#include "../detail/system_types.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -30,6 +31,10 @@ inline long long time_now(bool) {
   return 1000LL * __atomic_add_fetch(&questions, 1, __ATOMIC_RELAXED);
 }
 inline void *get_pages(size_t) { return nullptr; }
+using file = int;
+inline file standard_file(int number) { return number; }
+/// Fails with POSIX's error of input and output.
+inline answer write_some(file, const void *, size_t) { return -5; }
 [[noreturn]] inline void end_program(int) { HEADSTART_ABORT("the end"); }
 
 } // namespace detail::system
