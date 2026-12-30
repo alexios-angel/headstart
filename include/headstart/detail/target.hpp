@@ -7,8 +7,7 @@
 
 #include "../system/linux.hpp"
 
-#ifndef HEADSTART_KNOWS_SYSTEM
+// For all others, so it comes last.
 #include "../system/unknown.hpp"
-#endif
 
 #endif

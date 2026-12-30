@@ -12,6 +12,7 @@
 /// without any system. Threads wait for each other all the same, by looking
 /// again and again. There is no memory, and nothing else either.
 
+#ifndef HEADSTART_KNOWS_SYSTEM
 namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail::system {
@@ -28,5 +29,6 @@ inline void *get_pages(size_t) { return nullptr; }
 } // namespace detail::system
 } // namespace HEADSTART_ABI
 } // namespace headstart
+#endif
 
 #endif
