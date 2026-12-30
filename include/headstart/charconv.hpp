@@ -4,6 +4,7 @@
 #include "detail/arithmetic.hpp"
 #include "detail/digits.hpp"
 #include "detail/errc.hpp"
+#include "detail/raise.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -261,6 +262,7 @@ constexpr number_read<T> read_in_base(const char *at, const char *end,
 template <class T, enable_if_t<detail::is_plain_integer<T>, int> = 0>
 constexpr to_chars_result to_chars(char *first, char *last, T value,
                                    int base = 10) {
+  HEADSTART_EXPECT(base >= 2 && base <= 36, "the base isn't from 2 to 36");
   using number = detail::narrow_enough<T>;
   bool negative = false;
   if constexpr (detail::has_sign<T>) {
@@ -316,6 +318,7 @@ constexpr from_chars_result read_whole(const char *first, const char *last,
 template <class T, enable_if_t<detail::is_plain_integer<T>, int> = 0>
 constexpr from_chars_result from_chars(const char *first, const char *last,
                                        T &value, int base = 10) {
+  HEADSTART_EXPECT(base >= 2 && base <= 36, "the base isn't from 2 to 36");
   // Most texts are short, and 12 digits fit in any base. For them a loop
   // without anything else is best.
   if (last - first > (base == 10 ? 15 : 12)) {
