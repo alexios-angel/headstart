@@ -16,7 +16,6 @@
 #if !HEADSTART_MSVC
 namespace std {
 struct nothrow_t;
-extern const nothrow_t nothrow;
 } // namespace std
 // NOLINTBEGIN(readability-redundant-declaration)
 [[nodiscard]] void *operator new(decltype(sizeof(0)),
@@ -39,6 +38,13 @@ template <class T> constexpr bool lacks_memory() noexcept {
 #endif
 }
 
+/// In place of std::nothrow, which is a part of the C++ library, so a program
+/// without one doesn't link with it. Nobody reads it.
+inline const std::nothrow_t &no_exception() noexcept {
+  static constexpr char anything = 0;
+  return reinterpret_cast<const std::nothrow_t &>(anything);
+}
+
 /// Memory for elements, or none. No objects are in it.
 template <class T> struct room_for {
   T *first;
@@ -59,9 +65,9 @@ public:
     if constexpr (needs_alignment<T>) {
       place = ::operator new(count * sizeof(T),
                              static_cast<std::align_val_t>(alignof(T)),
-                             std::nothrow);
+                             detail::no_exception());
     } else {
-      place = ::operator new(count * sizeof(T), std::nothrow);
+      place = ::operator new(count * sizeof(T), detail::no_exception());
     }
     first_ = static_cast<T *>(place);
   }

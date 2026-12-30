@@ -3,6 +3,7 @@
 
 #include "arch/arm64_atomics.hpp"
 #include "detail/start_blocks.hpp"
+#include "detail/start_memory.hpp"
 #include "detail/start_steps.hpp"
 #include "system/linux_start.hpp"
 
@@ -101,5 +102,51 @@ HEADSTART_KEPT int count_ones(unsigned long long bits) {
 } // namespace headstart
 #undef HEADSTART_ONCE
 #undef HEADSTART_KEPT
+
+// None of these may be inline. The compiler calls them for `new` and `delete`.
+namespace std {
+struct nothrow_t;
+enum class align_val_t : decltype(sizeof(0));
+} // namespace std
+
+#define HEADSTART_NEW_AND_DELETE(sign)                                         \
+  void *operator new sign(decltype(sizeof(0)) size) {                          \
+    return headstart::detail::start::need(                                     \
+        headstart::detail::start::memory.get(size));                           \
+  }                                                                            \
+  void *operator new sign(decltype(sizeof(0)) size,                            \
+                          const std::nothrow_t &) noexcept {                   \
+    return headstart::detail::start::memory.get(size);                         \
+  }                                                                            \
+  void *operator new sign(decltype(sizeof(0)) size,                            \
+                          std::align_val_t alignment) {                        \
+    return headstart::detail::start::need(                                     \
+        headstart::detail::start::memory.get_aligned(                          \
+            size, static_cast<decltype(sizeof(0))>(alignment)));               \
+  }                                                                            \
+  void *operator new sign(decltype(sizeof(0)) size,                            \
+                          std::align_val_t alignment,                          \
+                          const std::nothrow_t &) noexcept {                   \
+    return headstart::detail::start::memory.get_aligned(                       \
+        size, static_cast<decltype(sizeof(0))>(alignment));                    \
+  }                                                                            \
+  void operator delete sign(void *place) noexcept {                            \
+    headstart::detail::start::memory.give_back(place);                         \
+  }                                                                            \
+  void operator delete sign(void *place, decltype(sizeof(0))) noexcept {       \
+    headstart::detail::start::memory.give_back(place);                         \
+  }                                                                            \
+  void operator delete sign(void *place, std::align_val_t) noexcept {          \
+    headstart::detail::start::memory.give_back_aligned(place);                 \
+  }                                                                            \
+  void operator delete sign(void *place, decltype(sizeof(0)),                  \
+                            std::align_val_t) noexcept {                       \
+    headstart::detail::start::memory.give_back_aligned(place);                 \
+  }
+// NOLINTBEGIN(misc-definitions-in-headers): one file of a program has them.
+HEADSTART_NEW_AND_DELETE()
+HEADSTART_NEW_AND_DELETE([])
+// NOLINTEND(misc-definitions-in-headers)
+#undef HEADSTART_NEW_AND_DELETE
 
 #endif

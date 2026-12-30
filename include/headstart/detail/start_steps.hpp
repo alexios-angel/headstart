@@ -54,6 +54,20 @@ inline void run_destructors(const constructor *from, const constructor *to) {
   }
 }
 
+/// Threads that find it locked look again and again.
+class busy_lock {
+public:
+  void lock() {
+    while (__atomic_exchange_n(&locked_, true, __ATOMIC_ACQUIRE)) {
+      arch::relax();
+    }
+  }
+  void unlock() { __atomic_store_n(&locked_, false, __ATOMIC_RELEASE); }
+
+private:
+  bool locked_ = false;
+};
+
 /// Something that is done at the end of the program, the last one first.
 struct last_step {
   void (*run)(void *);
@@ -70,19 +84,19 @@ class ending {
 public:
   /// Says whether there was memory for it.
   bool add(last_step step) {
-    lock();
+    lock_.lock();
     if (newest_->count == 255) {
       auto *more =
           static_cast<last_steps *>(system::get_pages(sizeof(last_steps)));
       if (more == nullptr) {
-        unlock();
+        lock_.unlock();
         return false;
       }
       more->before = newest_;
       newest_ = more;
     }
     newest_->list[newest_->count++] = step;
-    unlock();
+    lock_.unlock();
     return true;
   }
   /// Does all steps. One of them may add others.
@@ -94,7 +108,7 @@ public:
 
 private:
   last_step take() {
-    lock();
+    lock_.lock();
     if (newest_->count == 0 && newest_->before != nullptr) {
       newest_ = newest_->before;
     }
@@ -102,19 +116,12 @@ private:
     if (newest_->count != 0) {
       step = newest_->list[--newest_->count];
     }
-    unlock();
+    lock_.unlock();
     return step;
   }
-  void lock() {
-    while (__atomic_exchange_n(&locked_, true, __ATOMIC_ACQUIRE)) {
-      arch::relax();
-    }
-  }
-  void unlock() { __atomic_store_n(&locked_, false, __ATOMIC_RELEASE); }
-
   last_steps first_ = {};
   last_steps *newest_ = &first_;
-  bool locked_ = false;
+  busy_lock lock_;
 };
 inline ending at_the_end;
 
