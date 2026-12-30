@@ -83,7 +83,6 @@ inline constexpr bool is_counting =
 #endif
     !is_same_v<remove_cv_t<T>, char16_t> &&
     !is_same_v<remove_cv_t<T>, char32_t>;
-template <class T> inline constexpr bool has_sign = static_cast<T>(-1) < T(0);
 } // namespace detail
 
 /// Compares two whole numbers by their values: -1 isn't equal to any number
