@@ -10,6 +10,7 @@
 #include "detail/as_const_view.hpp"
 #include "detail/common_view.hpp"
 #include "detail/const_ends.hpp"
+#include "detail/counted_view.hpp"
 #include "detail/dangling.hpp"
 #include "detail/drop_view.hpp"
 #include "detail/elements_view.hpp"
