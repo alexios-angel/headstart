@@ -22,7 +22,7 @@ from the code.
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<functional>` | 44 of 47 | 9 of 10 | 2 of 2 |  | `boyer_moore_horspool_searcher`, `boyer_moore_searcher`, `compare_three_way`, `default_searcher` |
 | `<initializer_list>` | 1 of 3 |  |  |  | `begin`, `end` |
-| `<iterator>` | 32 of 36 | 47 of 51 |  |  | `istream_iterator`, `istreambuf_iterator`, `ostream_iterator`, `ostreambuf_iterator`, `ranges::advance`, `ranges::distance`, `ranges::next`, `ranges::prev` |
+| `<iterator>` | 32 of 36 | 51 of 51 |  |  | `istream_iterator`, `istreambuf_iterator`, `ostream_iterator`, `ostreambuf_iterator` |
 | `<limits>` | 3 of 3 |  |  |  |  |
 | `<list>` | 2 of 3 | 2 of 2 |  |  | `pmr::list` |
 | `<map>` | 3 of 5 | 1 of 1 |  |  | `pmr::map`, `pmr::multimap` |
