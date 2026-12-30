@@ -118,7 +118,7 @@ it. The instructions have to
 4. set the registers that the ABI gives a meaning in the whole program, such as `gp` on RISC-V, and
 5. go to `function`, which never comes back.
 
-**Try it.** Nine small programs without any library show whether that is right:
+**Try it.** Small programs without any library show whether that is right:
 
 ```sh
 for file in tests/systems/start/alone/*.cpp; do
@@ -134,13 +134,13 @@ Each of these mistakes was made on purpose in the file for RISC-V.
 
 | What was wrong | What the tests said |
 |---|---|
-| a number in `calls` | `systems/system` names it: `calls.statx, __NR_statx doesn't hold`. The programs without a library notice only some of them |
-| an argument in the wrong register | all nine programs end with 133 |
+| a number in `calls` | `systems/system` names it: `calls.statx, __NR_statx doesn't hold`. The small programs notice most of them, too |
+| an argument in the wrong register | all small programs end with 133 |
 | no `"memory"` | `systems/system` finds old values, such as `open.size, 4 doesn't hold`, or doesn't end |
 | `relax` with an instruction that doesn't exist | only `threads/latch` and the other locks notice: 132 |
 | the wrong `thread_gap` | only `wide_variables.cpp` notices, and says which values are wrong |
 | `set_thread_pointer` does nothing | only `wide_variables.cpp` notices: 139 |
-| `HEADSTART_ENTRY` hands over no stack pointer, or doesn't set `gp` | nearly all nine programs end with 139 |
+| `HEADSTART_ENTRY` hands over no stack pointer, or doesn't set `gp` | nearly all small programs end with 139 |
 
 A number above 128 is 128 and the signal that ended the program: 132 for an instruction that doesn't
 exist, 133 for an error that Headstart has found itself, and 139 for an address that isn't the
@@ -158,8 +158,8 @@ how the name of the compiler begins, and how the name of QEMU ends.
     cross("riscv64", "riscv64-linux-gnu", "riscv64"),
 ```
 
-`./check --job riscv64` then builds and runs all tests, the nine programs too. On a busy machine
-with 8 processors that took twelve minutes. Try the nine programs with `-O0`, `-O1`, `-O3` and
+`./check --job riscv64` then builds and runs all tests, the small programs too. On a busy machine
+with 8 processors that took twelve minutes. Try the small programs with `-O0`, `-O1`, `-O3` and
 `-Os`, too, and with `clang++ --target=riscv64-linux-gnu -fuse-ld=lld`: each compiler reads the
 lines of assembler in its own way.
 

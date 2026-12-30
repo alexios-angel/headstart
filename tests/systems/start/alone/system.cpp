@@ -10,5 +10,6 @@ int main(int, char **arguments, char **variables) {
   unsigned char chance[16] = {};
   CHECK(sys::random_bytes(chance, sizeof(chance)).value == 16);
   CHECK(sys::open_file("/no/such/file", sys::to_read, sys::as_it_was).failed());
+  CHECK(sys::count_processors() >= 1);
   sys::end_program(alone::wrong);
 }
