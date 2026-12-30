@@ -1,10 +1,18 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Only these jobs, such as: msvc-14.4 macos-26"
 permissions:
   contents: read
+# A new push makes the run before it useless.
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.jobs }}
+  cancel-in-progress: true
 jobs:
   # The jobs are in ./check, so that `./check --job NAME` does the same on any
   # machine.
@@ -18,7 +26,9 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - id: jobs
-        run: echo "jobs=$(./check --jobs)" >> "$GITHUB_OUTPUT"
+        run: echo "jobs=$(./check --jobs $JOBS)" >> "$GITHUB_OUTPUT"
+        env:
+          JOBS: ${{ inputs.jobs }}
 
   check:
     needs: list

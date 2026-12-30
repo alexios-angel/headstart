@@ -120,7 +120,9 @@ def test(folder, standard, names=(), options=(), env=None):
                 "-DHEADSTART_STRICT=ON", *options]
     run("cmake", "-S", str(ROOT), "-B", str(build), "-G", "Ninja", *settings, env=env)
     targets = ["--target", *(f"test-{name}" for name in names)] if names else []
-    run("cmake", "--build", str(build), *targets, env=env)
+    # CI shows all errors of a compiler at once, because each new try takes minutes there.
+    keep_going = ["--", "-k", "0"] if "CI" in os.environ else []
+    run("cmake", "--build", str(build), *targets, *keep_going, env=env)
     chosen = ["-R", f"^(test|refused)-({'|'.join(names)})(-|$)"] if names else []
     run("ctest", "--test-dir", str(build), "--output-on-failure", "--no-tests=error", "-j",
         str(os.cpu_count()), *chosen, env=env)
@@ -230,11 +232,11 @@ def main():
     parser.add_argument("areas", nargs="*", metavar="AREA", help="only the tests of this area")
     parser.add_argument("--standard", default="20", choices=["17", "20", "23", "26"])
     parser.add_argument("--job", metavar="NAME", help="what this job of CI does")
-    parser.add_argument("--jobs", action="store_true", help="all jobs as JSON, for CI")
+    parser.add_argument("--jobs", nargs="*", metavar="NAME", help="all jobs as JSON for CI, or these")
     parser.add_argument("--list", action="store_true", help="all areas and all jobs")
     chosen = parser.parse_args()
-    if chosen.jobs:
-        print(json.dumps([asdict(job) for job in JOBS]))
+    if chosen.jobs is not None:
+        print(json.dumps([asdict(job) for job in JOBS if job.name in (chosen.jobs or [job.name])]))
     elif chosen.list:
         print("areas:", *sorted(areas()), "\njobs:", *(job.name for job in JOBS))
     elif chosen.job:
