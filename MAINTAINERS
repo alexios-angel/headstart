@@ -155,6 +155,20 @@ F:	tests/same.hpp
 T:	tests/containers/vector
 D:	docs/design/0003-containers.md
 
+PROCESSORS AND SYSTEMS
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/arch/*.hpp
+F:	include/headstart/system/*.hpp
+F:	tests/threads/together.hpp
+T:	tests/systems/system
+
+PROGRAMS WITHOUT A C LIBRARY
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/start.hpp
+T:	tests/systems/start
+
 TEXTS THAT BELONG TO SOMEBODY ELSE
 M:	Alexios Angel
 S:	Growing
