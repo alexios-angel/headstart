@@ -71,7 +71,11 @@ template <class T, class Tag> struct walker {
   friend constexpr walker operator-(walker it, difference_type n) {
     return it -= n;
   }
-  friend constexpr difference_type operator-(walker a, walker b) {
+  friend constexpr difference_type operator-(walker a, walker b)
+#if HEADSTART_CONCEPTS
+    requires(kind >= level::random_access) // A concept asks for it.
+#endif
+  {
     static_assert(kind >= level::random_access);
     return a.place - b.place;
   }

@@ -9,6 +9,14 @@
 #include "detail/range_access.hpp"
 #include "detail/reverse_iterator.hpp"
 
+// C++17 has no use for these, and shouldn't pay for them. A header of ours that
+// they include has to come before this line somewhere, or it would be missing
+// from the single header in C++17.
+#if HEADSTART_CONCEPTS
+#include "detail/move_sentinel.hpp"
+#include "detail/sentinels.hpp"
+#endif
+
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
 #endif
