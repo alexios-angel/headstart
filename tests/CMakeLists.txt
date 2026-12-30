@@ -22,6 +22,12 @@ function(set_warnings name)
     target_compile_options(${name} PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
                                            -Wno-sign-conversion
                                            $<$<BOOL:${HEADSTART_STRICT}>:-Werror>)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL GNU AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 12)
+      # It warns of writes that no path does, and looks for the pragma that
+      # forbids it in the function that calls. In a user's program it is quiet,
+      # because there our headers are those of a system.
+      target_compile_options(${name} PRIVATE -Wno-stringop-overflow)
+    endif()
   endif()
 endfunction()
 
