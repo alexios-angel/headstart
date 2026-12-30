@@ -179,6 +179,12 @@ S:	Complete
 F:	include/headstart/span.hpp
 T:	tests/containers/span
 
+ROWS OF BITS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/bitset.hpp
+T:	tests/containers/bitset
+
 LIMITS OF NUMBERS AS MACROS
 M:	Alexios Angel
 S:	Complete
