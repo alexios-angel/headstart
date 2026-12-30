@@ -1,0 +1,64 @@
+// iter_swap, swap_ranges, shift_left and shift_right.
+#include "../kinds.hpp"
+
+#include <headstart/algorithm.hpp>
+
+namespace hs = headstart;
+using kinds::careful;
+using kinds::level;
+using kinds::place;
+
+CONSTEXPR_TEST(algorithm, swaps_elements) {
+  kinds::each<level::forward>([](auto it) {
+    careful row[] = {{1}, {2}, {3}, {4}, {5}};
+    hs::iter_swap(it(row + 0), row + 4);
+    CHECK_EQ(row[0].value, 5);
+    CHECK_EQ(row[4].value, 1);
+    careful other[] = {{7}, {8}, {9}};
+    CHECK(place(hs::swap_ranges(it(row + 1), it(row + 3), it(other + 1))) ==
+          other + 3);
+    CHECK(kinds::holds(
+        row, {careful(5), careful(8), careful(9), careful(4), careful(1)}));
+    CHECK(kinds::holds(other, {careful(7), careful(2), careful(3)}));
+    CHECK(place(hs::swap_ranges(it(row + 1), it(row + 1), it(other + 1))) ==
+          other + 1);
+  });
+}
+
+namespace {
+/// Moves six elements, or none of them.
+template <class Make> constexpr void shift_both(Make it, int places) {
+  careful row[8] = {{-1}, {0}, {1}, {2}, {3}, {4}, {5}, {-1}};
+  careful *const first = row + 1;
+  careful *const last = row + 7;
+  const int left = places < 6 ? 6 - places : 0;
+  CHECK(place(hs::shift_left(it(first), it(last), places)) == first + left);
+  for (int i = 0; i < left; ++i) {
+    CHECK(first[i] == careful(i + places));
+  }
+  for (int i = 0; i < 6; ++i) {
+    first[i] = careful(i);
+  }
+  CHECK(place(hs::shift_right(it(first), it(last), places)) ==
+        (places < 6 ? first + places : last));
+  for (int i = 0; i < left; ++i) {
+    CHECK(first[i + places] == careful(i));
+  }
+  CHECK(row[0] == careful(-1) && row[7] == careful(-1));
+}
+} // namespace
+
+CONSTEXPR_TEST(algorithm, shifts_with_all_kinds) {
+  kinds::each<level::forward>([](auto it) {
+    for (int places = 0; places <= 8; ++places) {
+      shift_both(it, places);
+    }
+    // If nothing would be left, nothing changes.
+    int row[] = {1, 2, 3};
+    CHECK(place(hs::shift_left(it(row + 0), it(row + 3), 3)) == row);
+    CHECK(place(hs::shift_right(it(row + 0), it(row + 3), 4)) == row + 3);
+    CHECK(kinds::holds(row, {1, 2, 3}));
+    CHECK(place(hs::shift_left(it(row + 0), it(row + 0), 1)) == row);
+    CHECK(place(hs::shift_right(it(row + 0), it(row + 0), 1)) == row);
+  });
+}

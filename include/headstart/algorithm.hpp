@@ -22,9 +22,11 @@
 #include "detail/search.hpp"
 #include "detail/select.hpp"
 #include "detail/sets.hpp"
+#include "detail/shift_elements.hpp"
 #include "detail/shuffle.hpp"
 #include "detail/sort.hpp"
 #include "detail/stable_sort.hpp"
+#include "detail/swap_ranges.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
