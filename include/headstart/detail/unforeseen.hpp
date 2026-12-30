@@ -41,6 +41,31 @@ template <class T>
 #endif
   return holds ? a : b;
 }
+/// Has a value loaded before the choice that it is a part of. Then only the
+/// choice waits for the answer, and not the memory. GCC does so anyway.
+template <class T>
+[[nodiscard]] HEADSTART_CONSTEXPR20 T *load_now(T *value) noexcept {
+#ifdef __clang__
+  if (!is_constant_evaluated()) {
+    // NOLINTNEXTLINE(portability-no-assembler): it has no instruction.
+    __asm__("" : "+r"(value));
+  }
+#endif
+  return value;
+}
+/// A value of which the compiler doesn't know any more where it comes from. It
+/// makes one jump of a < b and a == b, for which a guess is wrong too often,
+/// but two of a < b and a == hidden(b), of which one is rarely wrong.
+template <class T>
+[[nodiscard]] HEADSTART_CONSTEXPR20 T hidden(T value) noexcept {
+#ifdef __GNUC__
+  if (!is_constant_evaluated()) {
+    // NOLINTNEXTLINE(portability-no-assembler): it has no instruction.
+    __asm__("" : "+r"(value));
+  }
+#endif
+  return value;
+}
 /// This number if the condition holds, otherwise 0.
 [[nodiscard]] HEADSTART_ALWAYS_INLINE constexpr size_t
 unforeseen(bool holds, size_t number) noexcept {

@@ -19,3 +19,10 @@ CONSTEXPR_TEST(unforeseen, chooses) {
   }
   CHECK_EQ(other, 7);
 }
+// What hides a value from the compiler doesn't change it.
+CONSTEXPR_20_TEST(unforeseen, keeps_values) {
+  const int number = 5;
+  CHECK(detail::load_now(&number) == &number);
+  CHECK_EQ(detail::hidden(number), 5);
+  CHECK(detail::hidden(&number) == &number);
+}
