@@ -41,6 +41,10 @@ class map : public detail::map_functions<
 public:
   using layers::layers;
   using layers::operator=;
+  map() = default;
+  // GCC 10 to 12 want it here, or `map{a, b}` has no type.
+  HEADSTART_CONSTEXPR20 map(std::initializer_list<pair<const Key, T>> values)
+      : layers(values) {}
 };
 
 template <
@@ -104,6 +108,10 @@ class multimap : public detail::keyed_functions<
 public:
   using layers::layers;
   using layers::operator=;
+  multimap() = default;
+  // GCC 10 to 12 want it here, or `multimap{a, b}` has no type.
+  HEADSTART_CONSTEXPR20
+  multimap(std::initializer_list<pair<const Key, T>> values) : layers(values) {}
   using mapped_type = T;
 };
 

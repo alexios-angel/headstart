@@ -202,3 +202,19 @@ CONSTEXPR_20_TEST(unordered_map, finds_its_type) {
   is_a<many>(hs::unordered_multimap({pair(1, 2)}, alloc()));
   is_a<many>(hs::unordered_multimap(many(), alloc()));
 }
+// Braces look for a type in another way than parentheses.
+CONSTEXPR_20_TEST(unordered_map, finds_its_type_in_braces) {
+  using pair = hs::pair<int, long>;
+  const hs::unordered_set some{3, 1, 2};
+  are_found_in_braces<hs::unordered_set<int>>(hs::unordered_set{1}, some,
+                                              hs::unordered_set{some});
+  const hs::unordered_multiset equal{3, 1, 1};
+  are_found_in_braces<hs::unordered_multiset<int>>(
+      hs::unordered_multiset{1}, equal, hs::unordered_multiset{equal});
+  const hs::unordered_map values{pair(3, 4), pair(1, 2), pair(2, 6)};
+  are_found_in_braces<hs::unordered_map<int, long>>(
+      hs::unordered_map{pair(1, 2)}, values, hs::unordered_map{values});
+  const hs::unordered_multimap more{pair(3, 4), pair(1, 2), pair(1, 6)};
+  are_found_in_braces<hs::unordered_multimap<int, long>>(
+      hs::unordered_multimap{pair(1, 2)}, more, hs::unordered_multimap{more});
+}

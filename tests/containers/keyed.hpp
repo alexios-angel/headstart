@@ -96,6 +96,19 @@ template <class C> HEADSTART_CONSTEXPR20 long long digits(const C &all) {
 template <class Expected, class T> constexpr void is_a(const T & /*value*/) {
   static_assert(headstart::is_same_v<T, Expected>);
 }
+/// What `C{...}` makes of one element, of three, and of the container with
+/// these three. That is a copy, and not a container with a container. GCC 10
+/// confuses the two if a set is const, with the standard library, too.
+template <class C, class One, class Three, class Copy>
+HEADSTART_CONSTEXPR20 void
+are_found_in_braces(const One &one, const Three &three, const Copy &copy) {
+  is_a<C>(one);
+  is_a<C>(three);
+  is_a<C>(copy);
+  CHECK_EQ(one.size(), 1U);
+  CHECK_EQ(three.size(), 3U);
+  CHECK(copy == three);
+}
 
 /// A key that is compared with a number, and that counts how many were made of
 /// one. `ask` is something of which a label can be made, and which is compared

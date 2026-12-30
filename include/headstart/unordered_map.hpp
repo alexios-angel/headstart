@@ -44,6 +44,11 @@ class unordered_map
 public:
   using layers::layers;
   using layers::operator=;
+  unordered_map() = default;
+  // GCC 10 to 12 want it here, or `unordered_map{a, b}` has no type.
+  HEADSTART_CONSTEXPR20
+  unordered_map(std::initializer_list<pair<const Key, T>> values)
+      : layers(values) {}
 };
 
 template <class It, class... Args, detail::if_reads<It> = 0,
@@ -60,6 +65,10 @@ template <class Range, class... Args,
 unordered_map(from_range_t, Range &&, Args...)
     -> unordered_map<Key, T, typename Of::hash, typename Of::equal,
                      typename Of::alloc>;
+// `unordered_map m{a, b}` finds no guide with a pack.
+template <class Key, class T>
+unordered_map(std::initializer_list<pair<Key, T>>)
+    -> unordered_map<remove_cv_t<Key>, T>;
 template <class Key, class T, class... Args,
           class Of = detail::parts_among<remove_cv_t<Key>, pair<const Key, T>,
                                          Args...>>
@@ -93,6 +102,11 @@ class unordered_multimap
 public:
   using layers::layers;
   using layers::operator=;
+  unordered_multimap() = default;
+  // GCC 10 to 12 want it here, or `unordered_multimap{a, b}` has no type.
+  HEADSTART_CONSTEXPR20
+  unordered_multimap(std::initializer_list<pair<const Key, T>> values)
+      : layers(values) {}
   using mapped_type = T;
 };
 
@@ -110,6 +124,10 @@ template <class Range, class... Args,
 unordered_multimap(from_range_t, Range &&, Args...)
     -> unordered_multimap<Key, T, typename Of::hash, typename Of::equal,
                           typename Of::alloc>;
+// `unordered_multimap m{a, b}` finds no guide with a pack.
+template <class Key, class T>
+unordered_multimap(std::initializer_list<pair<Key, T>>)
+    -> unordered_multimap<remove_cv_t<Key>, T>;
 template <class Key, class T, class... Args,
           class Of = detail::parts_among<remove_cv_t<Key>, pair<const Key, T>,
                                          Args...>>

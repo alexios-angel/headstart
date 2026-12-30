@@ -33,6 +33,10 @@ class set : public detail::keyed_functions<detail::tree<
 public:
   using layers::layers;
   using layers::operator=;
+  set() = default;
+  // GCC 10 to 12 want it here, or `set{a, b}` has no type.
+  HEADSTART_CONSTEXPR20 set(std::initializer_list<Key> values)
+      : layers(values) {}
   using layers::insert;
   using typename layers::const_iterator;
   using typename layers::iterator;
@@ -99,6 +103,10 @@ class multiset
 public:
   using layers::layers;
   using layers::operator=;
+  multiset() = default;
+  // GCC 10 to 12 want it here, or `multiset{a, b}` has no type.
+  HEADSTART_CONSTEXPR20 multiset(std::initializer_list<Key> values)
+      : layers(values) {}
 };
 
 template <class It, class Less = less<detail::iter_value<It>>,

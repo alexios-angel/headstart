@@ -188,3 +188,18 @@ CONSTEXPR_20_TEST(map, finds_its_type) {
   is_a<hs::multimap<int, long>>(hs::multimap({pair(1, 2)}));
   is_a<hs::multimap<int, long>>(hs::multimap({pair(1, 2)}, alloc()));
 }
+// Braces look for a type in another way than parentheses.
+CONSTEXPR_20_TEST(map, finds_its_type_in_braces) {
+  using pair = hs::pair<int, long>;
+  hs::set some{3, 1, 2};
+  are_found_in_braces<hs::set<int>>(hs::set{1}, some, hs::set{some});
+  hs::multiset equal{3, 1, 1};
+  are_found_in_braces<hs::multiset<int>>(hs::multiset{1}, equal,
+                                         hs::multiset{equal});
+  const hs::map values{pair(3, 4), pair(1, 2), pair(2, 6)};
+  are_found_in_braces<hs::map<int, long>>(hs::map{pair(1, 2)}, values,
+                                          hs::map{values});
+  const hs::multimap more{pair(3, 4), pair(1, 2), pair(1, 6)};
+  are_found_in_braces<hs::multimap<int, long>>(hs::multimap{pair(1, 2)}, more,
+                                               hs::multimap{more});
+}

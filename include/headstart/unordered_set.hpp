@@ -39,6 +39,13 @@ class unordered_set
 public:
   using layers::layers;
   using layers::operator=;
+  unordered_set() = default;
+  // GCC 10 to 12 want it here, or `unordered_set{a, b}` has no type. GCC 10
+  // wants the hash, too, or it makes a set of sets of `unordered_set{b}`.
+  HEADSTART_CONSTEXPR20 unordered_set(std::initializer_list<Key> values,
+                                      typename layers::size_type count = 0,
+                                      const Hash &hash = Hash())
+      : layers(values, count, hash) {}
   using layers::insert;
   using typename layers::const_iterator;
   using typename layers::iterator;
@@ -98,6 +105,14 @@ class unordered_multiset
 public:
   using layers::layers;
   using layers::operator=;
+  unordered_multiset() = default;
+  // GCC 10 to 12 want it here, or `unordered_multiset{a, b}` has no type. GCC
+  // 10 wants the hash, too, or it makes a set of sets of
+  // `unordered_multiset{b}`.
+  HEADSTART_CONSTEXPR20 unordered_multiset(std::initializer_list<Key> values,
+                                           typename layers::size_type count = 0,
+                                           const Hash &hash = Hash())
+      : layers(values, count, hash) {}
 };
 
 template <class It, class... Args, detail::if_reads<It> = 0,
