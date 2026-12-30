@@ -9,5 +9,6 @@
 #include "cstddef.hpp"
 #include "cstdint.hpp"
 #include "limits.hpp"
+#include "source_location.hpp"
 
 #endif

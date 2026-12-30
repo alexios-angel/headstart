@@ -36,6 +36,12 @@ S:	Complete
 F:	include/headstart/limits.hpp
 T:	tests/support/limits
 
+PLACES IN THE SOURCE CODE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/source_location.hpp
+T:	tests/support/source_location
+
 BITS
 M:	Alexios Angel
 S:	Complete
