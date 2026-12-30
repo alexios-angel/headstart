@@ -34,19 +34,6 @@ template <class T> constexpr size_t hash_number(T value) noexcept {
   }
 }
 
-template <class To, class From>
-constexpr To raw_bits(const From &value) noexcept {
-  static_assert(sizeof(To) == sizeof(From));
-#if HEADSTART_HAS_BUILTIN(__builtin_bit_cast) || HEADSTART_MSVC ||             \
-    HEADSTART_GCC >= 11
-  return __builtin_bit_cast(To, value);
-#else
-  To bits{};
-  __builtin_memcpy(&bits, &value, sizeof(To));
-  return bits;
-#endif
-}
-
 /// Equal numbers have equal hashes, so 0.0 and -0.0 need the same.
 template <class T> constexpr size_t hash_float(T value) noexcept {
   if (value == 0) {

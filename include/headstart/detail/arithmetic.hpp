@@ -104,6 +104,21 @@ using sign_pair =
 template <class T>
 using unsigned_of = typename sign_pair<remove_cv_t<T>>::without_sign;
 
+/// The bytes of a value as another type of the same size. GCC 10 can't do it in
+/// a constant.
+template <class To, class From>
+constexpr To raw_bits(const From &value) noexcept {
+  static_assert(sizeof(To) == sizeof(From));
+#if HEADSTART_HAS_BUILTIN(__builtin_bit_cast) || HEADSTART_MSVC ||             \
+    HEADSTART_GCC >= 11
+  return __builtin_bit_cast(To, value);
+#else
+  To bits{};
+  __builtin_memcpy(&bits, &value, sizeof(To));
+  return bits;
+#endif
+}
+
 } // namespace detail
 } // namespace HEADSTART_ABI
 } // namespace headstart
