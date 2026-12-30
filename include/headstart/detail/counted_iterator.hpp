@@ -162,15 +162,15 @@ public:
     return b.count() - a.count();
   }
   [[nodiscard]] friend constexpr difference_type
-  operator-(const counted_iterator &it, default_sentinel_t) {
+  operator-(const counted_iterator &it, default_sentinel_t) noexcept {
     return -it.left_;
   }
   [[nodiscard]] friend constexpr difference_type
-  operator-(default_sentinel_t, const counted_iterator &it) {
+  operator-(default_sentinel_t, const counted_iterator &it) noexcept {
     return it.left_;
   }
   [[nodiscard]] friend constexpr bool operator==(const counted_iterator &it,
-                                                 default_sentinel_t) {
+                                                 default_sentinel_t) noexcept {
     return it.left_ == 0;
   }
   [[nodiscard]] friend constexpr detail::moved_reference<It>

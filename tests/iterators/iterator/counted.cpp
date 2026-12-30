@@ -51,6 +51,9 @@ CONSTEXPR_TEST(iterator, counts_down_to_its_end) {
   it -= 2;
   CHECK_EQ(hs::default_sentinel - it, 2);
   CHECK_EQ(it - hs::default_sentinel, -2);
+  static_assert(noexcept(it == hs::default_sentinel));
+  static_assert(noexcept(it - hs::default_sentinel));
+  static_assert(noexcept(hs::default_sentinel - it));
 }
 
 CONSTEXPR_TEST(iterator, counts_while_it_steps_and_jumps) {
