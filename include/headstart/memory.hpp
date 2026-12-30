@@ -18,20 +18,6 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 
-/// Says to the compiler that a pointer is a multiple of N. Nobody checks it.
-template <size_t N, class T>
-[[nodiscard]] constexpr T *assume_aligned(T *pointer) {
-  static_assert(N != 0 && (N & (N - 1)) == 0, "N has to be a power of two");
-  if (__builtin_is_constant_evaluated()) {
-    return pointer;
-  }
-#if HEADSTART_MSVC
-  __assume(reinterpret_cast<size_t>(pointer) % N == 0);
-  return pointer;
-#else
-  return static_cast<T *>(__builtin_assume_aligned(pointer, N));
-#endif
-}
 /// Whether the address is a multiple of N.
 template <size_t N, class T>
 [[nodiscard]] bool is_sufficiently_aligned(T *pointer) noexcept {

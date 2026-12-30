@@ -285,9 +285,11 @@ public:
   HEADSTART_CONSTEXPR20 void clear() noexcept { cut(begin()); }
 
 private:
+  /// Where an element is. clang looks at several of them at once only if it is
+  /// told that none begins in the middle of another one.
   static HEADSTART_ALWAYS_INLINE constexpr T *
   raw(const pointer &place) noexcept {
-    return headstart::to_address(place);
+    return headstart::assume_aligned<alignof(T)>(headstart::to_address(place));
   }
   HEADSTART_CONSTEXPR20 void set_end(T *last) noexcept {
     end_ = begin_ + (last - raw(begin_));
