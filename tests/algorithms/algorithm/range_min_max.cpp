@@ -16,6 +16,20 @@ using kinds::place;
 namespace {
 constexpr int whole(int x) { return x / 10; }
 constexpr bool has_less_tens(int a, int b) { return a / 10 < b / 10; }
+
+/// A number that isn't there any more once it was moved away.
+struct lent {
+  int value;
+  constexpr lent(int number) : value(number) {}
+  constexpr lent(const lent &other) = default;
+  constexpr lent(lent &&other) noexcept : value(other.value) {
+    other.value = 0;
+  }
+};
+constexpr bool takes_both(lent a, lent b) { return a.value < b.value; }
+constexpr bool takes_only_its_own(lent &&a, lent &&b) {
+  return a.value < b.value;
+}
 } // namespace
 
 CONSTEXPR_TEST(ranges_min_max, places) {
@@ -127,4 +141,8 @@ CONSTEXPR_TEST(ranges_min_max, between_two_values) {
   };
   CHECK(&ranges::clamp(values[4], low, high, {}, by) == &high);
   CHECK_EQ(calls, 3);
+  const auto lend = [](int x) { return lent(x); };
+  CHECK(&ranges::clamp(values[4], low, high, takes_both, lend) == &high);
+  CHECK(&ranges::clamp(values[4], low, high, takes_only_its_own, lend) ==
+        &high);
 }

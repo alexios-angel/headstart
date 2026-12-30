@@ -163,10 +163,15 @@ struct clamper {
   [[nodiscard]] constexpr const T &operator()(const T &value, const T &low,
                                               const T &high, F f = {},
                                               By by = {}) const {
-    // The standard allows only three calls of the projection.
+    // The standard allows only three calls of the projection. So the first
+    // comparison borrows what the projection gave for the value, if it takes
+    // anything borrowed, and leaves it for the second one.
     auto &&seen = detail::invoke(by, value);
     using view = decltype(seen);
-    if (detail::truth(detail::invoke(f, static_cast<view>(seen),
+    using loan = conditional_t<
+        is_invocable_v<F &, view &, decltype(detail::invoke(by, low))>, view &,
+        view>;
+    if (detail::truth(detail::invoke(f, static_cast<loan>(seen),
                                      detail::invoke(by, low)))) {
       return low;
     }
