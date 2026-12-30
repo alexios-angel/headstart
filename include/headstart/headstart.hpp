@@ -35,6 +35,7 @@
 #include "string_view.hpp"
 #include "tuple.hpp"
 #include "type_traits.hpp"
+#include "typeindex.hpp"
 #include "utility.hpp"
 #include "variant.hpp"
 #include "vector.hpp"

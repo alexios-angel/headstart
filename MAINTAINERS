@@ -229,6 +229,12 @@ S:	Complete
 F:	include/headstart/variant.hpp
 T:	tests/utilities/variant
 
+TYPES AS KEYS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/typeindex.hpp
+T:	tests/utilities/typeindex
+
 LIST AND THE NODES OF ALL CONTAINERS
 M:	Alexios Angel
 S:	Growing
