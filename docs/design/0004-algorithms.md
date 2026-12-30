@@ -110,6 +110,14 @@ one and back. Large ones are merged with room for half of them, or, if there is 
 for. `partial_sort` keeps the smallest elements in a heap, with the largest of them on top. Most of
 the others aren't less than that one, and need no second comparison.
 
+## What the header may cost
+
+No header may cost more than half of std's. `tools/cost.py algorithm` measures it, and in C++20 this
+one is at 47 % with clang. Most of that is for the concepts and the forms, which all algorithms share,
+so one more name costs little. An include that only a few names need is what makes it grow:
+`optional.hpp` was a fifteenth of the header, for three names. They have a file of their own now, and
+only C++23 reads it.
+
 ## Loops without surprises
 
 A loop without jumps isn't always the better one. `merge` would be half as fast again with random
