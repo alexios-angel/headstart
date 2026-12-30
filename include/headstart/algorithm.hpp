@@ -9,6 +9,7 @@
 #include "detail/heap.hpp"
 #include "detail/merge.hpp"
 #include "detail/min_max.hpp"
+#include "detail/neighbors.hpp"
 #include "detail/pair.hpp"
 #include "detail/remove.hpp"
 #include "detail/rotate.hpp"
