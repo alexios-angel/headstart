@@ -459,8 +459,12 @@ template <class... T, class... U,
 /// The first parts that differ decide.
 template <class... T, class... U,
           enable_if_t<sizeof...(T) == sizeof...(U), int> = 0>
-[[nodiscard]] constexpr bool operator<([[maybe_unused]] const tuple<T...> &a,
-                                       [[maybe_unused]] const tuple<U...> &b) {
+[[nodiscard]] constexpr auto operator<([[maybe_unused]] const tuple<T...> &a,
+                                       [[maybe_unused]] const tuple<U...> &b)
+    -> decltype((
+        (static_cast<bool>(declval<const T &>() < declval<const U &>()) &&
+         static_cast<bool>(declval<const U &>() < declval<const T &>())) &&
+        ... && true)) {
   if constexpr (sizeof...(T) == 0) {
     return false;
   } else {

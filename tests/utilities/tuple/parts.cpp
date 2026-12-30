@@ -16,7 +16,19 @@ struct only_moves {
     other.value = 0;
   }
 };
+
+template <class T, class = void> constexpr bool has_order = false;
+template <class T>
+constexpr bool
+    has_order<T, hs::void_t<decltype(hs::declval<T>() < hs::declval<T>())>> =
+        true;
 } // namespace
+
+// A tuple has an order only if all of its parts have one.
+static_assert(has_order<hs::tuple<>>);
+static_assert(has_order<hs::tuple<int, char>>);
+static_assert(!has_order<hs::tuple<int, empty>>);
+static_assert(!has_order<hs::tuple<empty, int>>);
 
 static_assert(sizeof(hs::tuple<int, empty>) == sizeof(int));
 static_assert(sizeof(hs::tuple<int, last>) == sizeof(int));

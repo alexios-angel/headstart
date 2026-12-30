@@ -51,6 +51,16 @@ CONSTEXPR_TEST(utility, pair_assigns) {
   CHECK(value.first == 7);
 }
 
+template <class T, class = void> constexpr bool has_order = false;
+template <class T>
+constexpr bool
+    has_order<T, hs::void_t<decltype(hs::declval<T>() < hs::declval<T>())>> =
+        true;
+// A pair has an order only if both parts have one.
+static_assert(has_order<hs::pair<int, char>>);
+static_assert(!has_order<hs::pair<int, only_moves>>);
+static_assert(!has_order<hs::pair<only_moves, int>>);
+
 CONSTEXPR_TEST(utility, pair_compares) {
   const hs::pair<int, int> small(1, 2);
   const hs::pair<int, int> large(1, 3);

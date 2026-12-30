@@ -253,8 +253,10 @@ template <class T, class U, class V, class W>
 }
 /// The first parts decide. Only if they are equal, the second ones do.
 template <class T, class U, class V, class W>
-[[nodiscard]] constexpr bool operator<(const pair<T, U> &a,
-                                       const pair<V, W> &b) {
+[[nodiscard]] constexpr auto operator<(const pair<T, U> &a, const pair<V, W> &b)
+    -> decltype(static_cast<bool>(a.first < b.first),
+                static_cast<bool>(b.first < a.first),
+                static_cast<bool>(a.second < b.second)) {
   if (a.first < b.first) {
     return true;
   }
