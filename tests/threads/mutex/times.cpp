@@ -34,21 +34,15 @@ TEST(timed_mutex, gives_up_in_time) {
   give_up_in_time<hs::recursive_timed_mutex>();
 }
 
-/// Whether it gets a lock that is unlocked after a while.
+/// Whether it gets a lock that is unlocked while it sleeps.
 template <class Try> static bool gets_it(Try try_it) {
   hs::timed_mutex door;
   bool locked = false;
-  check::together(2, "a lock with a long time", [&](int number) {
-    if (number == 0) {
-      door.lock();
-      usleep(40000);
-      door.unlock();
-    } else {
-      usleep(10000);
-      locked = try_it(door);
-    }
-  });
-  return locked;
+  door.lock();
+  const bool slept = check::sleeps_until(
+      "a lock with a long time", [&] { locked = try_it(door); },
+      [&] { door.unlock(); });
+  return slept && locked;
 }
 TEST(timed_mutex, gets_a_lock_that_becomes_free) {
   CHECK(gets_it([](auto &door) {

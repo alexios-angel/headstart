@@ -7,7 +7,7 @@
 
 #include "together.hpp"
 
-#include <sys/resource.h>
+#include <sys/syscall.h>
 
 #include <headstart/detail/target.hpp>
 
@@ -20,42 +20,56 @@ inline constexpr bool has_system = true;
 inline constexpr bool has_system = false;
 #endif
 
-/// What the system has done for this thread so far.
-struct effort {
-  long long nanoseconds;
-  long sleeps; ///< -1 if the system doesn't count them.
-
-  static effort now() {
-    timespec work{};
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &work);
-#ifdef RUSAGE_THREAD
-    rusage used{};
-    getrusage(RUSAGE_THREAD, &used);
-    return {work.tv_sec * 1000000000LL + work.tv_nsec, used.ru_nvcsw};
+/// The number that Linux has for this thread.
+inline long this_thread() {
+#ifdef __linux__
+  return syscall(SYS_gettid);
 #else
-    return {work.tv_sec * 1000000000LL + work.tv_nsec, -1};
+  return 0;
 #endif
+}
+/// Whether a thread of this program sleeps at the moment, as Linux sees it.
+inline bool is_asleep(long thread) {
+  char path[64];
+  std::snprintf(path, sizeof(path), "/proc/self/task/%ld/stat", thread);
+  std::FILE *const file = std::fopen(path, "r");
+  if (file == nullptr) {
+    return false;
   }
-};
-/// One thread waits in `wait`, and another one ends that with `act` after a
-/// while. Says whether the first one has slept, and hardly worked.
+  char state = '?';
+  const int found = std::fscanf(file, "%*d (%*[^)]) %c", &state);
+  std::fclose(file);
+  return found == 1 && state == 'S';
+}
+/// Looks at a thread again and again, until it was asleep ten times in a row.
+/// One that only looks busily for something never is.
+inline bool falls_asleep(const long &thread) {
+  int looks = 0;
+  const double end = check::seconds() + 5;
+  while (looks < 10 && check::seconds() < end) {
+    usleep(1000);
+    const long number = __atomic_load_n(&thread, __ATOMIC_RELAXED);
+    looks = number != 0 && check::is_asleep(number) ? looks + 1 : 0;
+  }
+  return looks == 10;
+}
+/// One thread waits in `wait`, and another one ends that with `act` when the
+/// first one sleeps. Says whether it ever did.
 template <class Wait, class Act>
 bool sleeps_until(const char *what, Wait wait, Act act) {
-  effort before{};
-  effort after{};
+  long waiting = 0;
+  bool slept = false;
   check::together(2, what, [&](int number) {
     if (number == 0) {
-      before = effort::now();
+      __atomic_store_n(&waiting, check::this_thread(), __ATOMIC_RELAXED);
       wait();
-      after = effort::now();
-    } else {
-      usleep(60000);
-      act();
+      return;
     }
+    usleep(1000);
+    slept = !has_system || check::falls_asleep(waiting);
+    act();
   });
-  const bool slept = after.sleeps == -1 || after.sleeps > before.sleeps;
-  return !has_system ||
-         (slept && after.nanoseconds - before.nanoseconds < 20000000);
+  return slept;
 }
 /// Whether something lasted as long as it should, and not very much longer. On
 /// a machine with much to do a thread may have to wait for a processor.
