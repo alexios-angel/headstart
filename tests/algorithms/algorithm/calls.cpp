@@ -9,11 +9,13 @@ namespace hs = headstart;
 using kinds::careful;
 
 namespace {
-/// So small that a copy may be quicker than a jump.
+/// So small that a copy may be quicker than a jump. Nobody may ask for its
+/// address with &, as with some smart pointers.
 struct item {
   int value = 0;
   constexpr item() = default;
   constexpr item(int number) : value(number) {}
+  void operator&() const = delete;
 };
 /// Somebody forgot to say that its comparison changes nothing.
 struct hasty {

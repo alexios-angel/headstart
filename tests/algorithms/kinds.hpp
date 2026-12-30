@@ -179,8 +179,8 @@ struct dice {
   }
 };
 
-/// A number that stands for more: it can't be copied as bytes, and says when
-/// its value was moved away.
+/// A number that stands for more: it can't be copied as bytes, says when its
+/// value was moved away, and forbids to ask for its address with &.
 struct careful {
   int value = 0;
   bool is_moved = false;
@@ -202,6 +202,7 @@ struct careful {
     is_moved = false;
     return *this;
   }
+  void operator&() const = delete;
   friend constexpr bool operator==(const careful &a, const careful &b) {
     return a.value == b.value && !a.is_moved && !b.is_moved;
   }

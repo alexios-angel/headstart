@@ -52,8 +52,8 @@ template <class T, class Compare>
 constexpr void put_in_order(T &a, T &b, Compare &less) {
   const bool turned = detail::truth(less(b, a));
   const T old[] = {a, b};
-  detail::put_either(&a, old, old + 1, turned);
-  detail::put_either(&b, old, old + 1, !turned);
+  detail::put_either(__builtin_addressof(a), old, old + 1, turned);
+  detail::put_either(__builtin_addressof(b), old, old + 1, !turned);
 }
 
 /// Merges the two halves of a block, each of which is in order, into another
