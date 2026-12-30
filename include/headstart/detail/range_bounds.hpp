@@ -44,37 +44,40 @@ template <class Core> struct with_value_in_order {
   }
 };
 struct finds_lower {
-  template <class It, class S, class T, class With>
-  static constexpr It run(It first, S last, const T &value, With with) {
-    const auto less = with.forth();
+  template <class It, class S, class T, class Calls>
+  static constexpr It run(It first, S last, const T &value,
+                          const Calls &calls) {
+    const auto less = calls.forth();
     return detail::find_lower(first, ranges::distance(first, last), value,
                               less);
   }
 };
 struct finds_upper {
-  template <class It, class S, class T, class With>
-  static constexpr It run(It first, S last, const T &value, With with) {
-    const auto less = with.back();
+  template <class It, class S, class T, class Calls>
+  static constexpr It run(It first, S last, const T &value,
+                          const Calls &calls) {
+    const auto less = calls.back();
     return detail::find_upper(first, ranges::distance(first, last), value,
                               less);
   }
 };
 struct finds_all_equal {
-  template <class It, class S, class T, class With>
+  template <class It, class S, class T, class Calls>
   static constexpr subrange<It> run(It first, S last, const T &value,
-                                    With with) {
-    const auto less = with.forth();
-    const auto greater = with.back();
+                                    const Calls &calls) {
+    const auto less = calls.forth();
+    const auto greater = calls.back();
     const auto both = detail::find_both(first, ranges::distance(first, last),
                                         value, less, greater);
     return {both.first, both.second};
   }
 };
 struct has_equal {
-  template <class It, class S, class T, class With>
-  static constexpr bool run(It first, S last, const T &value, With with) {
-    const auto less = with.back();
-    const It found = finds_lower::run(first, last, value, with);
+  template <class It, class S, class T, class Calls>
+  static constexpr bool run(It first, S last, const T &value,
+                            const Calls &calls) {
+    const auto less = calls.back();
+    const It found = finds_lower::run(first, last, value, calls);
     return found != last && !less(value, *found);
   }
 };

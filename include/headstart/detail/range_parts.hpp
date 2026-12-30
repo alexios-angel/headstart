@@ -68,10 +68,10 @@ struct for_word {
                                indirectly_comparable<A, B, F, ByA, ByB>;
 };
 struct finds_word : for_word {
-  template <class A, class AEnd, class B, class BEnd, class With>
+  template <class A, class AEnd, class B, class BEnd, class Calls>
   static constexpr subrange<A> run(A a, AEnd a_end, B b, BEnd b_end,
-                                   With with) {
-    const auto same = with.forth();
+                                   const Calls &calls) {
+    const auto same = calls.forth();
     if constexpr (same_as<A, AEnd> && same_as<B, BEnd> &&
                   same_as<decltype(same), const detail::by_equality> &&
                   detail::finds_words<A, B>) {
@@ -85,10 +85,10 @@ struct finds_word : for_word {
   }
 };
 struct finds_last_word : for_word {
-  template <class A, class AEnd, class B, class BEnd, class With>
+  template <class A, class AEnd, class B, class BEnd, class Calls>
   static constexpr subrange<A> run(A a, AEnd a_end, B b, BEnd b_end,
-                                   With with) {
-    const auto same = with.forth();
+                                   const Calls &calls) {
+    const auto same = calls.forth();
     if constexpr (bidirectional_iterator<A>) {
       const A end = ranges::next(a, a_end);
       if (b == b_end) {
