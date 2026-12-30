@@ -30,7 +30,8 @@ The first version. [status.md](status.md) lists what it has.
   - End `main` with a `return`. With `-ffreestanding`, clang doesn't add one, and the program runs
     into a trap.
   - Compile all of its files with `-ffreestanding`. Without it a compiler may call functions of
-    `<cstring>` that `start.hpp` doesn't have.
+    `<cstring>` that `start.hpp` doesn't have. For macOS leave it out: there libSystem has them, and
+    looks for `main`, which has another name with this flag.
   - It needs no header of the compiler either: `-nostdinc -nostdinc++` work, too. Then `<=>` and
     `{1, 2, 3}` have the types that Headstart declares in `std`, `typeindex.hpp` is empty, and
     `new.hpp` has no `bad_alloc`.

@@ -108,11 +108,11 @@ TEST(system, names_in_a_folder) {
   int sum = 0;
   sys::path name = nullptr;
   while (sys::next_name(names, name).value == 1) {
-    ++count;
+    count += *name == '.' ? 0 : 1; // Not all systems have "." and ".." there.
     sum += std::atoi(name);
   }
   sys::close_file(names.from);
-  CHECK_EQ(count, 202); // with "." and ".."
+  CHECK_EQ(count, 200);
   CHECK_EQ(sum, 199 * 200 / 2);
   CHECK_EQ(error(sys::next_name(names, name)), 9);
   for (int i = 0; i < 200; ++i) {
