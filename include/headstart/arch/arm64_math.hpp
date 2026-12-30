@@ -1,7 +1,7 @@
 #ifndef HEADSTART_ARCH_ARM64_MATH_HPP
 #define HEADSTART_ARCH_ARM64_MATH_HPP
 
-#include "../config.hpp"
+#include "../detail/core.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
