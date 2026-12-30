@@ -264,6 +264,13 @@ F:	include/headstart/atomic.hpp
 F:	include/headstart/detail/atomic_*.hpp
 T:	tests/threads/atomic
 
+ERRORS OF THE SYSTEM
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/system_error.hpp
+F:	include/headstart/detail/err*.hpp
+T:	tests/diagnostics/system_error
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete

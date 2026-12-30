@@ -42,6 +42,7 @@
 #include "stdexcept.hpp"
 #include "string.hpp"
 #include "string_view.hpp"
+#include "system_error.hpp"
 #include "tuple.hpp"
 #include "type_traits.hpp"
 #include "typeindex.hpp"

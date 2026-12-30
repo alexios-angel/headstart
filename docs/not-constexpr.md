@@ -17,6 +17,7 @@ in the way. A test notices when one of them becomes possible.
 | the number in a NaN, as in `nan("5")` | GCC 10 | the same. At run time it is there |
 | a `volatile` `atomic` | everywhere | a constant can't use a volatile object |
 | an exchange or a `wait` of an `atomic<T>`, if T has bytes between its members and no `==` | everywhere, for other T in GCC 10, too | a constant can't look at such bytes, and GCC 10 has no `__builtin_bit_cast` |
+| `<` and `<=>` of two different `error_category`, and `hash` of an `error_code` or an `error_condition` | everywhere | they go by the address of the category, which a constant can't know |
 | `memcpy`, `strlen` and all else in `start.hpp` | everywhere | the compiler and the linker look for them in a program that runs |
 | `function::target`, `any_cast` and `get_deleter` for a type that isn't the one inside | GCC 11 | it can't say that the addresses of two templates' variables differ |
 | `<`, `hash_code()` and `name()` of a `type_index` | everywhere | they ask `std::type_info`, whose functions aren't constexpr |

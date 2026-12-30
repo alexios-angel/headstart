@@ -28,3 +28,4 @@ The first version. [status.md](status.md) lists what it has.
   without a C++ library doesn't have it.
 - `inplace_vector` is the one of compile-time-containers. Without room, `push_back()` ends the
   program where std's throws `bad_alloc`; `try_push_back()` gives a null pointer in both.
+- `<system_error>` works in a constant since C++20.
