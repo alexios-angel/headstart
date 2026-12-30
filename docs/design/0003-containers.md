@@ -1,0 +1,62 @@
+# 3. Containers
+
+## The problem
+
+The containers of std have about thirty functions each, and two thirds of them are the same in every
+one: `cbegin`, `push_back`, `insert` in five forms, six comparisons. Written out for each container,
+they are most of its code and hide the part that is special. Containers are also where a mistake
+hurts most: an element that ends twice, or never, when a copy fails.
+
+## Layers
+
+A container says what it can do with a few functions of its own. The rest comes from a base, and each
+of these stands on the one before. They are in `detail/container.hpp`, which also says what they
+expect of a container.
+
+| Layer | What it adds |
+|---|---|
+| `container` | names of types, `empty`, `cbegin`, `max_size`, `swap`, and which allocator an assignment takes along |
+| `ordered_container` | all comparisons, element by element |
+| `reversible_container` | `rbegin` and its relatives |
+| `sequence` | `push_back`, `front`, `back`, and each form of `insert`, `assign`, `erase` and of the functions for ranges |
+
+The base knows the type of the container, so there are no virtual functions, and it is empty, so a
+`vector` has three pointers and nothing else. The comparisons are templates for the layer, so a new
+container brings none.
+
+## Rows of elements
+
+`detail/allocator_rows.hpp` makes, moves and ends whole rows of elements in raw memory:
+
+- **`growing_row`** owns the elements that it has made, until somebody takes them. A function that
+  adds elements first makes them in such a row, and changes the container when all are there. So
+  there is no `catch` anywhere.
+- **`relocate`** moves elements to raw memory and ends the old ones. If an allocator has no
+  functions of its own for that, and the type allows it, the bytes are moved at once.
+- **`temporary`** is an element without a place yet. `v.insert(v.begin(), v.back())` needs one,
+  because `v.back()` moves before it is copied.
+
+A function that adds elements takes a function that makes them: `insert_made(where, count, fill)`.
+Copies of one value, a range, and a list differ only in `fill`.
+
+## Types that move as bytes
+
+`unique_ptr`, `string` and `vector` own memory, and nothing points back into them. Moved as bytes,
+the old object is simply forgotten. A type says so with a member `using headstart_moves_as_bytes = the type;`.
+It names itself, because a class that derives from it may have a pointer into itself, and must not
+inherit the promise. The compiler can't find that out: it only knows types that are trivial.
+
+## When an element can't be made
+
+The vector is as before, also after `insert` in the middle, which std doesn't promise. That comes
+for free when moves can't fail: the elements behind the hole go back. With moves that can fail,
+growing copies instead, and `insert` leaves all elements alive in some order.
+
+## Memory
+
+A full vector takes twice as much memory. The first block has at least 24 bytes, because no system
+gives less: a `vector<char>` begins with 24 elements, not with 1. libstdc++ and libc++ begin with one
+element, and allocate four times for the first eight.
+
+In a constant, elements move one by one, because there are no bytes there. All other code is the
+same.
