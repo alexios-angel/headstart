@@ -115,7 +115,7 @@ private:
   char *next_ = nullptr;
   size_t left_ = 0;
 };
-inline heap memory;
+inline heap program_memory;
 
 /// What `new` does if there may be nothing: without a C++ library nobody could
 /// catch an exception.
