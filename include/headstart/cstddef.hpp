@@ -2,6 +2,7 @@
 #define HEADSTART_CSTDDEF_HPP
 
 #include "detail/arithmetic.hpp"
+#include "detail/byte.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -25,14 +26,6 @@ struct max_align_t {
   __extension__ __float128 long_fraction; // as the compilers have it there
 #endif
 };
-
-/// A piece of memory: neither a number nor a character. As with char, any
-/// object can be looked at through it.
-#if HEADSTART_MSVC
-enum class byte : unsigned char {};
-#else
-enum class __attribute__((__may_alias__)) byte : unsigned char {};
-#endif
 
 /// The byte as a number.
 template <class T, enable_if_t<detail::is_integer<T>, int> = 0>
