@@ -258,6 +258,11 @@ template <class It, class F> struct projection {
 /// Only a type: what an algorithm sees that calls a projection first.
 template <indirectly_readable It, indirectly_regular_unary_invocable<It> F>
 using projected = typename detail::projection<It, F>::type;
+/// What a projection makes of a value of an iterator. An algorithm looks for a
+/// value of this type if its caller only writes {...}.
+template <indirectly_readable It, indirectly_regular_unary_invocable<It> F>
+using projected_value_t =
+    remove_cvref_t<invoke_result_t<F &, iter_value_t<It> &>>;
 
 /// Whether elements can be moved or copied from one iterator to another, also
 /// if some of them are kept in an object meanwhile.
