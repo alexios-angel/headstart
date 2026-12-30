@@ -31,6 +31,33 @@ template <class T> struct once {
 };
 template <class T> constexpr T *place(const once<T> &it) { return it.at; }
 
+/// A place to write to that nobody can copy, and nobody can read from.
+template <class T> struct sink {
+  struct slot {
+    T *at;
+    template <class U>
+      requires hs::assignable_from<T &, U>
+    constexpr const slot &operator=(U &&value) const {
+      *at = static_cast<U &&>(value);
+      return *this;
+    }
+  };
+  using difference_type = hs::ptrdiff_t;
+
+  T *at;
+
+  constexpr explicit sink(T *begin) : at(begin) {}
+  constexpr sink(sink &&) = default;
+  constexpr sink &operator=(sink &&) = default;
+  constexpr slot operator*() const { return {at}; }
+  constexpr sink &operator++() {
+    ++at;
+    return *this;
+  }
+  constexpr sink operator++(int) { return sink(at++); }
+};
+template <class T> constexpr T *place(const sink<T> &it) { return it.at; }
+
 /// An end that is no iterator, and doesn't say how far away it is.
 template <class T> struct stop {
   T *at = nullptr;
