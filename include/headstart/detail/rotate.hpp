@@ -42,9 +42,10 @@ template <class It> constexpr void reverse_by_steps(It first, It last) {
   }
 }
 
-/// Exchanges two blocks that don't overlap.
-inline void swap_blocks(unsigned char *a, unsigned char *b,
-                        size_t count) noexcept {
+/// Exchanges two blocks that don't overlap. This and the next one are templates
+/// only because GCC reads a loop in half the time then.
+template <int = 0>
+void swap_blocks(unsigned char *a, unsigned char *b, size_t count) noexcept {
   constexpr size_t step = 32;
   for (; count >= step; count -= step) {
     unsigned char kept_a[step];
@@ -64,8 +65,8 @@ inline void swap_blocks(unsigned char *a, unsigned char *b,
 }
 
 /// Exchanges two blocks of bytes that follow each other.
-inline void rotate_blocks(unsigned char *first, size_t left,
-                          size_t right) noexcept {
+template <int = 0>
+void rotate_blocks(unsigned char *first, size_t left, size_t right) noexcept {
   constexpr size_t room = 256;
   // The smaller block changes places with as much of the larger one, which
   // brings one of them to where it belongs. The rest is a smaller case.

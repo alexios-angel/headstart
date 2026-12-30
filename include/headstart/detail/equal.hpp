@@ -22,9 +22,10 @@ inline namespace HEADSTART_ABI {
 template <class First, class Second> struct pair;
 
 namespace detail {
-/// How many bytes at the beginning of two blocks are the same.
-inline size_t count_same_bytes(const void *a, const void *b,
-                               size_t count) noexcept {
+/// How many bytes at the beginning of two blocks are the same. It is a template
+/// only because GCC reads a loop in half the time then.
+template <int = 0>
+size_t count_same_bytes(const void *a, const void *b, size_t count) noexcept {
   const auto *left = static_cast<const unsigned char *>(a);
   const auto *right = static_cast<const unsigned char *>(b);
   size_t same = 0;
