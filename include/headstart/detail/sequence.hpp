@@ -15,6 +15,7 @@ template <class T, T... Numbers> struct integer_sequence {
   using value_type = T;
   static constexpr size_t size() noexcept { return sizeof...(Numbers); }
 };
+/// The same for places, which are a size_t.
 template <size_t... Numbers>
 using index_sequence = integer_sequence<size_t, Numbers...>;
 

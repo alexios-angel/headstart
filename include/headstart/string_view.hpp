@@ -139,6 +139,7 @@ template <
     enable_if_t<detail::level_of<It> == detail::level::contiguous, int> = 0>
 basic_string_view(It, End) -> basic_string_view<detail::iter_value<It>>;
 
+/// A piece of text that belongs to somebody else.
 using string_view = basic_string_view<char>;
 using wstring_view = basic_string_view<wchar_t>;
 #ifdef __cpp_char8_t

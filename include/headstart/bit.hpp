@@ -22,22 +22,22 @@ enum class endian {
   native = HEADSTART_BIG_ENDIAN ? big : little,
 };
 
-#if HEADSTART_HAS_BUILTIN(__builtin_bit_cast) || HEADSTART_MSVC
-/// The same bytes as an object of another type.
-template <
-    class To, class From,
+namespace detail {
+template <class To, class From>
+using bits_fit =
     enable_if_t<sizeof(To) == sizeof(From) && __is_trivially_copyable(To) &&
                     __is_trivially_copyable(From),
-                int> = 0>
+                int>;
+} // namespace detail
+
+#if HEADSTART_HAS_BUILTIN(__builtin_bit_cast) || HEADSTART_MSVC
+/// The same bytes as an object of another type.
+template <class To, class From, detail::bits_fit<To, From> = 0>
 [[nodiscard]] constexpr To bit_cast(const From &value) noexcept {
   return __builtin_bit_cast(To, value);
 }
 #else
-template <
-    class To, class From,
-    enable_if_t<sizeof(To) == sizeof(From) && __is_trivially_copyable(To) &&
-                    __is_trivially_copyable(From),
-                int> = 0>
+template <class To, class From, detail::bits_fit<To, From> = 0>
 [[nodiscard]] inline To bit_cast(const From &value) noexcept {
   To result;
   __builtin_memcpy(&result, &value, sizeof(To));
@@ -61,6 +61,7 @@ template <class T>
 inline constexpr int bits_of = static_cast<int>(sizeof(T)) * 8;
 } // namespace detail
 
+/// How many bits a number has before its first 1.
 template <class T, detail::bits_only<T> = 0>
 [[nodiscard]] constexpr int countl_zero(T value) noexcept {
   if (value == 0) {

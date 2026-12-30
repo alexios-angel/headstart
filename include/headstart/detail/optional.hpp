@@ -25,6 +25,7 @@ inline namespace HEADSTART_ABI {
 struct nullopt_t {
   constexpr explicit nullopt_t(detail::unmade) noexcept {}
 };
+/// An optional that is set to this has no value any more.
 inline constexpr nullopt_t nullopt{detail::unmade{}};
 
 /// What value() throws when there is none.

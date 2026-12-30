@@ -136,6 +136,7 @@ HEADSTART_OF_ONE(sqrt, detail::find_sqrt(x));
 HEADSTART_OF_ONE(cbrt, detail::find_cbrt(x));
 /// sqrt(x^2 + y^2), and nothing on the way is too large.
 HEADSTART_OF_TWO(hypot, detail::find_hypot(x, y, Float(0)));
+/// How far (x, y, z) is from (0, 0, 0).
 template <class T, class U, class V,
           class Float = detail::float_for_both<detail::float_for_both<T, U>, V>>
 [[nodiscard]] constexpr Float hypot(T x, U y, V z) noexcept {

@@ -159,6 +159,7 @@ template <class F, class... Args,
       detail::from_values{}, static_cast<F &&>(function),
       static_cast<Args &&>(args)...);
 }
+/// The same for a function that is known while compiling. It takes no room.
 template <auto Function, class... Args>
 [[nodiscard]] constexpr auto bind_front(Args &&...args) {
   return headstart::bind_front(detail::constant_function<Function>(),

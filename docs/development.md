@@ -25,6 +25,7 @@ names all areas and all jobs of CI, and `./check --job gcc-10` does what that jo
 | `tests/CHAPTER/AREA/` | the tests, in folders like the chapters of the standard |
 | `MAINTAINERS` | for each area its headers, tests, docs, state, and who looks after it |
 | `docs/status.md` | which names exist. A program writes it from the code |
+| `docs/tour.md` | an example of everything that users call often. `./check` runs all of them |
 | `docs/design/` | why it is built as it is, one page for each big choice |
 
 ## Rules for a header

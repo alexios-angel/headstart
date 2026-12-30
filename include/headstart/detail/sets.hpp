@@ -61,6 +61,7 @@ constexpr Out set_union(A a, A a_end, B b, B b_end, Out to, Compare less,
   }
   return headstart::copy(b, b_end, headstart::copy(a, a_end, to));
 }
+/// The same for ranges that are sorted by <.
 template <class A, class B, class Out, class... Never>
 constexpr Out set_union(A a, A a_end, B b, B b_end, Out to,
                         detail::never<Never>...) {
