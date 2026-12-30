@@ -13,6 +13,7 @@
 #include "detail/elements_view.hpp"
 #include "detail/empty_view.hpp"
 #include "detail/filter_view.hpp"
+#include "detail/iota_view.hpp"
 #include "detail/join_view.hpp"
 #include "detail/range_adaptor.hpp"
 #include "detail/range_concepts.hpp"
