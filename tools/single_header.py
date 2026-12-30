@@ -21,14 +21,29 @@ PROGRAM = '#include "headstart.hpp"\nint main() { return headstart::is_same_v<in
 PRAGMA = "#if HEADSTART_SYSTEM_HEADER\n#pragma GCC system_header\n#endif\n\n"
 
 
-def inlined(path, seen):
-    """The text of a header, with ours in place of the first #include that names them."""
-    if path in seen:
+def inlined(path, seen, inside=frozenset()):
+    """The text of a header, with ours in place of the first #include that names them.
+
+    What stands inside of an #if is missing for those who skip that, so it comes again where they
+    need it. The #ifndef that each header begins with keeps it from being read twice."""
+    if any(before <= inside for before in seen.setdefault(path, [])):
         return ""
-    seen.add(path)
-    return re.sub(r'^#include "(.*)"\n',
-                  lambda found: inlined((path.parent / found[1]).resolve(), seen),
-                  path.read_text(encoding="utf-8").replace(PRAGMA, ""), flags=re.MULTILINE)
+    seen[path].append(inside)
+    text = path.read_text(encoding="utf-8").replace(PRAGMA, "")
+    lines, conditions = [], []
+    for line in text.splitlines(keepends=True):
+        if line.startswith("#if"):
+            conditions.append(line)
+        elif line.startswith("#el"):
+            conditions[-1] += line
+        elif line.startswith("#endif"):
+            conditions.pop()
+        elif found := re.match(r'#include "(.*)"$', line):
+            # The first one is the #ifndef of the header itself.
+            here = inside | set(conditions[1:])
+            line = inlined((path.parent / found[1]).resolve(), seen, here)
+        lines.append(line)
+    return "".join(lines)
 
 
 def main():
@@ -39,7 +54,7 @@ def main():
     licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
     RESULT.parent.mkdir(parents=True, exist_ok=True)
     RESULT.write_text(f"/* Headstart in one file, made by tools/single_header.py.\n\n{licence}*/\n"
-                      + inlined(ROOT / "include/headstart/headstart.hpp", set()), encoding="utf-8")
+                      + inlined(ROOT / "include/headstart/headstart.hpp", {}), encoding="utf-8")
     if chosen.check:
         source = RESULT.with_name("try.cpp")
         source.write_text(PROGRAM)

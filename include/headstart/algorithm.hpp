@@ -17,10 +17,6 @@
 #include "detail/pair.hpp"
 #include "detail/partition.hpp"
 #include "detail/permutations.hpp"
-#include "detail/range_compare.hpp"
-#include "detail/range_fold.hpp"
-#include "detail/range_min_max.hpp"
-#include "detail/range_search.hpp"
 #include "detail/remove.hpp"
 #include "detail/rotate.hpp"
 #include "detail/search.hpp"
@@ -31,6 +27,14 @@
 #include "detail/sort.hpp"
 #include "detail/stable_sort.hpp"
 #include "detail/swap_ranges.hpp"
+
+// C++17 has no use for these, and shouldn't pay for them.
+#if HEADSTART_CONCEPTS
+#include "detail/range_compare.hpp"
+#include "detail/range_fold.hpp"
+#include "detail/range_min_max.hpp"
+#include "detail/range_search.hpp"
+#endif
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
