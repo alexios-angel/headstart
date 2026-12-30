@@ -5,7 +5,7 @@
 `to_chars` and `from_chars` are below everything that prints or reads: `to_string`, `format`,
 streams. The usual libraries take 139 to 365 million instructions of the compiler for `<charconv>`,
 keep floating point in a library that is built before the program, and can't use it in a constant.
-Headstart gives the same digits, everywhere, for a small part of that.
+Headstart gives the same digits, everywhere, and its header takes 72 to 80 million.
 
 ## What is shared
 
@@ -64,4 +64,19 @@ the smallest and the largest numbers, words and base 16.
 
 A number is a whole part and a fraction in words of 64 bits. Dividing the one and multiplying the
 other by 10^19 gives 19 digits at a time, all of them right. It is short, needs no table, and is what
-everything else is tested against. `long double` uses it for all of its digits.
+everything else is tested against. `long double` isn't there yet, and will use it for all of its
+digits.
+
+## How we know that it is right
+
+All of this was compared with `std` of GCC 16. Only two rare cases differ, in which libstdc++ doesn't
+follow the standard: in base 16 it takes the `p+-76` of `9p+-76` as an exponent, and reads `-nan`
+without its sign.
+
+| What | How many |
+|---|---|
+| every `float`, written and read again | 4,294,967,296 |
+| numbers with random bits, each written in 29 forms | 2,000,000 |
+| hard numbers in 29 forms: powers of two and ten, the smallest and largest, ties, few digits | 6,000,000 |
+| the numbers of `double` that are nearest to a middle | 23,041 |
+| texts to read: the ones above, middles with all their digits, one digit more or less, any characters | 328,205,611 |
