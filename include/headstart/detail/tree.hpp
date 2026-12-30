@@ -33,9 +33,10 @@ template <class T, class U>
 inline constexpr bool compares_at_once<greater<void>, T, U> =
     is_simple<T> && is_simple<U>;
 
-/// What map, multimap, set and multiset are: elements in nodes that are sorted
-/// by their keys. T is Key itself, or pair<const Key, M> for something that is
-/// found by it. `Many` says whether several elements may have the same key.
+/// What map, multimap, set and multiset stand on: elements in nodes that are
+/// sorted by their keys. keyed_functions.hpp has the rest. T is Key itself, or
+/// pair<const Key, M> for something that is found by it. `Many` says whether
+/// several elements may have the same key.
 ///
 /// An element never moves. If one can't be made, or a comparison throws, no
 /// element is added or lost.
@@ -55,6 +56,7 @@ class tree : public reversible_container<
       Self, T, Alloc, node_iterator<links, conditional_t<is_set, const T, T>>,
       node_iterator<links, const T>>;
   template <class, class, class, class, class> friend class container;
+  template <class> friend class keyed_functions;
   template <class, class, class, class, class, class> friend class tree;
   static_assert(is_same_v<typename traits::value_type, T>,
                 "the allocator is one for another type of element");
@@ -115,13 +117,13 @@ public:
                              const Less &less = Less(),
                              const Alloc &alloc = Alloc())
       : tree(less, alloc) {
-    insert_range(range);
+    add_from(headstart::begin(range), headstart::end(range));
   }
   template <class Range, if_range_of<Range, T> = 0>
   HEADSTART_CONSTEXPR20 tree(from_range_t /*tag*/, Range &&range,
                              const Alloc &alloc)
       : tree(alloc) {
-    insert_range(range);
+    add_from(headstart::begin(range), headstart::end(range));
   }
 
   HEADSTART_CONSTEXPR20 tree(const tree &other)
@@ -161,7 +163,7 @@ public:
   }
   HEADSTART_CONSTEXPR20 Self &operator=(std::initializer_list<T> values) {
     clear();
-    insert(values);
+    add_from(values.begin(), values.end());
     return this->self();
   }
   /// Exchanges the elements of two containers without a move of any of them.
@@ -199,27 +201,12 @@ public:
     return value_compare(less_);
   }
 
-  /// The first element with this key, or the end.
-  template <class K = Key>
-  [[nodiscard]] HEADSTART_CONSTEXPR20 iterator find(const key_arg<K> &key) {
-    return iterator(find_place(key));
-  }
-  template <class K = Key>
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator
-  find(const key_arg<K> &key) const {
-    return const_iterator(find_place(key));
-  }
-  template <class K = Key>
-  [[nodiscard]] HEADSTART_CONSTEXPR20 bool
-  contains(const key_arg<K> &key) const {
-    return find_place(key) != &end_;
-  }
   /// How many elements have this key.
   template <class K = Key>
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_type
   count(const key_arg<K> &key) const {
     if constexpr (is_unique && is_same_v<key_arg<K>, Key>) {
-      return contains(key) ? 1 : 0;
+      return find_equal(key).equal != nullptr ? 1 : 0;
     } else {
       size_type sum = 0;
       for (const links *at = lower_place(key); is_equal(at, key);
@@ -251,104 +238,6 @@ public:
   upper_bound(const key_arg<K> &key) const {
     return const_iterator(upper_place(key));
   }
-  /// All elements with this key: the first one, and the one behind the last.
-  template <class K = Key>
-  [[nodiscard]] HEADSTART_CONSTEXPR20 pair<iterator, iterator>
-  equal_range(const key_arg<K> &key) {
-    const auto places = places_of(key);
-    return {iterator(places.first), iterator(places.second)};
-  }
-  template <class K = Key>
-  [[nodiscard]] HEADSTART_CONSTEXPR20 pair<const_iterator, const_iterator>
-  equal_range(const key_arg<K> &key) const {
-    const auto places = places_of(key);
-    return {const_iterator(places.first), const_iterator(places.second)};
-  }
-
-private:
-  /// What emplace() and insert() give: the place of the element with this key,
-  /// and whether it is a new one, which it always is if there may be many.
-  using added = conditional_t<is_unique, pair<iterator, bool>, iterator>;
-
-public:
-  /// Makes an element of these arguments, unless its key is there already.
-  template <class... Args> HEADSTART_CONSTEXPR20 added emplace(Args &&...args) {
-    return tell(add(nullptr, static_cast<Args &&>(args)...));
-  }
-  /// The same, but looks near `where` first. If the new one belongs in front
-  /// of that element, or right behind it, nothing has to be searched.
-  template <class... Args>
-  HEADSTART_CONSTEXPR20 iterator emplace_hint(const_iterator where,
-                                              Args &&...args) {
-    return add(where.place(), static_cast<Args &&>(args)...).first;
-  }
-  HEADSTART_CONSTEXPR20 added insert(const T &value) { return emplace(value); }
-  HEADSTART_CONSTEXPR20 added insert(T &&value) {
-    return emplace(static_cast<T &&>(value));
-  }
-  HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, const T &value) {
-    return emplace_hint(where, value);
-  }
-  HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, T &&value) {
-    return emplace_hint(where, static_cast<T &&>(value));
-  }
-  /// For a map also from everything that an element can be made of.
-  template <class P, enable_if_t<!is_set && __is_constructible(T, P), int> = 0>
-  HEADSTART_CONSTEXPR20 added insert(P &&value) {
-    return emplace(static_cast<P &&>(value));
-  }
-  template <class P, enable_if_t<!is_set && __is_constructible(T, P), int> = 0>
-  HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, P &&value) {
-    return emplace_hint(where, static_cast<P &&>(value));
-  }
-  /// Adds many elements.
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 void insert(From first, From last) {
-    add_from(first, last);
-  }
-  HEADSTART_CONSTEXPR20 void insert(std::initializer_list<T> values) {
-    add_from(values.begin(), values.end());
-  }
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 void insert_range(Range &&range) {
-    add_from(headstart::begin(range), headstart::end(range));
-  }
-  /// Adds an element in its node, which stays where it is in memory.
-  HEADSTART_CONSTEXPR20
-  conditional_t<is_unique, inserted_node<iterator, node_type>, iterator>
-  insert(node_type &&made) {
-    pair<iterator, bool> done{end(), false};
-    if (!made.empty()) {
-      done = link(find_spot(key_of(made.element())), made);
-    }
-    if constexpr (is_unique) {
-      return {done.first, done.second, static_cast<node_type &&>(made)};
-    } else {
-      return done.first;
-    }
-  }
-  HEADSTART_CONSTEXPR20 iterator insert(const_iterator where,
-                                        node_type &&made) {
-    return made.empty()
-               ? end()
-               : link(find_spot(where.place(), key_of(made.element())), made)
-                     .first;
-  }
-
-  /// Takes an element out, with its node.
-  HEADSTART_CONSTEXPR20 node_type extract(const_iterator where) {
-    HEADSTART_EXPECT(where != end(), "there is no element to extract here");
-    return node_type(take_out(where.place()), alloc_);
-  }
-  template <class K = Key, if_no_place<K, tree> = 0>
-  HEADSTART_CONSTEXPR20 node_type extract(const key_arg<K> &key) {
-    // Not as one expression: GCC 11 and 12 end the node twice in a constant.
-    const const_iterator at(find_place(key));
-    if (at == end()) {
-      return node_type();
-    }
-    return extract(at);
-  }
   /// Moves all elements here from another container, but those whose key is
   /// here already.
   template <class S, class L, class M>
@@ -373,45 +262,6 @@ public:
     merge(other);
   }
 
-  /// Takes one element away, and gives the place of the next one.
-  HEADSTART_CONSTEXPR20 iterator erase(const_iterator where) {
-    HEADSTART_EXPECT(where != end(), "there is no element to erase here");
-    links *const next = where.place()->step_forward();
-    detail::free_node(alloc_, take_out(where.place()));
-    return iterator(next);
-  }
-  /// The same for a map, where a key could be made of an iterator.
-  template <class It, enable_if_t<!is_set && is_same_v<It, iterator>, int> = 0>
-  HEADSTART_CONSTEXPR20 iterator erase(It where) {
-    return erase(const_iterator(where));
-  }
-  /// Takes the elements with this key away, and says how many there were.
-  template <class K = Key, if_no_place<K, tree> = 0>
-  HEADSTART_CONSTEXPR20 size_type erase(const key_arg<K> &key) {
-    const size_type old = size_;
-    if constexpr (is_unique && is_same_v<key_arg<K>, Key>) {
-      const const_iterator at(find_place(key));
-      if (at != end()) {
-        erase(at);
-      }
-    } else {
-      const auto places = places_of(key);
-      erase(const_iterator(places.first), const_iterator(places.second));
-    }
-    return old - size_;
-  }
-  /// Takes these elements away, and gives the place of the one behind them.
-  HEADSTART_CONSTEXPR20 iterator erase(const_iterator first,
-                                       const_iterator last) {
-    if (first == begin() && last == end()) {
-      clear();
-      return end();
-    }
-    while (first != last) {
-      first = erase(first);
-    }
-    return iterator(last.place());
-  }
   /// Takes all elements away.
   HEADSTART_CONSTEXPR20 void clear() noexcept {
     links *const end = end_place();
@@ -680,14 +530,6 @@ private:
       add(end_place(), *first);
     }
   }
-  [[nodiscard]] static constexpr added
-  tell(const pair<iterator, bool> &done) noexcept {
-    if constexpr (is_unique) {
-      return done;
-    } else {
-      return done.first;
-    }
-  }
 
   // For the layers below.
   HEADSTART_CONSTEXPR20 void give_back() noexcept { clear(); }
@@ -747,23 +589,6 @@ private:
 };
 
 } // namespace detail
-
-/// Takes away all elements that pass a test, and says how many there were. No
-/// other element moves.
-template <class Self, class... Rest, class Predicate>
-HEADSTART_CONSTEXPR20 typename Self::size_type
-erase_if(detail::tree<Self, Rest...> &from, Predicate passes) {
-  const auto old = from.size();
-  for (auto at = from.begin(); at != from.end();) {
-    if (detail::truth(passes(*at))) {
-      at = from.erase(at);
-    } else {
-      ++at;
-    }
-  }
-  return old - from.size();
-}
-
 } // namespace HEADSTART_ABI
 } // namespace headstart
 

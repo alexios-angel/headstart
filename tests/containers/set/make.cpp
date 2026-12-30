@@ -1,8 +1,6 @@
 // What only a set has. The rest is tested together with map.
 #include "../trees.hpp"
 
-#include <headstart/vector.hpp>
-
 namespace hs = headstart;
 
 CONSTEXPR_20_TEST(set, finds_its_type) {
@@ -30,19 +28,10 @@ CONSTEXPR_20_TEST(set, finds_its_type) {
   is_a<hs::multiset<int>>(hs::multiset({1, 2}, alloc()));
 }
 
-// An element is only made if nothing equal is there.
 CONSTEXPR_20_TEST(set, makes_an_element_only_when_it_has_to) {
-  int made = 0;
-  hs::set<label, hs::less<>> all;
-  const ask one{1, &made};
-  CHECK(all.insert(one).second);
-  CHECK(!all.insert(one).second);
-  CHECK(all.insert(all.end(), one) == all.begin());
-  CHECK_EQ(made, 1);
-  CHECK(all.insert(ask{3, &made}).second);
-  CHECK_EQ(all.insert(all.end(), ask{2, &made})->number, 2);
-  CHECK_EQ(made, 3);
-  CHECK_EQ(all.size(), 3U);
+  hs::set<label, smaller_number> all;
+  makes_an_element_only_when_it_has_to(all);
+  CHECK_EQ(all.begin()->number, 1);
 }
 // Without such a comparison, there has to be an element first.
 CONSTEXPR_20_TEST(set, makes_an_element_of_other_types) {

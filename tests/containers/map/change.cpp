@@ -1,71 +1,14 @@
 // What adds elements to a tree, and what takes them away.
 #include "../trees.hpp"
 
-#include <headstart/vector.hpp>
-
 namespace hs = headstart;
 
-namespace {
-/// What insert() gives: the place of the element, and whether it is new if that
-/// is told.
-template <class It>
-constexpr bool tells(const hs::pair<It, bool> &done, int key, bool is_new) {
-  return key_of(*done.first) == key && done.second == is_new;
-}
-template <class It>
-constexpr bool tells(const It &done, int key, bool /*is_new*/) {
-  return key_of(*done) == key;
-}
-/// One number for trees that have a key once, and another one for the others.
-template <class C> constexpr int once_or_many(int once, int many) {
-  using added = decltype(hs::declval<C &>().insert(element<C>(1)));
-  return hs::is_same_v<added, typename C::iterator> ? many : once;
-}
-} // namespace
-
 CONSTEXPR_20_TEST(map, adds_elements) {
-  with_each_tree([](auto &all) {
-    using tree = hs::remove_cvref_t<decltype(all)>;
-    const auto two = element<tree>(2);
-    CHECK(tells(all.insert(two), 2, true));
-    CHECK(tells(all.insert(two), 2, false));
-    CHECK(tells(all.insert(element<tree>(1)), 1, true));
-    CHECK(tells(all.emplace(element<tree>(3)), 3, true));
-    CHECK(tells(all.emplace(two), 2, false));
-    CHECK_EQ(digits(all), once_or_many<tree>(123, 12223));
-    all.insert({element<tree>(5), element<tree>(4), element<tree>(5)});
-    CHECK_EQ(digits(all), once_or_many<tree>(12345, 12223455));
-    const hs::vector<typename tree::value_type> more{element<tree>(7),
-                                                     element<tree>(6)};
-    all = {};
-    all.insert(more.begin(), more.end());
-    all.insert_range(more);
-    CHECK_EQ(digits(all), once_or_many<tree>(67, 6677));
-  });
+  with_each_tree([](auto &all) { adds_elements(all); });
 }
-
-// A key may come as a part of a pair of other types, or be made of something
-// else, for which there has to be an element first.
 CONSTEXPR_20_TEST(map, adds_what_becomes_an_element) {
   hs::map<long, long> all;
-  CHECK(all.emplace(1, 10).second);
-  CHECK(all.emplace(2L, 20).second);
-  CHECK(!all.emplace(2L, 21).second);
-  CHECK(!all.emplace(2, 22).second);
-  CHECK(all.insert(hs::pair<int, int>(3, 30)).second);
-  CHECK(all.insert(hs::pair<long, int>(4, 40)).second);
-  CHECK(!all.insert(hs::pair<const long, int>(4, 41)).second);
-  CHECK(all.insert({5, 50}).second);
-  CHECK(all.emplace(hs::piecewise_construct, hs::tuple<int>(6),
-                    hs::tuple<int>(60))
-            .second);
-  CHECK(all.emplace().second);
-  CHECK(!all.emplace().second);
-  CHECK_EQ(all.insert(all.begin(), hs::pair<int, int>(7, 70))->second, 70);
-  CHECK_EQ(all.size(), 8U);
-  for (long i = 0; i < 8; ++i) {
-    CHECK_EQ(all.at(i), i * 10);
-  }
+  adds_what_becomes_an_element(all);
 }
 
 namespace {
@@ -141,61 +84,16 @@ CONSTEXPR_20_TEST(map, puts_an_equal_key_near_the_hint) {
 
 CONSTEXPR_20_TEST(map, takes_elements_away) {
   with_each_tree([](auto &all) {
-    using tree = hs::remove_cvref_t<decltype(all)>;
-    all = {element<tree>(1), element<tree>(2), element<tree>(2),
-           element<tree>(3), element<tree>(4), element<tree>(5)};
-    CHECK_EQ(static_cast<int>(all.erase(2)), once_or_many<tree>(1, 2));
-    CHECK_EQ(all.erase(2), 0U);
-    CHECK_EQ(all.erase(9), 0U);
-    CHECK_EQ(key_of(*all.erase(all.begin())), 3);
-    CHECK_EQ(key_of(*all.erase(all.cbegin())), 4);
-    CHECK(all.erase(--all.end()) == all.end());
-    CHECK_EQ(digits(all), 4);
-    all = {element<tree>(1), element<tree>(2), element<tree>(3),
-           element<tree>(4)};
-    CHECK_EQ(key_of(*all.erase(++all.begin(), --all.end())), 4);
-    CHECK_EQ(digits(all), 14);
-    CHECK_EQ(key_of(*all.erase(all.begin(), all.begin())), 1);
-    CHECK(all.erase(all.begin(), all.end()) == all.end());
-    CHECK_EQ(digits(all), 0);
-    all.clear();
-    CHECK_EQ(digits(all), 0);
+    takes_elements_away(all);
+    takes_a_row_away(all);
   });
 }
 CONSTEXPR_20_TEST(map, takes_away_what_passes_a_test) {
-  with_each_tree([](auto &all) {
-    using tree = hs::remove_cvref_t<decltype(all)>;
-    for (int i = 1; i < 10; ++i) {
-      all.insert(element<tree>(i));
-    }
-    const auto is_even = [](const auto &one) { return key_of(one) % 2 == 0; };
-    CHECK_EQ(erase_if(all, is_even), 4U);
-    CHECK_EQ(digits(all), 13579);
-    CHECK_EQ(erase_if(all, is_even), 0U);
-    CHECK_EQ(erase_if(all, [](const auto &) { return true; }), 5U);
-    CHECK_EQ(digits(all), 0);
-  });
+  with_each_tree([](auto &all) { takes_away_what_passes_a_test(all); });
 }
-// The key may be that of an element that goes.
 CONSTEXPR_20_TEST(map, takes_a_key_of_its_own) {
-  hs::multimap<int, int> all{{1, 1}, {2, 2}, {2, 3}, {3, 4}};
-  CHECK_EQ(all.erase((++all.begin())->first), 2U);
-  hs::map<int, int> once(all.begin(), all.end());
-  CHECK_EQ(once.erase(once.begin()->first), 1U);
-  once.insert(*once.begin());
-  CHECK_EQ(digits(once), 3);
+  with_each_tree([](auto &all) { takes_a_key_of_its_own(all); });
 }
-
-// Elements stay where they are, whatever happens to the others.
 CONSTEXPR_20_TEST(map, never_moves_an_element) {
-  hs::map<int, int> all{{50, 50}};
-  const int *const place = &all.at(50);
-  for (int i = 0; i < 30; ++i) {
-    all.emplace(i * 7 % 100, i);
-  }
-  for (int i = 0; i < 100; ++i) {
-    all.erase(i == 50 ? 100 : i);
-  }
-  CHECK(&all.at(50) == place);
-  CHECK_EQ(all.size(), 1U);
+  with_each_tree([](auto &all) { never_moves_an_element(all); });
 }

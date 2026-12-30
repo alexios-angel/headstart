@@ -38,21 +38,5 @@ CONSTEXPR_20_TEST(map, copies_nothing) {
 }
 // A tree that is a part of another object, here of an element of a tree.
 CONSTEXPR_20_TEST(map, is_the_value_of_another_map) {
-  hs::map<int, hs::map<int, int>> all{{1, {{2, 3}}}};
-  all.insert(*all.begin());
-  all.insert({2, all.at(1)});
-  CHECK_EQ(all.at(2).at(2), 3);
-  hs::map<int, hs::map<int, int>> copy = all;
-  CHECK(copy == all);
-#if HEADSTART_GCC == 11
-  // It doesn't find the way from a base of such an object back to the object.
-  if (headstart::is_constant_evaluated()) {
-    return;
-  }
-#endif
-  copy[2] = {{4, 5}};
-  copy[3] = copy[2];
-  copy[1] = static_cast<hs::map<int, int> &&>(copy[2]);
-  CHECK_EQ(copy.at(1).at(4) + copy.at(3).at(4), 10);
-  CHECK(copy.at(2).empty());
+  is_the_value_of_another_map<hs::map<int, hs::map<int, int>>>();
 }

@@ -1,6 +1,7 @@
 #ifndef HEADSTART_SET_HPP
 #define HEADSTART_SET_HPP
 
+#include "detail/keyed_functions.hpp"
 #include "detail/tree.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -23,9 +24,10 @@ inline namespace HEADSTART_ABI {
 /// An element never moves, also not when it goes to another set. If one can't
 /// be made, the set is as before.
 template <class Key, class Less = less<Key>, class Alloc = allocator<Key>>
-class set : public detail::tree<set<Key, Less, Alloc>, Key, Key, Less, Alloc,
-                                false_type> {
-  using layers = detail::tree<set, Key, Key, Less, Alloc, false_type>;
+class set : public detail::keyed_functions<detail::tree<
+                set<Key, Less, Alloc>, Key, Key, Less, Alloc, false_type>> {
+  using layers = detail::keyed_functions<
+      detail::tree<set, Key, Key, Less, Alloc, false_type>>;
 
 public:
   using layers::layers;
@@ -87,9 +89,11 @@ swap(set<Key, Less, Alloc> &a,
 
 /// Values that are sorted. Equal ones are in the order in which they came.
 template <class Key, class Less = less<Key>, class Alloc = allocator<Key>>
-class multiset : public detail::tree<multiset<Key, Less, Alloc>, Key, Key, Less,
-                                     Alloc, true_type> {
-  using layers = detail::tree<multiset, Key, Key, Less, Alloc, true_type>;
+class multiset
+    : public detail::keyed_functions<detail::tree<
+          multiset<Key, Less, Alloc>, Key, Key, Less, Alloc, true_type>> {
+  using layers = detail::keyed_functions<
+      detail::tree<multiset, Key, Key, Less, Alloc, true_type>>;
 
 public:
   using layers::layers;

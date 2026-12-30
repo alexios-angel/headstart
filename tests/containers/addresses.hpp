@@ -8,6 +8,7 @@
 /// a container from its own nodes has to be right afterwards, too.
 
 #include "check.hpp"
+#include "nodes.hpp"
 
 #include <headstart/type_traits.hpp>
 
@@ -24,17 +25,19 @@ template <class C> struct held {
   C all;
 };
 
-/// Counts the elements from both ends.
+/// Counts the elements, from both ends if there is a way back.
 template <class C> HEADSTART_CONSTEXPR20 void is_whole(const C &all) {
   headstart::size_t count = 0;
   for (auto at = all.begin(); at != all.end(); ++at) {
     ++count;
   }
   CHECK_EQ(count, all.size());
-  for (auto at = all.end(); at != all.begin(); --at) {
-    --count;
+  if constexpr (goes_back<C>) {
+    for (auto at = all.end(); at != all.begin(); --at) {
+      --count;
+    }
+    CHECK_EQ(count, 0U);
   }
-  CHECK_EQ(count, 0U);
 }
 
 /// Each action is the first one after a function has returned its container.

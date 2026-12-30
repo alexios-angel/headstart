@@ -1,6 +1,7 @@
 #ifndef HEADSTART_MAP_HPP
 #define HEADSTART_MAP_HPP
 
+#include "detail/keyed_functions.hpp"
 #include "detail/map_functions.hpp"
 #include "detail/tree.hpp"
 
@@ -27,11 +28,14 @@ inline namespace HEADSTART_ABI {
 template <class Key, class T, class Less = less<Key>,
           class Alloc = allocator<pair<const Key, T>>>
 class map : public detail::map_functions<
-                detail::tree<map<Key, T, Less, Alloc>, Key, pair<const Key, T>,
-                             Less, Alloc, false_type>,
+                detail::keyed_functions<
+                    detail::tree<map<Key, T, Less, Alloc>, Key,
+                                 pair<const Key, T>, Less, Alloc, false_type>>,
                 T> {
   using layers = detail::map_functions<
-      detail::tree<map, Key, pair<const Key, T>, Less, Alloc, false_type>, T>;
+      detail::keyed_functions<
+          detail::tree<map, Key, pair<const Key, T>, Less, Alloc, false_type>>,
+      T>;
 
 public:
   using layers::layers;
@@ -90,11 +94,11 @@ swap(map<Key, T, Less, Alloc> &a,
 /// the same key are in the order in which they came.
 template <class Key, class T, class Less = less<Key>,
           class Alloc = allocator<pair<const Key, T>>>
-class multimap
-    : public detail::tree<multimap<Key, T, Less, Alloc>, Key,
-                          pair<const Key, T>, Less, Alloc, true_type> {
-  using layers =
-      detail::tree<multimap, Key, pair<const Key, T>, Less, Alloc, true_type>;
+class multimap : public detail::keyed_functions<
+                     detail::tree<multimap<Key, T, Less, Alloc>, Key,
+                                  pair<const Key, T>, Less, Alloc, true_type>> {
+  using layers = detail::keyed_functions<
+      detail::tree<multimap, Key, pair<const Key, T>, Less, Alloc, true_type>>;
 
 public:
   using layers::layers;

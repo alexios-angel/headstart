@@ -85,6 +85,12 @@ template <class T, int Follows = never> struct booking_allocator {
   }
 };
 
+/// Whether one can walk through a container from the back to the front.
+template <class C, class = void> inline constexpr bool goes_back = false;
+template <class C>
+inline constexpr bool
+    goes_back<C, headstart::void_t<typename C::reverse_iterator>> = true;
+
 /// All six comparisons of two containers, of which the first is smaller.
 template <class C> constexpr void is_smaller(const C &small, const C &large) {
   CHECK(small != large);
