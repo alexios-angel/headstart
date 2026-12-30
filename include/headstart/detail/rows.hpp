@@ -47,6 +47,9 @@ may_read_all([[maybe_unused]] const It &first,
   }
 #endif
 }
+/// An end that isn't an iterator doesn't say where that is.
+template <class It, class S>
+constexpr void may_read_all(const It & /*first*/, const S & /*last*/) {}
 
 /// Whether a processor may compare several numbers of this type at once.
 template <class T>

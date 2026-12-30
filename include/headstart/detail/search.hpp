@@ -17,26 +17,32 @@ inline namespace HEADSTART_ABI {
 
 namespace detail {
 /// Goes along two ranges while their elements are the same.
-template <class A, class B, class Same>
-constexpr void skip_same(A &a, A a_end, B &b, B b_end, Same &same) {
+template <class A, class AEnd, class B, class BEnd, class Same>
+constexpr void skip_same(A &a, const AEnd &a_end, B &b, const BEnd &b_end,
+                         Same &same) {
   while (b != b_end && a != a_end && detail::truth(same(*a, *b))) {
     ++a;
     ++b;
   }
 }
-/// Where a range has a word in it for the first time, or the end.
-template <class It, class Word, class Same>
-constexpr It find_word(It first, It last, Word word, Word word_end,
-                       Same &same) {
+/// A part of a range.
+template <class It> struct part_of {
+  It first;
+  It last;
+};
+/// Where a range has a word in it for the first time, or nothing at the end.
+template <class It, class S, class Word, class WordEnd, class Same>
+constexpr part_of<It> find_word(It first, const S &last, Word word,
+                                const WordEnd &word_end, Same &same) {
   for (;; ++first) {
     It at = first;
     Word part = word;
     detail::skip_same(at, last, part, word_end, same);
     if (part == word_end) {
-      return first;
+      return {first, at};
     }
     if (at == last) {
-      return last; // What is left is shorter than the word.
+      return {at, at}; // What is left is shorter than the word.
     }
   }
 }
@@ -92,7 +98,7 @@ template <class It, class Word, class Same, class... Never>
                            : detail::find_letters(first, last, word, word_end);
     }
   }
-  return detail::find_word(first, last, word, word_end, same);
+  return detail::find_word(first, last, word, word_end, same).first;
 }
 template <class It, class Word, class... Never>
 [[nodiscard]] constexpr It search(It first, It last, Word word, Word word_end,
@@ -118,11 +124,11 @@ template <class It, class Word, class Same, class... Never>
     return detail::find_last_word(first, last, word, word_end, same);
   } else {
     It found = last;
-    first = detail::find_word(first, last, word, word_end, same);
+    first = detail::find_word(first, last, word, word_end, same).first;
     while (first != last) {
       found = first;
       ++first;
-      first = detail::find_word(first, last, word, word_end, same);
+      first = detail::find_word(first, last, word, word_end, same).first;
     }
     return found;
   }

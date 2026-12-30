@@ -43,6 +43,20 @@ iter_difference<It> count_before(It first, iter_difference<It> count, T value) {
         detail::find_in_row(begin, begin + count, wanted) - begin);
   }
 }
+
+/// The first element for which a test gives this answer, or the end. The end
+/// may be of another type than an iterator.
+template <bool Answer, class It, class S, class Test>
+constexpr It find_answer(It first, const S &last, Test &test) {
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
+    if (detail::truth(test(*first)) == Answer) {
+      return first;
+    }
+  }
+  return first;
+}
 } // namespace detail
 
 /// The first element with this value, or the end.
@@ -68,27 +82,13 @@ template <class It, class T = detail::iter_value<It>, class... Never>
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr It find_if(It first, It last, Predicate passes,
                                    detail::never<Never>...) {
-  detail::may_read_all(first, last);
-  HEADSTART_UNROLL_NEXT_LOOP
-  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
-    if (detail::truth(passes(*first))) {
-      return first;
-    }
-  }
-  return first;
+  return detail::find_answer<true>(first, last, passes);
 }
 /// The first element that doesn't pass a test, or the end.
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr It find_if_not(It first, It last, Predicate passes,
                                        detail::never<Never>...) {
-  detail::may_read_all(first, last);
-  HEADSTART_UNROLL_NEXT_LOOP
-  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
-    if (!detail::truth(passes(*first))) {
-      return first;
-    }
-  }
-  return first;
+  return detail::find_answer<false>(first, last, passes);
 }
 
 } // namespace HEADSTART_ABI

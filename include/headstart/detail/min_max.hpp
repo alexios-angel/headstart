@@ -99,8 +99,8 @@ template <class It> struct extremes {
 };
 /// Looks at two elements at a time. Only the smaller one can be the smallest of
 /// all, so this takes three comparisons for two elements.
-template <class It, class Compare>
-constexpr extremes<It> find_extremes(It first, It last, Compare &less) {
+template <class It, class S, class Compare>
+constexpr extremes<It> find_extremes(It first, const S &last, Compare &less) {
   extremes<It> found = {first, first};
   if (first == last) {
     return found;

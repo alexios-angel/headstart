@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_COUNTING_HPP
 #define HEADSTART_DETAIL_COUNTING_HPP
 
-#include "rows.hpp"
+#include "find.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -38,44 +38,38 @@ count_if(It first, It last, Predicate passes, detail::never<Never>...) {
   return found;
 }
 
-/// Whether every element passes a test. With no elements it is true.
-template <class It, class Predicate, class... Never>
-[[nodiscard]] constexpr bool all_of(It first, It last, Predicate passes,
-                                    detail::never<Never>...) {
+namespace detail {
+/// Whether a test gives this answer for at least one element. A loop that also
+/// says for which one is slower with GCC.
+template <bool Answer, class It, class S, class Test>
+constexpr bool gives_answer(It first, const S &last, Test &test) {
   detail::may_read_all(first, last);
   HEADSTART_UNROLL_NEXT_LOOP
   for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
-    if (!detail::truth(passes(*first))) {
-      return false;
-    }
-  }
-  return true;
-}
-/// Whether at least one element passes a test.
-template <class It, class Predicate, class... Never>
-[[nodiscard]] constexpr bool any_of(It first, It last, Predicate passes,
-                                    detail::never<Never>...) {
-  detail::may_read_all(first, last);
-  HEADSTART_UNROLL_NEXT_LOOP
-  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
-    if (detail::truth(passes(*first))) {
+    if (detail::truth(test(*first)) == Answer) {
       return true;
     }
   }
   return false;
 }
+} // namespace detail
+/// Whether every element passes a test. With no elements it is true.
+template <class It, class Predicate, class... Never>
+[[nodiscard]] constexpr bool all_of(It first, It last, Predicate passes,
+                                    detail::never<Never>...) {
+  return !detail::gives_answer<false>(first, last, passes);
+}
+/// Whether at least one element passes a test.
+template <class It, class Predicate, class... Never>
+[[nodiscard]] constexpr bool any_of(It first, It last, Predicate passes,
+                                    detail::never<Never>...) {
+  return detail::gives_answer<true>(first, last, passes);
+}
 /// Whether no element passes a test. With no elements it is true.
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr bool none_of(It first, It last, Predicate passes,
                                      detail::never<Never>...) {
-  detail::may_read_all(first, last);
-  HEADSTART_UNROLL_NEXT_LOOP
-  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
-    if (detail::truth(passes(*first))) {
-      return false;
-    }
-  }
-  return true;
+  return !detail::gives_answer<true>(first, last, passes);
 }
 
 } // namespace HEADSTART_ABI

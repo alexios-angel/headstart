@@ -78,9 +78,9 @@ constexpr bool prev_permutation(It first, It last, detail::never<Never>...) {
 
 namespace detail {
 /// How many elements are the same as the one behind an iterator.
-template <class It, class Other, class Same>
+template <class It, class Other, class End, class Same>
 constexpr iter_difference<It> count_like(const It &wanted, Other first,
-                                         Other last, Same &same) {
+                                         const End &last, Same &same) {
   iter_difference<It> found = 0;
   for (; first != last; ++first) {
     if (detail::truth(same(*wanted, *first))) {
@@ -90,10 +90,13 @@ constexpr iter_difference<It> count_like(const It &wanted, Other first,
   return found;
 }
 /// Whether each element comes as often in one range as in another one of the
-/// same length.
-template <class It, class Other, class Same>
-constexpr bool is_shuffled(It first, It last, Other other, Other other_end,
-                           Same &same) {
+/// same length. One test is for two elements of the first range, and the other
+/// one for an element of each.
+template <class It, class End, class Other, class OtherEnd, class Same,
+          class SameThere>
+constexpr bool is_shuffled(It first, const End &last, Other other,
+                           const OtherEnd &other_end, Same &same,
+                           SameThere &same_there) {
   for (It it = first; it != last; ++it) {
     It before = first;
     while (before != it && !detail::truth(same(*before, *it))) {
@@ -102,7 +105,7 @@ constexpr bool is_shuffled(It first, It last, Other other, Other other_end,
     if (before != it) {
       continue; // It was counted when it came for the first time.
     }
-    const auto wanted = detail::count_like(it, other, other_end, same);
+    const auto wanted = detail::count_like(it, other, other_end, same_there);
     if (wanted == 0 || detail::count_like(it, it, last, same) != wanted) {
       return false;
     }
@@ -125,7 +128,7 @@ template <class It, class Other, class Same, class... Never>
   }
   Other other_end = other;
   headstart::advance(other_end, headstart::distance(first, last));
-  return detail::is_shuffled(first, last, other, other_end, same);
+  return detail::is_shuffled(first, last, other, other_end, same, same);
 }
 template <class It, class Other, class... Never>
 [[nodiscard]] constexpr bool is_permutation(It first, It last, Other other,
@@ -155,7 +158,7 @@ template <class It, class Other, class Same, class... Never>
       return false;
     }
   }
-  return detail::is_shuffled(first, last, other, other_end, same);
+  return detail::is_shuffled(first, last, other, other_end, same, same);
 }
 template <class It, class Other, class... Never>
 [[nodiscard]] constexpr bool is_permutation(It first, It last, Other other,

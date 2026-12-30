@@ -17,8 +17,8 @@ inline namespace HEADSTART_ABI {
 namespace detail {
 /// The first place that is better than all before it, and as good as all behind
 /// it.
-template <class It, class Test>
-constexpr It find_best(It first, It last, Test is_better) {
+template <class It, class S, class Test>
+constexpr It find_best(It first, const S &last, Test is_better) {
   It best = first;
   if (first == last) {
     return best;

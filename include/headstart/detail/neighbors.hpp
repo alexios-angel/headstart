@@ -17,11 +17,11 @@ inline namespace HEADSTART_ABI {
 
 namespace detail {
 /// The first element for which a test of it and the next one holds, or the end.
-/// The test gets iterators.
-template <class It, class Test>
-constexpr It find_pair(It first, It last, Test test) {
+/// The test gets iterators. The end may be of another type than those.
+template <class It, class S, class Test>
+constexpr It find_pair(It first, const S &last, Test test) {
   if (first == last) {
-    return last;
+    return first;
   }
   It next = first;
   for (++next; next != last; ++next) {
@@ -30,19 +30,23 @@ constexpr It find_pair(It first, It last, Test test) {
     }
     first = next;
   }
-  return last;
+  if constexpr (is_same_v<It, S>) {
+    return last; // GCC sees at once what this is equal to.
+  } else {
+    return next;
+  }
 }
 /// The last element before the first one that is less than the one before it,
 /// or the end if there is none.
-template <class It, class Compare>
-constexpr It last_in_order(It first, It last, Compare &less) {
+template <class It, class S, class Compare>
+constexpr It last_in_order(It first, const S &last, Compare &less) {
   return detail::find_pair(first, last, [&less](const It &a, const It &b) {
     return detail::truth(less(*b, *a));
   });
 }
 /// Whether no element is less than the one before it.
-template <class It, class Compare>
-constexpr bool is_in_order(It first, It last, Compare &less) {
+template <class It, class S, class Compare>
+constexpr bool is_in_order(It first, const S &last, Compare &less) {
   return detail::last_in_order(first, last, less) == last;
 }
 } // namespace detail
