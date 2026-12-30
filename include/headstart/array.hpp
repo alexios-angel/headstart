@@ -10,6 +10,7 @@
 #include "detail/swap.hpp"
 #include "detail/tuple_protocol.hpp"
 #include "stdexcept.hpp"
+#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

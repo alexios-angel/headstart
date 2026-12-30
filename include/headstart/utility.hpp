@@ -3,6 +3,7 @@
 
 #include "detail/arithmetic.hpp"
 #include "detail/pair.hpp"
+#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
