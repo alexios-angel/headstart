@@ -65,3 +65,33 @@ from the code.
 | `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
 Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
+
+## What it doesn't reach yet
+
+Each goal got a limit before the first line was written. A program outside of this repository
+measures them. For commit 6159028 it said that 15 of 28 limits are kept. These are the others:
+
+| goal | measured | limit | why |
+|---|---|---|---|
+| the header that costs most, as a share of std's | 0.85 | 0.5 | `<cstring>`. std's has only declarations there, ours has the code that works in a constant. |
+| headers that need one of std's: what they cost on top | 45.2 million instructions | 45 | |
+| ten programs: time to compile, as a share of std's | 4.76 | 0.5 | Two need `<chrono>` and `<format>` and count ten times. The other eight take about half without optimization and two thirds with `-O2`. |
+| operations that are slower than with std | 100 | 0 | 90 need `<random>` or `<format>`. The ten others are `push_back`, `resize`, copies of small vectors and clang's `find` in numbers. |
+| groups of fast operations: times as fast as std | 1.36 | 1.5 | With GCC alone it is 1.70. |
+| constexpr functions in C++17 | 88.4 % | 90 % | Most of the others need memory or a destructor in a constant. |
+| tests of libc++ that fail without a reason that is written down | 714 of 4,128 | 0 | More than half are about views. |
+| random programs that agree with std | 8 of 10 | 10 | `<format>` is missing. In `<cmath>` 15,735 of 11,400,000 results differ. MPFR says for each of them that ours is the nearest number. |
+| tasks in constants that keep to the usual limits | 76 of 80 | 80 | `<format>` |
+| big inputs: longest time to compile | 120 s | 30 s | `<format>` counts as 120 s. |
+| big inputs: most memory | 6.2 GB | 1 GB | GCC needs it for a map made of 5,000 pairs. It needs as much for std's. |
+| the weakest part of the score for maintenance | 0.47 | 0.5 | The program sees fewer comments above declarations than there are. |
+| tests of one area after a change to its header | 15.4 s | 10 s | Other programs ran beside it. |
+
+## Known faults
+
+- **Waiting is slow when more threads want to run than there are processors.** Two threads that take
+  turns with a semaphore or a condition_variable manage 14 to 34 rounds a second there, and libc++
+  2,700 to 7,900. The function `pass_time` of `detail/atomic_wait.hpp` gives way to other threads too
+  often. Everything that waits uses it.
+- **GCC 13 can't let the strings and vectors of an array grow in a constant** if the array began
+  empty. [The list of what isn't constexpr](not-constexpr.md) shows a way around it.

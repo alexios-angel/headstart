@@ -21,6 +21,8 @@ from compiling import compiler
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "docs/status.md"
 STANDARDS = ("17", "20", "23", "26")
+# People write what comes below this line, so it stays as it is.
+BY_HAND = "\n## What it doesn't reach yet\n"
 TOP = """# Status
 
 Which names of the standard library Headstart has, counted by the C++ that brought them. A name
@@ -78,7 +80,8 @@ def page():
         rows = pool.map(lambda header: row(header, names[header]), done)
         table = "".join(rows)
     rest = ", ".join(f"`<{name}>`" for name in names if name not in done)
-    return f"{TOP}{table}\nNot begun yet: {rest}.\n"
+    _, line, by_hand = PAGE.read_text().partition(BY_HAND)
+    return f"{TOP}{table}\nNot begun yet: {rest}.\n{line}{by_hand}"
 
 
 def main():
