@@ -54,6 +54,10 @@ inline constexpr bool is_float = is_one_of<T, float,
 #endif
                                            double, long double>;
 
+template <class T> constexpr bool is_nan(T value) noexcept {
+  return value != value; // NOLINT(misc-redundant-expression)
+}
+
 /// Two types of whole numbers have the same size: long and long long, or int
 /// and long. This is the second one.
 inline constexpr bool has_large_long = sizeof(long) == sizeof(long long);

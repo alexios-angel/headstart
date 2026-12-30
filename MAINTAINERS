@@ -89,3 +89,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/initializer_list.hpp
 T:	tests/support/initializer_list
+
+ORDERINGS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/compare.hpp
+T:	tests/support/compare

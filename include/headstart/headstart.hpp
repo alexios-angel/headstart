@@ -6,6 +6,7 @@
 /// headers that it needs.
 
 #include "bit.hpp"
+#include "compare.hpp"
 #include "concepts.hpp"
 #include "cstddef.hpp"
 #include "cstdint.hpp"
