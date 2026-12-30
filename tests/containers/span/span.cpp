@@ -1,5 +1,6 @@
 #include "check.hpp"
 
+#include <headstart/array.hpp>
 #include <headstart/span.hpp>
 #include <headstart/type_traits.hpp>
 #include <headstart/vector.hpp>
