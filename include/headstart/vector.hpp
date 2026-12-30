@@ -474,7 +474,7 @@ private:
 
   /// Moves all elements to a new block, with new ones in front of `where`.
   template <class Fill>
-  HEADSTART_COLD HEADSTART_CONSTEXPR20 T *
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 T *
   move_apart(T *where, size_type count, size_type capacity, Fill fill) {
     vector bigger(alloc_);
     bigger.allocate(capacity);
