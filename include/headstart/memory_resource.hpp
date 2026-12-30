@@ -104,17 +104,29 @@ struct HEADSTART_ONE_PER_PROGRAM resources {
   /// The one that everybody gets who names no other.
   static inline pmr::memory_resource *usual = &from_new.value;
 };
+/// The address of one of them, without a hint which one it is. GCC guesses that
+/// a virtual call goes to some other resource of the program, and then warns
+/// that this object is too small for it. It isn't constexpr, or GCC would look
+/// behind it after all.
+template <class Resource>
+[[nodiscard]] Resource *out_of_sight(Resource &resource) noexcept {
+  return __builtin_launder(&resource);
+}
 } // namespace detail
 
 namespace pmr {
 /// The resource that uses `new` and `delete`.
 [[nodiscard]] constexpr memory_resource *new_delete_resource() noexcept {
-  return &detail::resources::from_new.value;
+  return __builtin_is_constant_evaluated()
+             ? &detail::resources::from_new.value
+             : detail::out_of_sight(detail::resources::from_new.value);
 }
 /// A resource without any memory. Behind a buffer it makes sure that a program
 /// gets no other memory.
 [[nodiscard]] constexpr memory_resource *null_memory_resource() noexcept {
-  return &detail::resources::none.value;
+  return __builtin_is_constant_evaluated()
+             ? &detail::resources::none.value
+             : detail::out_of_sight(detail::resources::none.value);
 }
 /// The resource of all containers for which nobody names one.
 [[nodiscard]] constexpr memory_resource *get_default_resource() noexcept {
