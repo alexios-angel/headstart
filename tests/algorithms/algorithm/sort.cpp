@@ -141,6 +141,12 @@ TEST(algorithm, sorts_every_size) { // Too many steps for a constant.
 }
 
 namespace {
+/// Lets std sort. Inside of another function GCC 13 and 14 take the memory of a
+/// vector for something else, and warn of it.
+template <class Row, class Compare>
+[[gnu::noinline]] void let_std_sort(Row &row, Compare less) {
+  std::sort(row.begin(), row.end(), less);
+}
 /// Sorts elements as std does. `make` turns a number into an element.
 template <class Make, class Compare>
 void sort_beside_std(Make make, Compare less, int size, int order) {
@@ -151,7 +157,7 @@ void sort_beside_std(Make make, Compare less, int size, int order) {
   }
   auto other = mine;
   hs::sort(mine.begin(), mine.end(), less);
-  std::sort(other.begin(), other.end(), less);
+  let_std_sort(other, less);
   CHECK(mine == other);
 }
 template <class Make, class Compare>
