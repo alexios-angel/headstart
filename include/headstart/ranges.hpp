@@ -10,6 +10,7 @@
 #include "detail/as_const_view.hpp"
 #include "detail/as_rvalue_view.hpp"
 #include "detail/chunk_by_view.hpp"
+#include "detail/chunk_view.hpp"
 #include "detail/common_view.hpp"
 #include "detail/const_ends.hpp"
 #include "detail/counted_view.hpp"
