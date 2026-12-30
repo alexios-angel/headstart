@@ -95,4 +95,5 @@ CheckOptions:
   readability-identifier-naming.ClassConstantIgnoredRegexp: '.*NaN$'
   readability-identifier-naming.ClassMethodIgnoredRegexp: '.*NaN$'
   readability-identifier-naming.ConstexprMethodIgnoredRegexp: '.*NaN$'
-  readability-identifier-naming.ConstexprVariableIgnoredRegexp: '.*NaN$'
+  # numeric_limits::quiet_NaN and placeholders::_1.
+  readability-identifier-naming.ConstexprVariableIgnoredRegexp: '.*NaN$|_[0-9]+'

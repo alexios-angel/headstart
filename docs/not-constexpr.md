@@ -7,3 +7,6 @@ in the way. A test notices when one of them becomes possible.
 |---|---|---|
 | `bit_cast` | GCC 10 | it has no `__builtin_bit_cast`, and nothing else can do it in a constant |
 | `<` and `<=>` with a NaN, and what uses them, such as `partial_order` | GCC 10 and 11 | they refuse every such comparison in a constant but `==` and `!=` |
+| `hash` of a pointer | everywhere | a constant can't know where an object will be |
+| `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
+| `function::target` for a type that isn't the one inside | GCC 11 | it can't say that the addresses of two templates' variables differ |

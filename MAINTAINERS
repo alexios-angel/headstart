@@ -101,3 +101,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/tuple.hpp
 T:	tests/utilities/tuple
+
+FUNCTIONS AS VALUES
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/functional.hpp
+T:	tests/utilities/functional

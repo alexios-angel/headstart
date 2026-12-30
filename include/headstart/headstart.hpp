@@ -11,6 +11,7 @@
 #include "cstddef.hpp"
 #include "cstdint.hpp"
 #include "exception.hpp"
+#include "functional.hpp"
 #include "initializer_list.hpp"
 #include "limits.hpp"
 #include "new.hpp"
