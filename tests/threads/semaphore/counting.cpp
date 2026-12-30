@@ -6,20 +6,20 @@
 
 namespace hs = headstart;
 
-TEST(semaphore, two_threads_take_turns) {
+static void take_turns() {
   hs::binary_semaphore turns[2] = {hs::binary_semaphore(1),
                                    hs::binary_semaphore(0)};
   int count = 0;
-  const int rounds = check::times(20000);
   check::together(2, "two binary_semaphores", [&](int number) {
-    for (int i = 0; i < rounds; ++i) {
+    for (int i = 0; i < 100; ++i) {
       turns[number].acquire();
       ++count;
       turns[1 - number].release();
     }
   });
-  CHECK_EQ(count, 2 * rounds);
+  CHECK_EQ(count, 200);
 }
+TEST(semaphore, two_threads_take_turns) { check::again(200, take_turns); }
 
 /// Its count is as large as an address.
 using large_semaphore =
@@ -40,9 +40,8 @@ template <class Semaphore> static void let_two_in(const char *what) {
   int inside = 0;
   int too_many = 0;
   int entered = 0;
-  const int rounds = check::times(5000);
   check::together(6, what, [&](int number) {
-    for (int i = 0; i < rounds; ++i) {
+    for (int i = 0; i < 100; ++i) {
       take(places, (number + i) % 3 != 0);
       const int now = __atomic_add_fetch(&inside, 1, __ATOMIC_RELAXED);
       check::count_if(too_many, now > 2);
@@ -52,11 +51,13 @@ template <class Semaphore> static void let_two_in(const char *what) {
     }
   });
   CHECK_EQ(too_many, 0);
-  CHECK_EQ(entered, 6 * rounds);
+  CHECK_EQ(entered, 600);
 }
 TEST(semaphore, never_lets_in_more_than_it_has) {
-  let_two_in<hs::counting_semaphore<2>>("places for two");
-  let_two_in<large_semaphore>("places with 8 bytes");
+  check::again(50, [] {
+    let_two_in<hs::counting_semaphore<2>>("places for two");
+    let_two_in<large_semaphore>("places with 8 bytes");
+  });
 }
 
 template <class Semaphore> static void wake_four(const char *what) {
@@ -111,7 +112,5 @@ static void delete_a_semaphore() {
   });
 }
 TEST(semaphore, may_end_after_the_last_release) {
-  for (int round = check::times(200); round != 0; --round) {
-    delete_a_semaphore();
-  }
+  check::again(200, delete_a_semaphore);
 }

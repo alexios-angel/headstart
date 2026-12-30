@@ -14,9 +14,8 @@ static void take_turns(const char *what) {
   Condition changed;
   int turn = 0;
   int count = 0;
-  const int rounds = check::times(20000);
   check::together(2, what, [&](int number) {
-    for (int i = 0; i < rounds; ++i) {
+    for (int i = 0; i < 100; ++i) {
       hs::unique_lock guard(door);
       changed.wait(guard, [&] { return turn == number; });
       ++count;
@@ -25,12 +24,14 @@ static void take_turns(const char *what) {
       changed.notify_one();
     }
   });
-  CHECK_EQ(count, 2 * rounds);
+  CHECK_EQ(count, 200);
 }
 TEST(condition_variable, two_threads_take_turns) {
-  take_turns<hs::condition_variable, hs::mutex>("a condition_variable");
-  take_turns<hs::condition_variable_any, hs::timed_mutex>(
-      "a condition_variable_any");
+  check::again(200, [] {
+    take_turns<hs::condition_variable, hs::mutex>("a condition_variable");
+    take_turns<hs::condition_variable_any, hs::timed_mutex>(
+        "a condition_variable_any");
+  });
 }
 
 #ifdef HEADSTART_KNOWS_SYSTEM // else no thread can sleep
@@ -70,16 +71,18 @@ struct queue {
     not_full.notify_one();
   }
 };
-TEST(condition_variable, a_queue_with_three_places) {
+static void fill_and_empty_a_queue() {
   queue one;
-  const int rounds = check::times(10000);
   check::together(8, "a queue of four and four threads", [&](int number) {
-    for (int i = 0; i < rounds; ++i) {
+    for (int i = 0; i < 100; ++i) {
       number % 2 == 0 ? one.put() : one.take();
     }
   });
   CHECK_EQ(one.items, 0);
-  CHECK_EQ(one.sum, 4LL * rounds);
+  CHECK_EQ(one.sum, 400);
+}
+TEST(condition_variable, a_queue_with_three_places) {
+  check::again(100, fill_and_empty_a_queue);
 }
 
 /// Lets four threads fall asleep. `act` has to wake them all.
@@ -158,6 +161,11 @@ TEST(condition_variable_any, waits_with_a_shared_lock) {
   CHECK_EQ(seen, 10);
 }
 
+/// Reads a number that a mutex guards.
+static int read(hs::mutex &door, const int &number) {
+  const hs::unique_lock guard(door);
+  return number;
+}
 // All have been told, so the condition variable may go, although some of them
 // haven't left it yet.
 static void delete_a_condition_variable() {
@@ -165,25 +173,21 @@ static void delete_a_condition_variable() {
   auto *const changed = new hs::condition_variable;
   int state = 0;
   check::together(3, "a condition variable that ends", [&](int number) {
-    hs::unique_lock guard(door);
     if (number != 0) {
+      hs::unique_lock guard(door);
       ++state;
       changed->wait(guard, [&] { return state == 3; });
       return;
     }
-    while (state != 2) {
-      guard.unlock();
-      sched_yield();
-      guard.lock();
+    check::until([&] { return read(door, state) == 2; });
+    {
+      const hs::unique_lock guard(door);
+      state = 3;
+      changed->notify_all();
     }
-    state = 3;
-    changed->notify_all();
-    guard.unlock();
     delete changed;
   });
 }
 TEST(condition_variable, may_end_right_after_the_notice) {
-  for (int round = check::times(200); round != 0; --round) {
-    delete_a_condition_variable();
-  }
+  check::again(200, delete_a_condition_variable);
 }

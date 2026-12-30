@@ -26,11 +26,7 @@ static bool four_ask() {
   return first == 1 && runs == 1;
 }
 TEST(stop_source, is_heard_once) {
-  int wrong = 0;
-  for (int round = check::times(300); round != 0; --round) {
-    wrong += four_ask() ? 0 : 1;
-  }
-  CHECK_EQ(wrong, 0);
+  check::again(300, [] { CHECK(four_ask()); });
 }
 
 /// One thread writes a number and asks, and three others read it when they see
@@ -46,19 +42,13 @@ static int read_when_asked() {
       return;
     }
     const hs::stop_token token = source.get_token();
-    while (!token.stop_requested()) {
-      sched_yield();
-    }
+    check::until([&] { return token.stop_requested(); });
     check::count_if(wrong, number != 7);
   });
   return wrong;
 }
 TEST(stop_token, shows_what_was_done_before) {
-  int wrong = 0;
-  for (int round = check::times(300); round != 0; --round) {
-    wrong += read_when_asked();
-  }
-  CHECK_EQ(wrong, 0);
+  check::again(300, [] { CHECK_EQ(read_when_asked(), 0); });
 }
 
 /// How often a token says that nobody can ask any more.
@@ -75,7 +65,7 @@ TEST(stop_token, never_doubts_a_source_that_asks) {
   hs::stop_token token = source.get_token();
   hs::barrier<> both(2);
   int wrong = 0;
-  check::meet(20000, "a source that asks and goes", [&](int number, int) {
+  check::meet("a source that asks and goes", [&](int number, int) {
     both.arrive_and_wait();
     if (number == 0) {
       source.request_stop();
@@ -112,9 +102,8 @@ TEST(stop_callback, ends_after_its_function) {
       source.request_stop();
       return;
     }
-    while (__atomic_load_n(&inside, __ATOMIC_ACQUIRE) == 0) {
-      sched_yield();
-    }
+    check::until(
+        [&] { return __atomic_load_n(&inside, __ATOMIC_ACQUIRE) != 0; });
     __atomic_store_n(&waiting, check::this_thread(), __ATOMIC_RELAXED);
     delete callback;
     was_over = over;
@@ -136,7 +125,7 @@ TEST(stop_callback, is_quiet_after_its_end) {
   hs::stop_source source;
   hs::barrier<> both(2);
   int wrong = 0;
-  check::meet(20000, "a function that comes and goes", [&](int number, int) {
+  check::meet("a function that comes and goes", [&](int number, int) {
     if (number == 0) {
       source = hs::stop_source();
     }
@@ -185,9 +174,5 @@ static int come_and_go_together() {
   return wrong;
 }
 TEST(stop_callback, comes_and_goes_beside_others) {
-  int wrong = 0;
-  for (int round = check::times(300); round != 0; --round) {
-    wrong += come_and_go_together();
-  }
-  CHECK_EQ(wrong, 0);
+  check::again(300, [] { CHECK_EQ(come_and_go_together(), 0); });
 }

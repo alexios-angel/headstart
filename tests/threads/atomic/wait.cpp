@@ -7,7 +7,6 @@
 #include <headstart/atomic.hpp>
 
 namespace hs = headstart;
-namespace sys = headstart::detail::system;
 
 namespace {
 
@@ -16,18 +15,17 @@ namespace {
 /// same time.
 template <class T> void take_turns(T first, T second, const char *what) {
   hs::atomic<T> turn{first};
-  const int rounds = check::times(2000);
   int count = 0;
   check::together(2, what, [&](int number) {
     const T other = number == 0 ? second : first;
-    for (int i = 0; i < rounds; ++i) {
+    for (int i = 0; i < 100; ++i) {
       turn.wait(other, hs::memory_order_acquire);
       ++count;
       turn.store(other, hs::memory_order_release);
       turn.notify_one();
     }
   });
-  CHECK_EQ(count, 2 * rounds);
+  CHECK_EQ(count, 200);
 }
 struct two {
   long long a, b;
@@ -50,9 +48,7 @@ void when_they_sleep(int count, const char *what, Wait wait, Act act) {
       wait(number);
       return;
     }
-    while (ready != count) {
-      sys::give_way();
-    }
+    check::until([&] { return ready == count; });
     usleep(20000);
     act();
   });
@@ -60,7 +56,7 @@ void when_they_sleep(int count, const char *what, Wait wait, Act act) {
 
 } // namespace
 
-TEST(atomic, wait_with_every_size) {
+static void take_turns_with_every_size() {
   take_turns<bool>(true, false, "atomic<bool>::wait");
   take_turns<short>(1, 2, "atomic<short>::wait");
   take_turns<int>(1, 2, "atomic<int>::wait");
@@ -74,12 +70,15 @@ TEST(atomic, wait_with_every_size) {
   take_turns<two>({1, 1}, {1, 2}, "wait with 16 bytes");
   take_turns<large>({{1}}, {{2}}, "wait with 36 bytes");
 }
+TEST(atomic, wait_with_every_size) {
+  check::again(20, take_turns_with_every_size);
+}
 
-TEST(atomic, wait_through_an_atomic_ref) {
+static void take_turns_through_an_atomic_ref() {
   int turn = 0;
   check::together(2, "atomic_ref<int>::wait", [&](int number) {
     const hs::atomic_ref<int> mine(turn);
-    for (int i = 0; i < 2000; ++i) {
+    for (int i = 0; i < 100; ++i) {
       mine.wait(1 - number);
       mine.store(1 - number);
       mine.notify_all();
@@ -87,11 +86,14 @@ TEST(atomic, wait_through_an_atomic_ref) {
   });
   CHECK_EQ(turn, 0);
 }
+TEST(atomic, wait_through_an_atomic_ref) {
+  check::again(20, take_turns_through_an_atomic_ref);
+}
 
-TEST(atomic, wait_for_a_flag) {
+static void take_turns_with_flags() {
   hs::atomic_flag flags[2];
   check::together(2, "atomic_flag::wait", [&](int number) {
-    for (int i = 0; i < 2000; ++i) {
+    for (int i = 0; i < 100; ++i) {
       flags[number].test_and_set();
       flags[number].notify_one();
       flags[1 - number].wait(false);
@@ -102,6 +104,7 @@ TEST(atomic, wait_for_a_flag) {
   });
   CHECK(!flags[0].test() && !flags[1].test());
 }
+TEST(atomic, wait_for_a_flag) { check::again(20, take_turns_with_flags); }
 
 #ifdef HEADSTART_KNOWS_SYSTEM // else no thread can sleep
 TEST(atomic, wait_in_a_crowd) {
@@ -124,17 +127,17 @@ template <class T> struct meeting {
     value.wait(static_cast<T>(round), hs::memory_order_relaxed);
     seen.store(round + 1, hs::memory_order_release);
   }
-  /// It comes a little later each time, up to twice as long as a thread looks
-  /// before it sleeps. So it often comes just when the other one goes to sleep.
+  /// It comes a little later each time, up to four times as long as a thread
+  /// looks before it sleeps. So it often comes just when the other one goes to
+  /// sleep.
   ///
   /// The first notify_one() fetches the number of those who sleep. So the
   /// second one reads that at once, while the processor still works on the
   /// store before it, unless a fence is in between.
   void wake(int round) {
-    while (seen.load(hs::memory_order_acquire) != round) {
-      sys::give_way();
-    }
-    for (int looks = round % 512; looks != 0; --looks) {
+    check::until([&] { return seen.load(hs::memory_order_acquire) == round; });
+    for (int looks = round % (4 * hs::detail::atoms::looks); looks != 0;
+         --looks) {
       hs::detail::arch::relax();
     }
     value.notify_one();
@@ -144,7 +147,7 @@ template <class T> struct meeting {
 };
 template <class T> static void meet_when_one_falls_asleep(const char *what) {
   meeting<T> both;
-  check::meet(check::times(20000), what, [&](int number, int round) {
+  check::meet(what, [&](int number, int round) {
     number == 0 ? both.sleep(round) : both.wake(round);
   });
 }

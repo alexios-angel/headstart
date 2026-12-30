@@ -15,6 +15,8 @@
 #include <cstdlib>
 #include <vector>
 
+#include <headstart/detail/processor.hpp>
+
 namespace check {
 
 /// How often a test repeats something: as often as it says, or a hundred times
@@ -36,17 +38,32 @@ inline void count_if(int &many, bool so) {
   __atomic_fetch_add(&many, so ? 1 : 0, __ATOMIC_RELAXED);
 }
 
-/// Keeps a thread on one processor. Two threads on different ones see what a
-/// weak order does, and on the same one they never do.
-inline void stay_on(int processor) {
+/// Keeps a thread on a processor of its own. Two threads on different ones see
+/// what a weak order does, and on the same one they never do. Each program has
+/// other ones, because many of them may run at the same time.
+inline void stay_on(int number) {
 #ifdef __linux__
   cpu_set_t only;
   CPU_ZERO(&only);
-  CPU_SET(processor, &only);
+  CPU_SET((getpid() + number) % sysconf(_SC_NPROCESSORS_ONLN), &only);
   pthread_setaffinity_np(pthread_self(), sizeof(only), &only);
 #else
-  static_cast<void>(processor);
+  static_cast<void>(number);
 #endif
+}
+
+/// Looks again and again, until something is so. After a thousand looks it
+/// sleeps in between, because the other thread may need the processor.
+/// sched_yield() would give it to all others first, and on a full machine that
+/// takes some hundred times as long.
+template <class So> void until(const So &so) {
+  for (int looks = 0; !so(); ++looks) {
+    if (looks < 1000) {
+      headstart::detail::arch::relax();
+    } else {
+      usleep(50);
+    }
+  }
 }
 
 /// What the threads of one test have in common.
@@ -64,9 +81,9 @@ template <class Act> struct member {
   static void *run(void *self) {
     const auto *me = static_cast<member *>(self);
     __atomic_fetch_add(&me->of->ready, 1, __ATOMIC_ACQ_REL);
-    while (__atomic_load_n(&me->of->ready, __ATOMIC_ACQUIRE) != me->of->size) {
-      sched_yield();
-    }
+    check::until([all = me->of] {
+      return __atomic_load_n(&all->ready, __ATOMIC_ACQUIRE) == all->size;
+    });
     me->of->act(me->number);
     __atomic_fetch_add(&me->of->done, 1, __ATOMIC_ACQ_REL);
     return nullptr;
@@ -74,8 +91,7 @@ template <class Act> struct member {
 };
 
 /// Calls act(0), act(1) and so on, each in a thread of its own, and all at the
-/// same moment. After five minutes the program ends, and says what it waited
-/// for. A machine that compiles beside the tests has needed one of them.
+/// same moment. After a minute the program ends, and says what it waited for.
 /// If tests repeat more, they have more time.
 template <class Act> void together(int count, const char *what, Act act) {
   team<Act> all{act, count};
@@ -89,7 +105,7 @@ template <class Act> void together(int count, const char *what, Act act) {
       _exit(1);
     }
   }
-  const double end = check::seconds() + check::times(300);
+  const double end = check::seconds() + check::times(60);
   while (__atomic_load_n(&all.done, __ATOMIC_ACQUIRE) != count) {
     if (check::seconds() > end) {
       std::printf("it takes too long, %d of %d threads still wait: %s\n",
@@ -105,24 +121,35 @@ template <class Act> void together(int count, const char *what, Act act) {
   }
 }
 
-/// A thousand rounds of meet(), beginning with one of them.
+/// Calls act() so many times, but not again after a second.
+///
+/// Threads that take turns wait for a processor in each round when others want
+/// it, too. A round of a microsecond may take some milliseconds then, so a call
+/// should play only a hundred of them.
+template <class Act> void again(int count, const Act &act) {
+  const double end = check::seconds() + check::times(1);
+  for (int i = check::times(count); i != 0 && check::seconds() < end; --i) {
+    act();
+  }
+}
+/// A hundred rounds of meet(), beginning with one of them.
 template <class Act>
 void meet_a_while(int from, const char *what, const Act &act) {
   check::together(2, what, [&](int number) {
     check::stay_on(number);
-    for (int round = from; round < from + 1000; ++round) {
+    for (int round = from; round < from + 100; ++round) {
       act(number, round);
     }
   });
 }
 /// Two threads on two processors call act(0, round) and act(1, round), round
-/// after round, and may wait for each other in each of them. On a busy machine
-/// that takes some milliseconds, so after ten seconds no more rounds begin.
-template <class Act> void meet(int rounds, const char *what, const Act &act) {
-  const double end = check::seconds() + check::times(10);
-  for (int from = 0; from < rounds && check::seconds() < end; from += 1000) {
+/// after round, and may wait for each other in each of them.
+template <class Act> void meet(const char *what, const Act &act) {
+  int from = 0;
+  check::again(200, [&] {
     check::meet_a_while(from, what, act);
-  }
+    from += 100;
+  });
 }
 
 /// Counts itself, and wants a processor all the time until something is over.

@@ -48,9 +48,8 @@ TEST(shared_mutex, readers_are_inside_together) {
   check::together(4, "four readers at once", [&](int) {
     const hs::shared_lock guard(door);
     __atomic_fetch_add(&inside, 1, __ATOMIC_RELAXED);
-    while (__atomic_load_n(&inside, __ATOMIC_RELAXED) != 4) {
-      sched_yield();
-    }
+    check::until(
+        [&] { return __atomic_load_n(&inside, __ATOMIC_RELAXED) == 4; });
   });
   CHECK_EQ(inside, 4);
 }
@@ -75,6 +74,11 @@ TEST(shared_mutex, a_writer_gets_its_turn) {
   CHECK(written);
 }
 
+/// Whether a reader would have to wait now.
+static bool refuses_readers(hs::shared_mutex &door) {
+  const hs::shared_lock guard(door, hs::try_to_lock);
+  return !guard.owns_lock();
+}
 TEST(shared_mutex, lets_no_reader_in_while_a_writer_waits) {
   hs::shared_mutex door;
   door.lock_shared();
@@ -83,10 +87,7 @@ TEST(shared_mutex, lets_no_reader_in_while_a_writer_waits) {
       const hs::unique_lock guard(door);
       return;
     }
-    while (door.try_lock_shared()) {
-      door.unlock_shared();
-      sched_yield();
-    }
+    check::until([&] { return refuses_readers(door); });
     door.unlock_shared(); // Now the writer gets it.
   });
   CHECK(door.try_lock());

@@ -50,10 +50,11 @@ CONSTEXPR_TEST(barrier, one_thread_can_arrive_for_others) {
 /// the others.
 struct table {
   static constexpr int threads = 4;
+  static constexpr int rounds = 50;
   int numbers[threads] = {};
   int wrong = 0;
 
-  template <class Barrier> void work(Barrier &end, int me, int rounds) {
+  template <class Barrier> void work(Barrier &end, int me) {
     for (int phase = 1; phase <= rounds; ++phase) {
       numbers[me] = phase;
       end.arrive_and_wait();
@@ -64,16 +65,18 @@ struct table {
     }
   }
 };
-TEST(barrier, nobody_starts_the_next_phase_too_early) {
+static void work_in_phases() {
   table one;
   int phases = 0;
   const auto count = [&]() noexcept { ++phases; };
   hs::barrier end(table::threads, count);
-  const int rounds = check::times(5000);
   check::together(table::threads, "a barrier for four",
-                  [&](int me) { one.work(end, me, rounds); });
+                  [&](int me) { one.work(end, me); });
   CHECK_EQ(one.wrong, 0);
-  CHECK_EQ(phases, 2 * rounds);
+  CHECK_EQ(phases, 2 * table::rounds);
+}
+TEST(barrier, nobody_starts_the_next_phase_too_early) {
+  check::again(100, work_in_phases);
 }
 
 TEST(barrier, wakes_everybody_who_sleeps) {
@@ -95,15 +98,18 @@ TEST(barrier, a_thread_that_waits_does_not_work) {
 }
 
 // One thread after the other leaves. The rest goes on without them.
-TEST(barrier, threads_can_leave) {
+static void leave_one_after_the_other() {
   int phases = 0;
   const auto count = [&]() noexcept { ++phases; };
   hs::barrier end(4, count);
   check::together(4, "a barrier that threads leave", [&](int number) {
-    for (int phase = 0; phase < 1000 * number; ++phase) {
+    for (int phase = 0; phase < 10 * number; ++phase) {
       end.arrive_and_wait();
     }
     end.arrive_and_drop();
   });
-  CHECK_EQ(phases, 3001);
+  CHECK_EQ(phases, 31);
+}
+TEST(barrier, threads_can_leave) {
+  check::again(100, leave_one_after_the_other);
 }

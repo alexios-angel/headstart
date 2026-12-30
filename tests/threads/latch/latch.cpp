@@ -42,11 +42,7 @@ static int read_behind_a_latch() {
   return wrong;
 }
 TEST(latch, threads_see_what_was_done_before) {
-  int wrong = 0;
-  for (int round = check::times(500); round != 0; --round) {
-    wrong += read_behind_a_latch();
-  }
-  CHECK_EQ(wrong, 0);
+  check::again(500, [] { CHECK_EQ(read_behind_a_latch(), 0); });
 }
 
 TEST(latch, wakes_everybody_who_sleeps) {
@@ -85,8 +81,4 @@ static void delete_a_latch() {
     }
   });
 }
-TEST(latch, may_end_after_the_last_step) {
-  for (int round = check::times(200); round != 0; --round) {
-    delete_a_latch();
-  }
-}
+TEST(latch, may_end_after_the_last_step) { check::again(200, delete_a_latch); }

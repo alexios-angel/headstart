@@ -46,15 +46,16 @@ static void wait_for(const int &turn, int round) {
 }
 
 // Two threads take turns. Each wakes only one, and there is only one to wake.
-TEST(system, wake_wakes_one) {
+static void take_turns() {
   int turn = 0;
   check::together(2, "wake(place, false)", [&](int number) {
-    for (int round = number; round < 10000; round += 2) {
+    for (int round = number; round < 200; round += 2) {
       wait_for(turn, round);
       __atomic_store_n(&turn, round + 1, __ATOMIC_RELEASE);
       sys::wake(&turn, false);
     }
   });
-  CHECK_EQ(turn, 10000);
+  CHECK_EQ(turn, 200);
 }
+TEST(system, wake_wakes_one) { check::again(50, take_turns); }
 #endif

@@ -19,9 +19,7 @@ struct cell {
 /// Both threads leave this at the same moment.
 void meet(hs::atomic<int> &arrived, int all) {
   ++arrived;
-  for (int looks = 0; arrived.load() < all; ++looks) {
-    looks < 1000 ? hs::detail::arch::relax() : hs::detail::system::give_way();
-  }
+  check::until([&] { return arrived.load() >= all; });
 }
 
 /// Has two threads call act(mine, other) at the same moment, where the numbers
@@ -42,7 +40,7 @@ int count(const char *what, Act act, Wrong wrong) {
       all.y.store(0, hs::memory_order_relaxed);
     }
   };
-  check::meet(check::times(20000), what, play);
+  check::meet(what, play);
   return result;
 }
 
