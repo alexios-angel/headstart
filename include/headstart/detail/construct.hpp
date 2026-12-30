@@ -41,10 +41,10 @@ struct placement {};
 } // namespace HEADSTART_ABI
 } // namespace headstart
 
-// The one that is used at run time.
-[[nodiscard]] inline void *operator new(decltype(sizeof(0)),
-                                        headstart::detail::placement,
-                                        void *place) noexcept {
+// The one that is used at run time. It doesn't say noexcept, because compilers
+// would then ask for each object whether there is a place for it.
+[[nodiscard]] inline void *
+operator new(decltype(sizeof(0)), headstart::detail::placement, void *place) {
   return place;
 }
 inline void operator delete(void *, headstart::detail::placement,
