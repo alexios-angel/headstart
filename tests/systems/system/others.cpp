@@ -31,12 +31,6 @@ TEST(system, clocks) {
   }
 }
 
-TEST(system, sleep_for_sleeps_long_enough) {
-  const long long begin = sys::time_now(true);
-  sys::sleep_for(20000000);
-  CHECK(sys::time_now(true) - begin >= 20000000);
-}
-
 TEST(system, random_bytes) {
   unsigned char first[64] = {};
   unsigned char second[64] = {};

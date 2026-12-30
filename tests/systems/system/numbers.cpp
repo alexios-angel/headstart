@@ -17,7 +17,6 @@
 // A processor with 32 bits has these names for the calls that we want there.
 #ifndef __NR_clock_gettime64
 #define __NR_clock_gettime64 __NR_clock_gettime
-#define __NR_clock_nanosleep_time64 __NR_clock_nanosleep
 #define __NR_futex_time64 __NR_futex
 #endif
 // PowerPC has _llseek with 64 bits, too, but needs it only with 32.
@@ -47,7 +46,6 @@ TEST(system, numbers_of_calls) {
   CHECK_EQ(calls.mprotect, __NR_mprotect);
   CHECK_EQ(calls.munmap, __NR_munmap);
   CHECK_EQ(calls.clock_gettime, __NR_clock_gettime64);
-  CHECK_EQ(calls.clock_nanosleep, __NR_clock_nanosleep_time64);
   CHECK_EQ(calls.getrandom, __NR_getrandom);
   CHECK_EQ(calls.futex, __NR_futex_time64);
   CHECK_EQ(calls.clone, __NR_clone);

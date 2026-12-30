@@ -109,10 +109,6 @@ inline long long time_now(bool steady) {
                     : call(calls.clock_gettime, steady ? 1 : 0, now);
   return (now[0] * 1000000000) + now[1];
 }
-inline void sleep_for(long long nanoseconds) {
-  long long left[2] = {nanoseconds / 1000000000, nanoseconds % 1000000000};
-  call(calls.clock_nanosleep, 1, 0, left, left);
-}
 inline answer random_bytes(void *to, size_t size) {
   return call(calls.getrandom, to, size, 0);
 }

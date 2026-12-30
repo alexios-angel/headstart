@@ -48,19 +48,19 @@ If yours seems to need it, open an issue first: then something is wrong with the
 
 ## 2. How to ask Linux
 
-**`calls`** begins with the numbers of 22 calls, always in this order. Your compiler's headers know
+**`calls`** begins with the numbers of 21 calls, always in this order. Your compiler's headers know
 them:
 
 ```sh
 for call in read write openat close lseek statx getdents64 mkdirat unlinkat renameat2 \
-    mmap mprotect munmap clock_gettime clock_nanosleep getrandom futex clone exit exit_group \
-    sched_yield sched_getaffinity; do
+    mmap mprotect munmap clock_gettime getrandom futex clone exit exit_group sched_yield \
+    sched_getaffinity; do
   printf '#include <asm/unistd.h>\n__NR_%s, // %s\n' $call $call
 done | riscv64-linux-gnu-g++ -E -P -C -xc++ - | grep '^[0-9(]'
 ```
 
 A processor with 32 bits has other calls for large files and for times after 2038. There take
-`_llseek`, `mmap2`, `clock_gettime64`, `clock_nanosleep_time64` and `futex_time64`.
+`_llseek`, `mmap2`, `clock_gettime64` and `futex_time64`.
 
 The last number is no call but the flag `O_LARGEFILE` from `<asm/fcntl.h>`, or 0 with 64 bits.
 

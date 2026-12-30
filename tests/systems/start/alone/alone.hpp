@@ -37,6 +37,13 @@ template <class T> T hidden(T value) {
   return value;
 }
 
+/// Sleeps at a place that nobody else knows, so nobody wakes it.
+inline void sleep_for(long long nanoseconds) {
+  const int never = 0;
+  while (sys::wait_while(&never, 0, nanoseconds)) {
+  }
+}
+
 } // namespace alone
 
 #define CHECK(...) alone::check(static_cast<bool>(__VA_ARGS__), #__VA_ARGS__)

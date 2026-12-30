@@ -19,7 +19,7 @@ inline constexpr linux_calls calls = {
     0,   1,   257, 3,   8,   // read write openat close lseek
     332, 217, 258, 263, 316, // statx getdents64 mkdirat unlinkat renameat2
     9,   10,  11,            // mmap mprotect munmap
-    228, 230, 318,           // clock_gettime clock_nanosleep getrandom
+    228, 318,                // clock_gettime getrandom
     202, 56,  60,  231,      // futex clone exit exit_group
     24,  204, 0,             // sched_yield sched_getaffinity large_files
 };

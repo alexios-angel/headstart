@@ -4,7 +4,6 @@
 #include <headstart/thread.hpp>
 
 namespace hs = headstart;
-namespace sys = alone::sys;
 
 namespace {
 
@@ -142,7 +141,7 @@ void asked_to_stop() {
 int made = 0;
 struct slow {
   slow() : number(7) {
-    sys::sleep_for(2000000);
+    alone::sleep_for(2000000);
     ++made;
   }
   int number;

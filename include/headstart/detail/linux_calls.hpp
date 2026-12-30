@@ -18,7 +18,7 @@ struct linux_calls {
   long read, write, openat, close, lseek;
   long statx, getdents64, mkdirat, unlinkat, renameat2;
   long mmap, mprotect, munmap;
-  long clock_gettime, clock_nanosleep, getrandom;
+  long clock_gettime, getrandom;
   long futex, clone, exit, exit_group;
   long sched_yield, sched_getaffinity;
   unsigned large_files; // a flag, O_LARGEFILE
