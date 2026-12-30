@@ -250,6 +250,12 @@ S:	Complete
 F:	include/headstart/numbers.hpp
 T:	tests/numerics/numbers
 
+RATIO
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/ratio.hpp
+T:	tests/numerics/ratio
+
 MAP AND SET
 M:	Alexios Angel
 S:	Growing

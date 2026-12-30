@@ -30,6 +30,7 @@
 #include "new.hpp"
 #include "numbers.hpp"
 #include "optional.hpp"
+#include "ratio.hpp"
 #include "set.hpp"
 #include "source_location.hpp"
 #include "span.hpp"

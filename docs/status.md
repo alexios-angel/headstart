@@ -30,6 +30,7 @@ from the code.
 | `<new>` | 11 of 11 | 2 of 2 |  |  |  |
 | `<numbers>` |  | 26 of 26 |  |  |  |
 | `<optional>` | 7 of 7 |  |  |  |  |
+| `<ratio>` | 33 of 33 |  |  |  |  |
 | `<set>` | 3 of 5 | 1 of 1 |  |  | `pmr::multiset`, `pmr::set` |
 | `<source_location>` |  | 1 of 1 |  |  |  |
 | `<span>` |  | 4 of 6 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
