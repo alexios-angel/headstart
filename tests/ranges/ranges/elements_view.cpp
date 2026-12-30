@@ -109,8 +109,10 @@ constexpr bool is_like_std =
     like_std::are_alike<decltype(hs::declval<R>() | views::elements<N>),
                         decltype(hs::declval<R>() | std::views::elements<N>)>();
 using std_pair = std::pair<int, char>;
+#if HEADSTART_STD_MAKES_TUPLES
 static_assert(is_like_std<std_pair (&)[4], 0>);
 static_assert(is_like_std<const std_pair (&)[4], 1>);
+#endif
 static_assert(is_like_std<const hs::vector<std_pair> &, 1>);
 static_assert(is_like_std<hs::vector<std_pair>, 1>);
 static_assert(

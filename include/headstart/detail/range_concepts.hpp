@@ -61,8 +61,11 @@ template <class Char, class Traits>
 inline constexpr bool enable_view<basic_string_view<Char, Traits>> = true;
 template <class T, size_t Extent>
 inline constexpr bool enable_view<span<T, Extent>> = true;
+// `movable` comes last, because it asks the most. clang 16 and 17 can't ask it
+// in C++23 of an array of std::pair: it leads them into an error of GCC's
+// <utility>.
 template <class T>
-concept view = range<T> && movable<T> && enable_view<T>;
+concept view = range<T> && enable_view<T> && movable<T>;
 
 /// The kinds of ranges, from the weakest to the strongest.
 template <class R, class T>
