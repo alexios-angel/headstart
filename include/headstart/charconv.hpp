@@ -5,6 +5,7 @@
 #include "detail/digits.hpp"
 #include "detail/errc.hpp"
 #include "detail/raise.hpp"
+#include "detail/read_float.hpp"
 #include "detail/write_float.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -383,6 +384,32 @@ constexpr from_chars_result from_chars(const char *first, const char *last,
           : detail::read_few_in_base(digits, last, static_cast<unsigned>(base));
   return detail::take_number({few.end, few.value, false}, first, negative,
                              value);
+}
+
+/// Reads a floating-point number from the beginning of a text, without spaces
+/// or a '+' in front. It is the number of its type that is nearest to the text,
+/// and the even one in the middle. A number that is too large or too small for
+/// its type is an error, and then the value stays as it was.
+template <class T, enable_if_t<detail::is_one_of<T, float, double>, int> = 0>
+constexpr from_chars_result
+from_chars(const char *first, const char *last, T &value,
+           chars_format format = chars_format::general) {
+  const bool negative = first != last && *first == '-';
+  const char *const digits = first + (negative ? 1 : 0);
+  if (!__builtin_is_constant_evaluated() && static_cast<int>(format) != 4) {
+    const char *const end =
+        detail::read_quickly(digits, last, negative, value, format);
+    if (end != nullptr) {
+      return {end, detail::no_error};
+    }
+  }
+  errc error = detail::no_error;
+  const char *const end =
+      detail::read_carefully(digits, last, negative, value, format, error);
+  if (end == nullptr) {
+    return {first, errc::invalid_argument};
+  }
+  return {end, error};
 }
 
 } // namespace HEADSTART_ABI

@@ -283,6 +283,12 @@ constexpr uint64 load_word(const char *from) noexcept {
   detail::copy_bytes(&word, from, 8);
   return HEADSTART_BIG_ENDIAN ? detail::swap_bytes(word) : word;
 }
+/// The same with four characters.
+inline uint64 load_half(const char *from) noexcept {
+  unsigned half = 0;
+  detail::copy_bytes(&half, from, 4);
+  return HEADSTART_BIG_ENDIAN ? detail::swap_bytes(uint64{half} << 32U) : half;
+}
 /// The opposite of load_word(), also for fewer characters.
 template <size_t Count = 8>
 inline void store_word(char *to, uint64 word) noexcept {
@@ -304,6 +310,13 @@ constexpr uint64 join_digits(uint64 word) noexcept {
   return (((word & mask) * (100 + (1000000ULL << 32U))) +
           (((word >> 16U) & mask) * (1 + (10000ULL << 32U)))) >>
          32U;
+}
+
+/// The same with the first digits only, which have so many bits.
+constexpr uint64 join_some_digits(uint64 word, int bits) noexcept {
+  return bits == 0
+             ? 0
+             : detail::join_digits(word << static_cast<unsigned>(64 - bits));
 }
 
 /// The opposite of join_digits(), for a value below 10^8. It becomes two
