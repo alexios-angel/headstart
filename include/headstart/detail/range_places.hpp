@@ -132,24 +132,20 @@ template <class It> constexpr It leave(const It &it) { return it; }
 template <class It> constexpr It leave(const places<It> &it) { return it.at; }
 
 /// A function and a projection for the elements of a range. The concepts only
-/// promise that both take a `value &` or what the iterator gives, but a classic
-/// algorithm may hold an element as const.
+/// promise that both take a `value &` or what the iterator gives.
 template <class It, class F, class By> struct asks {
   using value = iter_value_t<It>;
   F &f;
   By &by;
 
-  static constexpr value &look(const value &x) {
-    return const_cast<value &>(x);
-  }
+  static constexpr value &look(value &x) { return x; }
   static constexpr iter_reference_t<It> look(const place<It> &x) {
     return *x.at;
   }
-  template <class T> constexpr bool operator()(const T &x) const {
+  template <class T> constexpr bool operator()(T &&x) const {
     return detail::truth(detail::invoke(f, detail::invoke(by, look(x))));
   }
-  template <class T, class U>
-  constexpr bool operator()(const T &a, const U &b) const {
+  template <class T, class U> constexpr bool operator()(T &&a, U &&b) const {
     return detail::truth(detail::invoke(f, detail::invoke(by, look(a)),
                                         detail::invoke(by, look(b))));
   }

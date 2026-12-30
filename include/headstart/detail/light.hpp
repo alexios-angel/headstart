@@ -15,6 +15,10 @@
 /// Splitting, merging and sorting small elements without a jump that depends on
 /// them. Each of them is copied more often than it had to be, which takes less
 /// time than one wrong guess of the processor.
+///
+/// A test gets elements that aren't const, even if it is a copy that is asked
+/// about. C++17 doesn't say that a test has to take const ones, and many
+/// programs have some that don't.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
@@ -58,11 +62,11 @@ constexpr void put_in_order(T &a, T &b, Compare &less) {
 /// It goes from both ends at once and takes one element at each. Neither half
 /// can run out before the end, so nobody has to ask for that.
 template <class T, class Compare>
-constexpr void merge_halves(const T *from, size_t count, T *to, Compare &less) {
-  const T *left = from;
-  const T *right = from + (count / 2);
-  const T *left_end = right;
-  const T *right_end = from + count;
+constexpr void merge_halves(T *from, size_t count, T *to, Compare &less) {
+  T *left = from;
+  T *right = from + (count / 2);
+  T *left_end = right;
+  T *right_end = from + count;
   T *to_end = to + count;
   for (size_t pairs = count / 2; pairs > 0; --pairs) {
     const bool from_right = detail::truth(less(*right, *left));
@@ -154,7 +158,7 @@ HEADSTART_CONSTEXPR20 void sort_few(T *row, size_t count, Compare &less) {
 /// The answers are bytes at first, because compilers know how a processor gives
 /// many of these at once.
 template <bool Right, class T, class Test>
-HEADSTART_ALWAYS_INLINE uint64 find_misplaced(const T *from, size_t count,
+HEADSTART_ALWAYS_INLINE uint64 find_misplaced(T *from, size_t count,
                                               Test &test) {
   unsigned char answers[64] = {};
   for (size_t i = 0; i < count; ++i) {
@@ -253,7 +257,7 @@ constexpr T *split(T *first, T *last, Test test) {
   if (last - first >= 128 && !__builtin_is_constant_evaluated()) {
     return detail::split_many(first, last, test);
   }
-  const T kept = *first;
+  T kept = *first;
   T *border = first;
   T *hole = first;
   for (T *next = first + 1; next != last; ++next) {

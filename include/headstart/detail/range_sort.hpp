@@ -129,7 +129,7 @@ struct sorting_copier {
     const auto end = detail::copy_smallest(
         first, last, detail_algorithms::enter(to),
         detail_algorithms::enter(ranges::next(to, to_last)),
-        [&forth](auto &&x, const auto &copy) {
+        [&forth](auto &&x, auto &&copy) {
           return forth(static_cast<decltype(x) &&>(x),
                        asks<Out, F, ByB>::look(copy));
         },

@@ -42,9 +42,9 @@ constexpr void sort_by_merging(It first, iter_difference<It> count,
 
 /// Merges the two halves of a row into another one.
 template <class T, class Compare>
-void merge_rows(const T *from, size_t count, T *to, Compare &less) {
-  const T *const middle = from + (count / 2);
-  const T *const end = from + count;
+void merge_rows(T *from, size_t count, T *to, Compare &less) {
+  T *const middle = from + (count / 2);
+  T *const end = from + count;
   if (!detail::truth(less(*middle, middle[-1]))) {
     headstart::uninitialized_copy(from, end, to);
     return;
@@ -56,8 +56,8 @@ void merge_rows(const T *from, size_t count, T *to, Compare &less) {
   }
   // They hardly overlap, so most of one comes before most of the other, and a
   // processor guesses that right.
-  const T *left = from;
-  const T *right = middle;
+  T *left = from;
+  T *right = middle;
   while (left != middle && right != end) {
     detail::make(to++, detail::truth(less(*right, *left)) ? *right++ : *left++);
   }

@@ -54,14 +54,16 @@ constexpr It find_border(It first, Count count, Test holds) {
     return first;
   }
 }
+/// The value may be an element. Then the comparison gets both as they are in
+/// the range, because not everybody writes one that takes a const element.
 template <class It, class Count, class T, class Compare>
-constexpr It find_lower(It first, Count count, const T &value, Compare &less) {
+constexpr It find_lower(It first, Count count, T &&value, Compare &less) {
   return detail::find_border(first, count, [&](const It &it) {
     return detail::truth(less(*it, value));
   });
 }
 template <class It, class Count, class T, class Compare>
-constexpr It find_upper(It first, Count count, const T &value, Compare &less) {
+constexpr It find_upper(It first, Count count, T &&value, Compare &less) {
   return detail::find_border(first, count, [&](const It &it) {
     return !detail::truth(less(value, *it));
   });

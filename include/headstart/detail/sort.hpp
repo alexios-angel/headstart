@@ -78,7 +78,7 @@ template <bool Light, class It, class Test>
 constexpr It split_around(It first, It last, Test test) {
   using value = iter_value<It>;
   value pivot(static_cast<iter_moved<It>>(*first));
-  const auto comes_before = [&](const auto &x) { return test(x, pivot); };
+  const auto comes_before = [&](auto &&x) { return test(x, pivot); };
   It place = first;
   if constexpr (Light) {
     place = detail::split(first + 1, last, comes_before) - 1;
@@ -112,9 +112,8 @@ template <bool Light, class It, class Compare>
 constexpr It place_first(It first, It last, Compare &less) {
   using value = iter_value<It>;
   return detail::split_around<Light>(
-      first, last, [&less](const auto &x, const value &pivot) {
-        return detail::truth(less(x, pivot));
-      });
+      first, last,
+      [&less](auto &x, value &pivot) { return detail::truth(less(x, pivot)); });
 }
 /// The same, but if nine elements far from each other were in order, `ups` is 4
 /// or -4. Then a processor guesses well, and large elements should rather stay
@@ -138,8 +137,8 @@ constexpr bool skip_equal(It &first, It last, Compare &less) {
   if (detail::truth(less(*before, *first))) {
     return false;
   }
-  first = detail::split_around<Light>(
-      first, last, [&less](const auto &x, const value &pivot) {
+  first =
+      detail::split_around<Light>(first, last, [&less](auto &x, value &pivot) {
         return !detail::truth(less(pivot, x));
       });
   ++first;

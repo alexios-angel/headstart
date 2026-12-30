@@ -61,8 +61,7 @@ constexpr void merge_to_back(It first, It end, T *row, T *row_end, It to,
 /// for one step away from the end, then two more, then four, and so on, because
 /// it is probably near.
 template <class It, class T, class Compare>
-constexpr It find_upper_from_end(It first, It last, const T &value,
-                                 Compare &less) {
+constexpr It find_upper_from_end(It first, It last, T &value, Compare &less) {
   using difference = iter_difference<It>;
   for (difference step = 1; step < last - first;) {
     const It it = last - step;

@@ -93,7 +93,7 @@ constexpr It split_light(It first, It last, Predicate &passes) {
   auto *const begin = __builtin_addressof(*first);
   const auto *const border = detail::split(
       begin, begin + (last - first),
-      [&passes](const iter_value<It> &x) { return detail::truth(passes(x)); });
+      [&passes](iter_value<It> &x) { return detail::truth(passes(x)); });
   return first + static_cast<iter_difference<It>>(border - begin);
 }
 } // namespace detail
