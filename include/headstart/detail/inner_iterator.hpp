@@ -59,8 +59,8 @@ using inner_order = three_way_of<A, B>;
   template <class It, class Other>                                             \
   [[nodiscard]] constexpr auto operator sign(const name<It> &a,                \
                                              const name<Other> &b)             \
-      ->decltype(detail::truth(a.base() inner b.base())) {                     \
-    return detail::truth(a.base() inner b.base());                             \
+      ->decltype(detail::as_bool(a.base() inner b.base())) {                   \
+    return detail::as_bool(a.base() inner b.base());                           \
   }                                                                            \
   static_assert(true)
 // NOLINTEND(bugprone-macro-parentheses)

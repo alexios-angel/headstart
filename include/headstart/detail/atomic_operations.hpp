@@ -135,7 +135,7 @@ template <class T> bool known_same_bytes(const T &, const T &);
 template <class T, class = void> inline constexpr bool has_equal = false;
 template <class T>
 inline constexpr bool has_equal<
-    T, void_t<decltype(detail::truth(declval<T &>() == declval<T &>()))>> =
+    T, void_t<decltype(detail::as_bool(declval<T &>() == declval<T &>()))>> =
     true;
 /// It isn't constexpr, so a compiler shows its name.
 inline bool a_constant_cannot_compare_this_type_without_an_equal() {

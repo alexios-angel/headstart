@@ -52,8 +52,14 @@ template <bool Condition, class T = void>
 using enable_if_t = typename enable_if<Condition, T>::type;
 
 namespace detail {
-/// The answer of a comparison, whose type has to turn into bool by itself.
-constexpr bool truth(bool answer) noexcept { return answer; }
+/// What an `if` makes of the answer of a function. The answer may be an
+/// optional or a shared_ptr, and it may have operators of its own, so nothing
+/// else should be done with it before.
+template <class T> constexpr bool truth(T &&answer) {
+  return static_cast<bool>(static_cast<T &&>(answer));
+}
+/// The answer of a comparison whose type has to turn into bool by itself.
+constexpr bool as_bool(bool answer) noexcept { return answer; }
 
 template <bool> struct choose {
   template <class T, class> using type = T;

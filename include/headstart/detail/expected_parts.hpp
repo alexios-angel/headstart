@@ -90,7 +90,7 @@ public:
   template <class F>
   [[nodiscard]] friend constexpr bool operator==(const unexpected &a,
                                                  const unexpected<F> &b) {
-    return detail::truth(a.error() == b.error());
+    return detail::as_bool(a.error() == b.error());
   }
 #if !HEADSTART_SPACESHIP
   template <class F>

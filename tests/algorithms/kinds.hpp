@@ -220,6 +220,12 @@ struct answer {
   template <class T> void operator||(T &&) const = delete;
 };
 
+/// Another one, which doesn't turn into a bool by itself. An `if` takes it.
+struct hint {
+  bool value;
+  constexpr explicit operator bool() const { return value; }
+};
+
 /// A number of elements that isn't a number itself.
 struct amount {
   int value;

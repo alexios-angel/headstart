@@ -179,19 +179,19 @@ template <
   template <class T, class U>                                                  \
   [[nodiscard]] constexpr auto operator sign(const optional<T> &a,             \
                                              const optional<U> &b)             \
-      ->decltype(detail::truth(*a sign * b)) {                                 \
-    return a.has_value() && b.has_value() ? detail::truth(*a sign * b)         \
+      ->decltype(detail::as_bool(*a sign * b)) {                               \
+    return a.has_value() && b.has_value() ? detail::as_bool(*a sign * b)       \
                                           : a.has_value() sign b.has_value();  \
   }                                                                            \
   template <class T, class U, enable_if_t<!detail::is_optional<U>, int> = 0>   \
   [[nodiscard]] constexpr auto operator sign(const optional<T> &a, const U &b) \
-      ->decltype(detail::truth(*a sign b)) {                                   \
-    return a.has_value() ? detail::truth(*a sign b) : false sign true;         \
+      ->decltype(detail::as_bool(*a sign b)) {                                 \
+    return a.has_value() ? detail::as_bool(*a sign b) : false sign true;       \
   }                                                                            \
   template <class T, class U, enable_if_t<!detail::is_optional<T>, int> = 0>   \
   [[nodiscard]] constexpr auto operator sign(const T &a, const optional<U> &b) \
-      ->decltype(detail::truth(a sign * b)) {                                  \
-    return b.has_value() ? detail::truth(a sign * b) : true sign false;        \
+      ->decltype(detail::as_bool(a sign * b)) {                                \
+    return b.has_value() ? detail::as_bool(a sign * b) : true sign false;      \
   }
 HEADSTART_OPTIONAL_RELATION(==)
 HEADSTART_OPTIONAL_RELATION(!=)

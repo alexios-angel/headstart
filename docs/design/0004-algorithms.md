@@ -49,7 +49,7 @@ are in `neighbors.cpp` and `range_search.cpp`.
 
 1. Write the loop as a classic function in a file of its own. Its last template parameter is
    `class... Never`, so that nobody can name the types by hand, and each answer of a test goes through
-   `detail::truth`, because it may be anything that converts to `bool`.
+   `detail::truth`, because it may be anything that an `if` takes, such as an `optional`.
 2. Elements may only be treated as bytes if `copies_block` or `compares_block` allows it, and if
    `__builtin_is_constant_evaluated()` says no.
 3. For ranges, write a class with a function `run` that calls the loop, and pick the form of its
