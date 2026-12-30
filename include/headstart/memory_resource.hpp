@@ -164,7 +164,7 @@ public:
   /// Memory for objects of any type.
   template <class U>
   [[nodiscard]] HEADSTART_CONSTEXPR20 U *allocate_object(size_t count = 1) {
-    if (__builtin_is_constant_evaluated()) {
+    if (HEADSTART_IN_CONSTANT20) {
       return detail::allocate<U>(count);
     }
     if (count > static_cast<size_t>(-1) / sizeof(U)) {
@@ -174,7 +174,7 @@ public:
   }
   template <class U>
   HEADSTART_CONSTEXPR20 void deallocate_object(U *place, size_t count = 1) {
-    if (__builtin_is_constant_evaluated()) {
+    if (HEADSTART_IN_CONSTANT20) {
       detail::free(place, count);
     } else {
       resource_->deallocate(place, count * sizeof(U), alignof(U));
