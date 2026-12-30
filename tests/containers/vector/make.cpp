@@ -35,6 +35,22 @@ CONSTEXPR_20_TEST(vector, of_a_number_of_elements) {
   CHECK_EQ(deep[1][1], 2);
 }
 
+namespace {
+struct stays_here {
+  int value = 5;
+  constexpr stays_here() noexcept {}
+  stays_here(const stays_here &) = delete;
+  stays_here &operator=(const stays_here &) = delete;
+};
+} // namespace
+CONSTEXPR_20_TEST(vector, of_elements_that_cannot_move) {
+  hs::vector<stays_here> some(3);
+  CHECK_EQ(some[2].value, 5);
+  const hs::vector<stays_here> all = static_cast<decltype(some) &&>(some);
+  CHECK_EQ(all.size(), 3U);
+  some.clear();
+}
+
 CONSTEXPR_20_TEST(vector, of_a_range) {
   const short numbers[] = {1, 2, 3, 4};
   const hs::vector<int> from_pointers(numbers, numbers + 4);
