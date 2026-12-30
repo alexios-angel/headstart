@@ -1,8 +1,7 @@
 #ifndef HEADSTART_DETAIL_REVERSE_ITERATOR_HPP
 #define HEADSTART_DETAIL_REVERSE_ITERATOR_HPP
 
-#include "iterator_traits.hpp"
-#include "relations.hpp"
+#include "inner_iterator.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -16,12 +15,18 @@ inline namespace HEADSTART_ABI {
 
 /// Goes the other way through the same elements. It refers to the element
 /// before base(), so that the end of a range becomes its beginning.
-template <class It> class reverse_iterator {
+template <class It>
+class reverse_iterator : public detail::category_of_inner<It> {
 public:
   using iterator_type = It;
-  using iterator_category = detail::std_tag<detail::level_of<It>>;
-  using value_type = detail::iter_value<It>;
-  using difference_type = detail::iter_difference<It>;
+#if HEADSTART_STANDARD > 201703L
+  using iterator_concept =
+      detail::std_tag<(detail::level_of<It> >= detail::level::random_access)
+                          ? detail::level::random_access
+                          : detail::level::bidirectional>;
+#endif
+  using value_type = detail::inner_value<It>;
+  using difference_type = detail::inner_difference<It>;
   using pointer = typename iterator_traits<It>::pointer;
   using reference = detail::iter_reference<It>;
 
@@ -47,7 +52,12 @@ public:
     It it = current;
     return *--it;
   }
-  [[nodiscard]] constexpr pointer operator->() const {
+  [[nodiscard]] constexpr pointer operator->() const
+#if HEADSTART_CONCEPTS
+    requires(detail::is_plain_pointer<It> ||
+             requires(const It it) { it.operator->(); })
+#endif
+  {
     It it = current;
     --it;
     if constexpr (detail::is_plain_pointer<It>) {
@@ -111,26 +121,17 @@ template <class It, class Other>
 }
 
 // The order is the other way round, too.
-// NOLINTBEGIN(bugprone-macro-parentheses)
-#define HEADSTART_REVERSE_RELATION(sign, opposite)                             \
-  template <class It, class Other>                                             \
-  [[nodiscard]] constexpr auto operator sign(const reverse_iterator<It> &a,    \
-                                             const reverse_iterator<Other> &b) \
-      ->decltype(detail::truth(a.base() opposite b.base())) {                  \
-    return detail::truth(a.base() opposite b.base());                          \
-  }
-HEADSTART_REVERSE_RELATION(==, ==)
-HEADSTART_REVERSE_RELATION(!=, !=)
-HEADSTART_REVERSE_RELATION(<, >)
-HEADSTART_REVERSE_RELATION(>, <)
-HEADSTART_REVERSE_RELATION(<=, >=)
-HEADSTART_REVERSE_RELATION(>=, <=)
-// NOLINTEND(bugprone-macro-parentheses)
+HEADSTART_INNER_RELATION(reverse_iterator, ==, ==);
+HEADSTART_INNER_RELATION(reverse_iterator, !=, !=);
+HEADSTART_INNER_RELATION(reverse_iterator, <, >);
+HEADSTART_INNER_RELATION(reverse_iterator, >, <);
+HEADSTART_INNER_RELATION(reverse_iterator, <=, >=);
+HEADSTART_INNER_RELATION(reverse_iterator, >=, <=);
 #if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
 template <class It, class Other>
 [[nodiscard]] constexpr auto operator<=>(const reverse_iterator<It> &a,
                                          const reverse_iterator<Other> &b)
-    -> detail::three_way_of<Other, It> {
+    -> detail::inner_order<Other, It> {
   return b.base() <=> a.base();
 }
 #endif
