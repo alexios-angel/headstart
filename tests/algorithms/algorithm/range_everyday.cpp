@@ -41,6 +41,13 @@ CONSTEXPR_20_TEST(ranges_everyday, words) {
   CHECK(words.front() == "pear" && words.back() == "apple");
   const hs::string_view wanted[] = {"pear", "kiwi", "fig", "apple"};
   CHECK(ranges::equal(words, wanted) && ranges::starts_with(words, wanted));
+  const auto others = ranges::remove(words, "fig");
+  words.erase(others.begin(), others.end());
+  ranges::replace(words, "kiwi", "banana");
+  CHECK(words.size() == 3U && words[1] == "banana" && words[2] == "apple");
+  CHECK(ranges::search_n(words, 1, "apple").begin() == words.begin() + 2);
+  ranges::fill(words, "plum");
+  CHECK_EQ(ranges::count(words, "plum"), 3);
 }
 
 CONSTEXPR_20_TEST(ranges_everyday, characters) {

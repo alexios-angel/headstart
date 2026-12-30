@@ -106,6 +106,17 @@ CONSTEXPR_TEST(algorithm, shuffles_with_all_generators) {
     CHECK(moved >= 5);
   });
 }
+// Nobody can copy an array, but the rows of a table can change places.
+CONSTEXPR_TEST(algorithm, shuffles_the_rows_of_a_table) {
+  int table[4][2] = {{1, 10}, {2, 20}, {3, 30}, {4, 40}};
+  hs::shuffle(table, table + 4, wide_random());
+  int sum = 0;
+  for (const auto &row : table) {
+    sum += row[0];
+    CHECK_EQ(row[1], 10 * row[0]);
+  }
+  CHECK_EQ(sum, 10);
+}
 CONSTEXPR_TEST(algorithm, picks_numbers_that_are_low_enough) {
   each_random([](auto random) {
     for (unsigned count = 1; count < 12; ++count) {

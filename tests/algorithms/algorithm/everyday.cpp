@@ -36,6 +36,10 @@ CONSTEXPR_20_TEST(algorithm, works_with_words) {
   words.erase(hs::remove(words.begin(), words.end(), "kiwi"), words.end());
   hs::rotate(words.begin(), words.begin() + 1, words.end());
   CHECK(words.front() == "fig" && words.back() == "pear");
+  hs::replace(words.begin(), words.end(), "fig", "nut");
+  CHECK(hs::search_n(words.begin(), words.end(), 1, "nut") == words.begin());
+  hs::fill(words.begin(), words.end(), "plum");
+  CHECK_EQ(hs::count(words.begin(), words.end(), "plum"), 3);
 }
 
 CONSTEXPR_20_TEST(algorithm, works_with_characters) {

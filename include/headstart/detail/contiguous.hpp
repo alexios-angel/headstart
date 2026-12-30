@@ -17,9 +17,11 @@ inline namespace HEADSTART_ABI {
 namespace detail {
 
 /// Whether a type is neither a class nor a union: a number, an enumeration or
-/// a pointer.
+/// a pointer. An array isn't simple, because nobody can make a copy of it.
 template <class T>
 inline constexpr bool is_simple = !__is_class(T) && !__is_union(T);
+template <class T, size_t Count>
+inline constexpr bool is_simple<T[Count]> = false;
 
 /// What std::move makes of an element.
 template <class It>

@@ -56,7 +56,7 @@ constexpr It keep_others(It first, It last, Test goes) {
 template <class It, class T = detail::iter_value<It>, class... Never>
 [[nodiscard]] constexpr It remove(It first, It last, const T &value,
                                   detail::never<Never>...) {
-  if constexpr (detail::is_simple<T> && __is_constructible(T, const T &)) {
+  if constexpr (detail::is_simple<T>) {
     // The value may be one of the elements, which are about to move.
     return detail::keep_others(first, last, [value](const It &it) {
       return detail::truth(*it == value);
