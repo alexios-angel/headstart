@@ -33,6 +33,11 @@ concept three_way = requires(const T &a, const U &b) {
   a <=> b;
   b <=> a;
 };
+template <class T, class U>
+concept two_way = requires(const T &a, const U &b) {
+  static_cast<bool>(a < b);
+  static_cast<bool>(b < a);
+};
 /// Whether the program has read <compare>. Without it no type of ours has a
 /// <=>, and the other comparisons are there all the same.
 template <class... T>
@@ -46,7 +51,7 @@ constexpr auto compare(const T &a, const U &b) {
   return a <=> b;
 }
 template <class T, class U>
-  requires(!three_way<T, U>) && knows_orders<T, U>
+  requires(!three_way<T, U>) && two_way<T, U> && knows_orders<T, U>
 constexpr auto compare(const T &a, const U &b) {
   using order = typename later<std::weak_ordering, T, U>::type;
   return a < b ? order::less : b < a ? order::greater : order::equivalent;
