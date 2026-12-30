@@ -168,4 +168,11 @@ CONSTEXPR_TEST(ranges_search, call_for_each) {
   CHECK_EQ(sum, -11);
   ranges::for_each(a, [](int &x) { ++x; });
   CHECK(kinds::holds(a, {4, 2, 5}));
+  auto look = [](int) {};
+  static_assert(
+      hs::is_same_v<decltype(ranges::for_each(gone{a, {a + 3}}, look)),
+                    ranges::for_each_result<ranges::dangling, decltype(look)>>);
+  static_assert(
+      hs::is_same_v<decltype(ranges::for_each_n(a + 0, 2, look)),
+                    ranges::for_each_n_result<int *, decltype(look)>>);
 }
