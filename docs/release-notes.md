@@ -64,6 +64,8 @@ The first version. [status.md](status.md) lists what it has.
     as it says. Elsewhere it looks again and again, for a time that has nothing to do with a clock.
   - What asks Windows was only built by clang and has only run in wine so far, for x86-64. What asks
     macOS was only linked, for arm64, and has never run.
+  - On macOS a thread falls asleep in `__ulock_wait()`, which Apple's manual doesn't describe. Apple
+    may refuse a program for its store because of that.
   - `native_handle()` is missing. The locks are Headstart's own and not those of a C library.
 - `<stop_token>` works in a constant since C++20. The function of a `stop_callback` may end that
   callback and the source that has asked. If another thread ends the callback meanwhile, it waits as
