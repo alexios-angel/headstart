@@ -13,7 +13,9 @@ namespace sys = headstart::detail::system;
 using headstart::size_t;
 
 inline int wrong = 0;
-inline void say(const char *text) { sys::write_some(2, text, strlen(text)); }
+inline void say(const char *text) {
+  sys::write_some(sys::standard_file(2), text, strlen(text));
+}
 inline void check(bool good, const char *text) {
   if (!good) {
     alone::say(text);
