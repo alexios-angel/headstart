@@ -430,3 +430,4 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/random.hpp
 T:	tests/numerics/random
+D:	docs/design/0008-random-numbers.md

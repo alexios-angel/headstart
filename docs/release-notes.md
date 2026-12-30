@@ -9,8 +9,11 @@ The first version. [status.md](status.md) lists what it has.
   times, so a program that changes from one to the other can see a different last digit.
   - In a program that sets another direction of rounding, `sqrt`, `fma`, `exp`, `log`, `sin`, `cos`
     and `pow` can give the number beside the nearest one.
-- `<random>` has its engines so far, and they give the same numbers as those of every other library.
-  The distributions aren't there yet. `default_random_engine` is `minstd_rand`.
+- The engines of `<random>` give the same numbers as those of every other library. The numbers of a
+  distribution are the same with every compiler and on every system, and stay the same in later
+  versions. [8. Random numbers](design/0008-random-numbers.md) says which they are, and which other
+  libraries have the same ones.
+  - `default_random_engine` is `minstd_rand`. There is no `random_device`.
 - A program can do without a C library: it includes `headstart/start.hpp` once, in the file with
   `main`, and is linked with these flags. On i386, armv7 and ppc64le it still needs one.
 

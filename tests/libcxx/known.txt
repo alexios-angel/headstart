@@ -3,5 +3,17 @@ Tests of libc++ that Headstart doesn't pass, each with the reason.
 numerics/c.math/abs.pass.cpp # It wants overloads of abs for __int128 and _BitInt, which the test itself calls "a libc++ extension". Without them it passes.
 numerics/c.math/cmath.pass.cpp # It calls fpclassify(Value<float>()) without std::, a function of libc++'s own <math.h>. And hypot(1e-287, 1e-287, 0.0) has to be exactly sqrt(2.0) * 1e-287, which is rounded twice and 0.62 units in the last place off. Headstart returns the nearest number, which is 0.38 off. Without these four questions it passes.
 numerics/numbers/value.pass.cpp # It wants a long double with the 53 bits of a double. [math.constants]/1 asks for "the nearest representable values", and libstdc++ has them, too.
+numerics/rand/rand.device/ctor.pass.cpp # There is no random_device yet.
+numerics/rand/rand.device/entropy.pass.cpp # There is no random_device yet.
+numerics/rand/rand.device/eval.pass.cpp # There is no random_device yet.
+numerics/rand/rand.dist/rand.dist.bern/rand.dist.bern.bin/eval.PR44847.pass.cpp # It reads from an istringstream, and Headstart has no <sstream> yet. With that of std it passes.
+numerics/rand/rand.dist/rand.dist.norm/rand.dist.norm.cauchy/eval.pass.cpp # It asks atan() 3,000,000 times and more, and takes longer than two minutes without optimization. Headstart only has the exact way for atan(), which takes microseconds. With atan() of glibc it passes in half a second.
+numerics/rand/rand.dist/rand.dist.norm/rand.dist.norm.cauchy/eval_param.pass.cpp # It asks atan() too often, as above.
+numerics/rand/rand.dist/rand.dist.uni/rand.dist.uni.int/eval.pass.cpp # The variance of 10,000 numbers may be off by 2 %, which is 2.2 times what is usual for so many. For the first ones from minstd_rand0 it is off by 2.135 %, with libstdc++ as well, whose numbers are the same. For 10,000,000 it is 0.034 %.
+numerics/rand/rand.dist/rand.dist.uni/rand.dist.uni.int/int128.pass.cpp # It wants a uniform_int_distribution<__int128>, which is an extension of libc++. [rand.req.genl]/1 has the types that are allowed.
+numerics/rand/rand.eng/rand.eng.lcong/ctor_result_type.pass.cpp # It writes to an ostringstream, and Headstart has no <sstream> yet. With that of std it passes.
+numerics/rand/rand.eng/rand.eng.mers/ctor_result_type.pass.cpp # It writes to an ostringstream, and Headstart has no <sstream> yet. With that of std it passes.
+numerics/rand/rand.eng/rand.eng.sub/ctor_result_type.pass.cpp # It writes to an ostringstream, and Headstart has no <sstream> yet. With that of std it passes.
+numerics/rand/rand.util/rand.util.canonical/generate_canonical.pass.cpp # It wants the rule from before C++26, which rounds the sum of all numbers. P0952R2 has changed [rand.util.canonical], so that each result is as likely as the others.
 utilities/charconv/charconv.from.chars/floating_point.pass.cpp # It wants infinity or 0 to be stored when a number is out of range. [charconv.from.chars]/1: "value is unmodified and the member ec of the return value is equal to errc::result_out_of_range". With the 12 questions about that left out it passes.
 utilities/charconv/charconv.msvc/test.pass.cpp # It wants infinity or 0 to be stored when a number is out of range, as above, and in base 16 more digits for the smallest numbers than needed. [charconv.to.chars]/2: "the string representation consists of the smallest number of characters".

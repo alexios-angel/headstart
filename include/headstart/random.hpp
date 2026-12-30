@@ -2,24 +2,33 @@
 #define HEADSTART_RANDOM_HPP
 
 #include "detail/bit_generator.hpp"
-#include "detail/canonical.hpp"
+#include "detail/counting_numbers.hpp"
 #include "detail/engine_adaptors.hpp"
+#include "detail/normal_numbers.hpp"
 #include "detail/random_engines.hpp"
 #include "detail/seed_seq.hpp"
+#include "detail/uniform_numbers.hpp"
+#include "detail/waiting_numbers.hpp"
+#include "detail/weighted_numbers.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
 #endif
 
 /// \file
-/// Random numbers, as in <random>. Its engines are here, and work in a
-/// constant, too. The distributions aren't yet.
+/// Random numbers, as in <random>, which work in a constant, too.
 ///
 ///     hs::mt19937 random(2026);
-///     const auto number = random(); // 0 to 4,294,967,295
+///     hs::uniform_int_distribution dice(1, 6);
+///     const int number = dice(random);
 ///
-/// Every engine gives exactly the numbers that the standard asks for. There is
-/// no random_device, because that needs an operating system.
+/// Every engine gives exactly the numbers that the standard asks for. It leaves
+/// open how a distribution makes others of them, so each std does it in its own
+/// way. The numbers here are the same with every compiler, on every system and
+/// in every version of Headstart, but not those of a long double. docs/design/
+/// says how they are made, and which of them other libraries give, too.
+///
+/// There is no random_device, because that needs an operating system.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {

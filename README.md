@@ -153,9 +153,9 @@ nothing but its libSystem. The [release notes](docs/release-notes.md) have the f
 
 This is a first version, and it isn't released. [Which names exist](docs/status.md) is counted by a
 program, header by header. The same page says which goals it misses and which faults are known. These
-are missing altogether: streams, `format`, `print`, `chrono`, `thread`, `future`, `random`,
-`complex`, `filesystem`, `mdspan`, `regex` and `locale`. Of the special
-functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite` is there.
+are missing altogether: streams, `format`, `print`, `chrono`, `thread`, `future`, `complex`,
+`filesystem`, `mdspan`, `regex` and `locale`. Of the special functions in `<cmath>`, such as `beta`
+and `riemann_zeta`, only `hermite` is there.
 
 ## What is different from std
 
@@ -174,6 +174,9 @@ functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite` is the
   [This table](docs/design/0007-mathematics.md) shows each of them.
 - **On i386, armv7 and ppc64le Headstart can't ask Linux for anything yet.** A program needs its C
   library there, a thread that waits keeps a processor busy, and `wait_for()` ends when it likes.
+- **The numbers of a distribution are the same everywhere**, with every compiler and in every later
+  version. std leaves them open, so [some are other ones](docs/design/0008-random-numbers.md) than
+  those of your library.
 - **The order in an `unordered_map` is another one**, and so are the numbers that `hash` gives.
 - **`-DHEADSTART_CHECKS=1`** ends the program at a broken promise, such as an index behind the end.
   Files that disagree about it don't link, instead of failing when they run.
@@ -197,7 +200,8 @@ the processor. Tests run both ways and compare them with std.
 The pages in [docs/design](docs/design) say why it is built as it is: how
 [headers stay small](docs/design/0001-layers.md), how
 [`sin` finds the nearest number](docs/design/0007-mathematics.md), how
-[numbers become text](docs/design/0002-numbers.md), and what
+[numbers become text](docs/design/0002-numbers.md), why
+[random numbers stay the same](docs/design/0008-random-numbers.md), and what
 [a constant does with a mutex](docs/design/0005-world.md).
 
 ## Take part
