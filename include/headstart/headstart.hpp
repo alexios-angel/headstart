@@ -14,6 +14,7 @@
 #include "cctype.hpp"
 #include "charconv.hpp"
 #include "climits.hpp"
+#include "cmath.hpp"
 #include "compare.hpp"
 #include "concepts.hpp"
 #include "cstddef.hpp"

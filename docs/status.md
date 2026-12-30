@@ -14,6 +14,7 @@ from the code.
 | `<bitset>` | 2 of 2 |  |  |  |  |
 | `<cctype>` | 14 of 14 |  |  |  |  |
 | `<charconv>` | 5 of 5 |  |  |  |  |
+| `<cmath>` | 189 of 189 | 1 of 1 |  |  |  |
 | `<compare>` |  | 16 of 16 |  |  |  |
 | `<concepts>` |  | 31 of 31 |  |  |  |
 | `<cstddef>` | 6 of 6 |  |  |  |  |

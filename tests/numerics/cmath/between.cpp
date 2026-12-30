@@ -1,0 +1,44 @@
+#include "same_number.hpp"
+
+#include <headstart/cmath.hpp>
+
+CONSTEXPR_TEST(cmath, fma) {
+  CHECK_SAME(hs::fma(2.0, 3.0, 4.0), 10.0);
+  // The square is 1 + 2^-51 + 2^-104, and a double loses the last part.
+  CHECK_SAME(hs::fma(0x1.0000000000001p+0, 0x1.0000000000001p+0,
+                     -0x1.0000000000002p+0),
+             0x1p-104);
+  // The sum is a little more than the middle between two numbers.
+  CHECK_SAME(hs::fma(0x1p+0, 0x1.0000000000001p+0, 0x1.0000000000001p-53),
+             0x1.0000000000002p+0);
+  CHECK_SAME(hs::fma(1e-300, 1e-300, 1.0), 1.0);
+  CHECK_SAME(hs::fma(1e-300, -1e-300, 0x1p-1022), 0x1p-1022);
+  CHECK_SAME(hs::fma(1e200, 1e200, -inf), -inf);
+  CHECK_SAME(hs::fma(1e200, 1e200, -1e300), inf);
+  CHECK_SAME(hs::fma(5e-324, 0.5, 5e-324), 1e-323);
+}
+CONSTEXPR_TEST(cmath, fma_special) {
+  CHECK_SAME(hs::fma(1.0, 1.0, -1.0), 0.0);
+  CHECK_SAME(hs::fma(-0.0, 1.0, -0.0), -0.0);
+  CHECK_SAME(hs::fma(0.0, 1.0, -0.0), 0.0);
+  CHECK_SAME(hs::fma(0.0, inf, 1.0), not_a_number);
+  CHECK_SAME(hs::fma(inf, 1.0, -inf), not_a_number);
+  CHECK_SAME(hs::fma(inf, -1.0, -inf), -inf);
+  CHECK_SAME(hs::fma(1.0, 1.0, inf), inf);
+  CHECK_SAME(hs::fma(1.0, not_a_number, 1.0), not_a_number);
+  CHECK_SAME(hs::fmaf(0x1.001p+0F, 0x1.001p+0F, -1.0F), 0x1.0008p-11F);
+  CHECK_SAME(hs::fmal(2.0L, 3.0L, 4.0L), 10.0L);
+}
+CONSTEXPR_TEST(cmath, lerp) {
+  CHECK_SAME(hs::lerp(1.0, 3.0, 0.5), 2.0);
+  CHECK_SAME(hs::lerp(1.0, 3.0, 0.0), 1.0);
+  CHECK_SAME(hs::lerp(0.1, 0.7, 1.0), 0.7);
+  CHECK_SAME(hs::lerp(1.0, 3.0, 2.0), 5.0);
+  CHECK_SAME(hs::lerp(3.0, 1.0, -1.0), 5.0);
+  CHECK_SAME(hs::lerp(-1e308, 1e308, 0.5), 0.0);
+  CHECK_SAME(hs::lerp(5.0, 5.0, 1e300), 5.0);
+  CHECK_SAME(hs::lerp(1.0, 2.0, inf), inf);
+  CHECK_SAME(hs::lerp(1.0F, 2.0F, 0.5F), 1.5F);
+  CHECK_SAME(hs::lerp(1.0L, 2.0L, 0.5L), 1.5L);
+  CHECK_SAME(hs::lerp(1, 2.0F, 0.5F), 1.5);
+}

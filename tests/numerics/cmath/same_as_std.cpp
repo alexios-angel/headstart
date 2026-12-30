@@ -1,0 +1,99 @@
+// needs: googlemock
+#include "same_number.hpp"
+
+#include <cfenv>
+#include <cmath>
+#include <cstring>
+#include <headstart/cmath.hpp>
+
+// These only run: the functions of std aren't constexpr before C++23.
+namespace {
+
+/// Random bits, so that every exponent comes as often as any other.
+template <class T> class random_numbers {
+public:
+  T next() {
+    state_ = (state_ * 6364136223846793005U) + 1442695040888963407U;
+    const auto bits = state_ ^ (state_ >> 32U);
+    T number = 0;
+    std::memcpy(&number, &bits, sizeof(number));
+    return number;
+  }
+  /// One without a very large or very small exponent.
+  T next_small() {
+    const T number = next();
+    int exponent = 0;
+    const T part = std::frexp(number, &exponent);
+    return std::isfinite(number) ? std::ldexp(part, exponent % 60) : T(1.5);
+  }
+
+private:
+  unsigned long long state_ = 20261230;
+};
+
+template <class T, class Compare> void compare_all(const Compare &compare) {
+  random_numbers<T> numbers;
+  for (int i = 0; i < 20000; ++i) {
+    compare(numbers.next(), numbers.next());
+    const T x = numbers.next_small();
+    compare(x, numbers.next_small());
+    // Whole numbers, halves and equal ones.
+    compare(std::round(x), std::round(x * 2) / 2);
+    compare(std::round(x * 2) / 2, std::round(x));
+    compare(x, -x);
+  }
+}
+
+#define CHECK_STD(name, ...)                                                   \
+  EXPECT_TRUE(is_same_number(hs::name(__VA_ARGS__), std::name(__VA_ARGS__)))   \
+      << #name << " of " << x << " and " << y
+
+template <class T> void compare_whole(T x, T y) {
+  CHECK_STD(floor, x);
+  CHECK_STD(ceil, x);
+  CHECK_STD(trunc, x);
+  CHECK_STD(round, x);
+  CHECK_STD(rint, x);
+  CHECK_STD(nearbyint, x);
+}
+template <class T> void compare_exact(T x, T y) {
+  CHECK_STD(sqrt, x);
+  CHECK_STD(fma, x, y, x);
+  CHECK_STD(fmod, x, y);
+  CHECK_STD(remainder, x, y);
+  CHECK_STD(nextafter, x, y);
+  CHECK_STD(fdim, x, y);
+  CHECK_STD(logb, x);
+  CHECK_STD(ldexp, x, static_cast<int>(sizeof(T)) * 7);
+}
+
+} // namespace
+
+TEST(cmath, whole_like_std) {
+  compare_all<float>(compare_whole<float>);
+  compare_all<double>(compare_whole<double>);
+}
+TEST(cmath, exact_like_std) {
+  compare_all<float>(compare_exact<float>);
+  compare_all<double>(compare_exact<double>);
+}
+
+// Only rint and its relatives follow the direction that a program has set.
+TEST(cmath, other_directions) {
+  const double sine = hs::sin(0.7);
+  const float root = hs::sqrt(3.0F);
+  for (const int direction : {FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+    std::fesetround(direction);
+    for (volatile double x : {2.5, -2.5, 0.25, -0.25, 4503599627370495.5}) {
+      const double from_std = std::rint(x);
+      EXPECT_TRUE(is_same_number(hs::rint(x), from_std)) << x;
+      EXPECT_TRUE(is_same_number(hs::nearbyint(x), from_std)) << x;
+      EXPECT_EQ(hs::llrint(x), std::llrint(x)) << x;
+    }
+    volatile double angle = 0.7;
+    volatile float square = 3.0F;
+    EXPECT_EQ(hs::sin(angle), sine);
+    EXPECT_EQ(hs::sqrt(square), root);
+  }
+  std::fesetround(FE_TONEAREST);
+}

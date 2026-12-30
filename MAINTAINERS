@@ -263,6 +263,13 @@ S:	Complete
 F:	include/headstart/ratio.hpp
 T:	tests/numerics/ratio
 
+CMATH
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/cmath.hpp
+T:	tests/numerics/cmath
+D:	docs/design/0007-mathematics.md
+
 MAP AND SET
 M:	Alexios Angel
 S:	Growing

@@ -4,6 +4,9 @@
 
 The first version. [status.md](status.md) lists what it has.
 
+- `sin`, `exp`, `pow` and all others of `<cmath>` work in a constant, and return the number that is
+  nearest to the exact result. The C library's functions are off by one unit in the last place at
+  times, so a program that changes from one to the other can see a different last digit.
 - A program can do without a C library: it includes `headstart/start.hpp` once, in the file with
   `main`, and is linked with `-nostdlib -static`. So far on Linux, for x86-64 and arm64. On i386,
   armv7, ppc64le, riscv64 and s390x it still needs one.
