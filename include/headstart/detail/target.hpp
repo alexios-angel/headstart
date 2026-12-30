@@ -6,6 +6,7 @@
 /// new one is a file with the same functions, and a line here.
 
 #include "../system/linux.hpp"
+#include "../system/windows.hpp"
 
 // For all others, so it comes last.
 #include "../system/unknown.hpp"

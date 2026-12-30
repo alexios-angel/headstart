@@ -44,7 +44,8 @@ inline constexpr int thread_gap = -1; // Thread-local variables are below.
 /// isn't there yet.
 __attribute__((__always_inline__)) inline void
 set_thread_pointer(const void *place) noexcept {
-  arch::system_call(158, {0x1002, reinterpret_cast<long>(place)});
+  arch::system_call(
+      158, {0x1002, static_cast<long>(reinterpret_cast<size_t>(place))});
 }
 #define HEADSTART_ENTRY(function)                                              \
   "xor %ebp, %ebp\n mov %rsp, %rdi\n and $-16, %rsp\n call " #function
