@@ -229,3 +229,9 @@ CONSTEXPR_20_TEST(unique_ptr, assigns_to_the_deleter_behind_a_reference) {
   CHECK(a.get() == &object);
   CHECK_EQ(object.number, 0);
 }
+
+CONSTEXPR_20_TEST(memory, unique_ptr_of_an_array_copies_its_deleter) {
+  const hs::default_delete<int[]> deleter;
+  const hs::unique_ptr<int[]> p(new int[2]{1, 2}, deleter);
+  CHECK_EQ(p[1], 2);
+}

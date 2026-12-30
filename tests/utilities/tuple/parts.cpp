@@ -94,3 +94,73 @@ CONSTEXPR_TEST(tuple, first_difference_decides) {
   CHECK(hs::make_tuple(2, 1) != hs::make_tuple(1, 2));
   CHECK(hs::tuple<>() == hs::tuple<>());
 }
+
+namespace {
+/// Can't be copied as bytes.
+struct number {
+  int value;
+  constexpr explicit number(int of) : value(of) {}
+  constexpr number(const number &other) : value(other.value) {}
+  constexpr number &operator=(const number &other) {
+    value = other.value;
+    return *this;
+  }
+};
+} // namespace
+
+CONSTEXPR_TEST(tuple, is_assigned_and_exchanged) {
+  hs::tuple<number, int> a(number(1), 2);
+  hs::tuple<number, int> b(number(3), 4);
+  a = b;
+  CHECK_EQ(hs::get<0>(a).value, 3);
+  hs::get<1>(b) = 5;
+  swap(a, b);
+  CHECK(hs::get<1>(a) == 5 && hs::get<1>(b) == 4);
+}
+
+// A constant tuple of references is assigned to what they refer to.
+CONSTEXPR_TEST(tuple, constant_tuple_of_references_is_assigned) {
+  int numbers[] = {1, 2, 3, 4};
+  const hs::tuple<int &, int &> a(numbers[0], numbers[1]);
+  const hs::tuple<int &, int &> b(numbers[2], numbers[3]);
+  a = b;
+  CHECK(numbers[0] == 3 && numbers[1] == 4);
+  numbers[2] = 5;
+  a = hs::tuple<int &, int &>(numbers[2], numbers[3]);
+  CHECK_EQ(numbers[0], 5);
+}
+
+namespace {
+/// A reference that is exchanged by the number that it refers to.
+struct reference {
+  int *to;
+  friend constexpr void swap(const reference &a, const reference &b) noexcept {
+    const int old = *a.to;
+    *a.to = *b.to;
+    *b.to = old;
+  }
+};
+} // namespace
+CONSTEXPR_TEST(tuple, constant_tuples_exchange_what_they_refer_to) {
+  int first = 1;
+  int second = 2;
+  const hs::tuple<reference> a(reference{&first});
+  const hs::tuple<reference> b(reference{&second});
+  a.swap(b);
+  CHECK(first == 2 && second == 1);
+}
+
+CONSTEXPR_TEST(tuple, one_without_parts_does_what_others_do) {
+  hs::tuple<> a;
+  hs::tuple<> b(hs::allocator_arg, 1);
+  const hs::tuple<> c(hs::allocator_arg, 1, b);
+  a.swap(b);
+  c.swap(c);
+  CHECK(a == c && !(a < b));
+}
+#if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
+CONSTEXPR_TEST(tuple, compares_with_pairs) {
+  CHECK(hs::make_tuple(1, 2) == hs::make_pair(1, 2));
+  CHECK(hs::make_tuple(1, 2) != hs::make_pair(2, 2));
+}
+#endif

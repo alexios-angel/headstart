@@ -66,3 +66,11 @@ TEST(iterator, iterators_of_std_work) {
   CHECK_EQ(hs::distance(list.begin(), list.end()), 3);
   CHECK_EQ(*hs::prev(list.end()), 3);
 }
+
+CONSTEXPR_TEST(iterator, a_list_of_values_has_two_ends) {
+  const std::initializer_list<int> list = {1, 2, 3};
+  CHECK_EQ(*hs::cbegin(list), 1);
+  CHECK(hs::cend(list) == list.end());
+  CHECK_EQ(*hs::rbegin(list), 3);
+  CHECK_EQ(*hs::data(list), 1);
+}

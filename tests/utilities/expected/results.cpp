@@ -279,3 +279,45 @@ CONSTEXPR_TEST(expected, changes_a_constant_value) {
   e = hs::unexpected(error::too_large);
   CHECK(!e.has_value());
 }
+
+CONSTEXPR_TEST(expected, error_in_its_box) {
+  hs::unexpected<hs::pair<int, int>> a(hs::in_place, 1, 2);
+  hs::unexpected<hs::pair<int, int>> b(hs::in_place, 3, 4);
+  swap(a, b);
+  CHECK_EQ(a.error().first, 3);
+  a.swap(b);
+  CHECK_EQ(a.error().first, 1);
+  CHECK(a == a && !(a == b));
+  const hs::unexpected<int> c(5);
+  CHECK_EQ(hs::move(c).error(), 5);
+  CHECK_EQ(hs::unexpected<int>(6).error(), 6);
+}
+CONSTEXPR_20_TEST(expected, exception_carries_the_error) {
+  hs::bad_expected_access<int> problem(5);
+  problem.error() = 6;
+  const hs::bad_expected_access<int> &fixed = problem;
+  CHECK_EQ(fixed.error(), 6);
+  CHECK_EQ(hs::move(fixed).error(), 6);
+  CHECK_EQ(hs::move(problem).error(), 6);
+  const hs::exception &base = problem;
+  CHECK_EQ(base.what()[0], 'h');
+}
+namespace {
+struct sum {
+  int of = 0;
+  constexpr sum() = default;
+  constexpr sum(std::initializer_list<int> values, int more) noexcept
+      : of(more) {
+    for (const int value : values) {
+      of += value;
+    }
+  }
+};
+} // namespace
+CONSTEXPR_TEST(expected, value_is_made_of_a_list) {
+  hs::expected<sum, int> e(hs::unexpect, 1);
+  CHECK_EQ(e.emplace({1, 2, 3}, 4).of, 10);
+  hs::expected<int, char> from = 5;
+  const hs::expected<long, int> to = hs::move(from);
+  CHECK_EQ(*to, 5L);
+}

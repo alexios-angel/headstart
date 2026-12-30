@@ -71,3 +71,9 @@ CONSTEXPR_TEST(compare, fallback_uses_less) {
 static_assert(!hs::is_invocable_v<decltype(hs::strong_order), int, long>);
 static_assert(
     !hs::is_invocable_v<decltype(hs::strong_order), only_less, only_less>);
+
+CONSTEXPR_TEST(compare, numbers_have_all_three_orders) {
+  CHECK(hs::strong_order(1, 2) < 0);
+  CHECK(hs::weak_order(2, 1) > 0);
+  CHECK(hs::partial_order(1, 1) == 0);
+}

@@ -68,5 +68,6 @@ CONSTEXPR_TEST(functional, bind_puts_arguments_in_place) {
   auto set = hs::bind([](int &a, int b) { a = b; }, hs::ref(x), _1);
   set(8);
   CHECK_EQ(x, 8);
+  CHECK_EQ(hs::bind<long>(digits, 1, 2, 3)(), 123L);
 }
 static_assert(hs::is_placeholder_v<decltype(hs::placeholders::_4)> == 4);

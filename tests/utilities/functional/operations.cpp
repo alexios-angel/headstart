@@ -115,3 +115,11 @@ TEST(functional, constants_have_the_hashes_of_the_program) {
   int x = 0;
   CHECK_EQ(hs::hash<int *>()(&x), reinterpret_cast<hs::size_t>(&x));
 }
+
+CONSTEXPR_TEST(functional, references_compare_what_they_refer_to) {
+  const int a = 1;
+  const int b = 1;
+  CHECK(hs::ref(a) == hs::ref(b));
+  CHECK(hs::ref(a) == 1);
+  CHECK(&hs::cref(hs::ref(b)).get() == &b);
+}

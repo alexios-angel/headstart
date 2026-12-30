@@ -151,6 +151,23 @@ CONSTEXPR_TEST(optional, can_refer_to_a_variable) {
   CHECK(!o.has_value());
   CHECK_EQ(o.value_or(9), 9);
 }
+CONSTEXPR_TEST(optional, references_are_exchanged_and_converted) {
+  int x = 1;
+  hs::optional<int &> a = x;
+  hs::optional<int &> b;
+  swap(a, b);
+  CHECK(!a.has_value() && &*b == &x);
+  const hs::optional<const int &> c = b;
+  CHECK(&*c == &x);
+  const hs::optional<int &> d = x;
+  const hs::optional<const int &> e = hs::move(d);
+  CHECK(&*e == &x);
+}
+CONSTEXPR_20_TEST(optional, says_that_there_is_no_value) {
+  const hs::bad_optional_access problem;
+  const hs::exception &base = problem;
+  CHECK_EQ(base.what()[0], 'h');
+}
 
 #if HEADSTART_EXCEPTIONS
 // Only C++26 can throw in a constant.

@@ -66,3 +66,10 @@ CONSTEXPR_TEST(optional, has_the_hash_of_its_value) {
   CHECK(hs::hash<hs::optional<int>>()(hs::nullopt) != 0);
 }
 static_assert(!__is_constructible(hs::hash<hs::optional<cannot_move>>));
+
+CONSTEXPR_TEST(optional, a_reference_goes_on_too) {
+  int x = 4;
+  const hs::optional<int &> o = x;
+  const auto next = [](int &value) { return hs::optional<int>(value + 1); };
+  CHECK_EQ(*o.and_then(next), 5);
+}

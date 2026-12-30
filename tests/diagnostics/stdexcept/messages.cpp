@@ -34,3 +34,31 @@ TEST(stdexcept, takes_a_string) {
   CHECK(same(hs::invalid_argument(text).what(), "bad number"));
   CHECK(same(hs::range_error(text).what(), "bad number"));
 }
+
+template <class Error, class Text>
+HEADSTART_CONSTEXPR20 bool says(const Text &text) {
+  const Error error(text);
+  const Error copy = error;
+  const hs::exception &base = copy;
+  return same(base.what(), "bad number");
+}
+namespace {
+/// A string as others write one: it has c_str().
+struct own_string {
+  const char *text;
+  [[nodiscard]] constexpr const char *c_str() const { return text; }
+};
+} // namespace
+CONSTEXPR_20_TEST(stdexcept, all_classes_keep_the_message) {
+  CHECK(says<hs::logic_error>("bad number"));
+  CHECK(says<hs::domain_error>("bad number"));
+  CHECK(says<hs::invalid_argument>("bad number"));
+  CHECK(says<hs::length_error>("bad number"));
+  CHECK(says<hs::out_of_range>("bad number"));
+  CHECK(says<hs::runtime_error>("bad number"));
+  CHECK(says<hs::range_error>("bad number"));
+  CHECK(says<hs::overflow_error>("bad number"));
+  CHECK(says<hs::underflow_error>("bad number"));
+  CHECK(says<hs::logic_error>(own_string{"bad number"}));
+  CHECK(says<hs::runtime_error>(own_string{"bad number"}));
+}

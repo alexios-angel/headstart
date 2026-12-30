@@ -6,6 +6,10 @@
 #include <headstart/utility.hpp>
 #include <headstart/variant.hpp>
 
+#if __has_include(<compare>)
+#include <compare>
+#endif
+
 namespace hs = headstart;
 
 namespace {
@@ -220,3 +224,23 @@ TEST(variant, has_no_value_after_a_failure) {
   CHECK(v.valueless_by_exception() && hs::get<0>(w) == 5);
 }
 #endif
+
+CONSTEXPR_TEST(variant, constant_that_ends_gives_its_value) {
+  const hs::variant<int, char> v = 5;
+  CHECK_EQ(hs::get<int>(hs::move(v)), 5);
+  CHECK_EQ(hs::get<0>(hs::move(v)), 5);
+}
+#if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
+CONSTEXPR_TEST(variant, has_a_three_way_order) {
+  using choice = hs::variant<int, char>;
+  CHECK((hs::monostate() <=> hs::monostate()) == 0);
+  CHECK((choice(1) <=> choice(2)) < 0);
+  CHECK((choice(5) <=> choice('a')) < 0);
+  CHECK((choice('b') <=> choice('a')) > 0);
+}
+#endif
+CONSTEXPR_20_TEST(variant, says_that_it_has_another_value) {
+  const hs::bad_variant_access problem;
+  const hs::exception &base = problem;
+  CHECK_EQ(base.what()[0], 'h');
+}

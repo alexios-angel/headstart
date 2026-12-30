@@ -137,3 +137,8 @@ static_assert(
 static_assert(has_address<fancy<int>> && has_address<int *>);
 static_assert(!has_address<int>);
 static_assert(decltype(hs::detail::has_max_size<comma>(0))::value);
+
+CONSTEXPR_TEST(memory, all_plain_allocators_are_one) {
+  const hs::allocator<long> a = hs::allocator<int>();
+  CHECK(a == hs::allocator<int>());
+}

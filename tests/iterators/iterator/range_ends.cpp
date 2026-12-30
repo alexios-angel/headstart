@@ -181,3 +181,26 @@ CONSTEXPR_TEST(iterator, ranges_ends_ask_the_type_first) {
   CHECK_EQ(*hs::ranges::rbegin(k), 2);
   CHECK_EQ(hs::ranges::rend(k) - hs::ranges::rbegin(k), 1);
 }
+
+namespace {
+/// It says where it begins and ends, and nothing else.
+struct two_ends {
+  int numbers[3] = {1, 2, 3};
+  [[nodiscard]] constexpr const int *begin() const { return numbers; }
+  [[nodiscard]] constexpr const int *end() const { return numbers + 3; }
+};
+} // namespace
+CONSTEXPR_TEST(iterator, a_range_can_be_read_without_a_way_to_change_it) {
+  int numbers[] = {1, 2, 3};
+  CHECK_EQ(*hs::ranges::cbegin(numbers), 1);
+  CHECK(hs::ranges::cend(numbers) == numbers + 3);
+  CHECK_EQ(*hs::ranges::crbegin(numbers), 3);
+  CHECK(hs::ranges::crend(numbers) == hs::ranges::rend(numbers));
+  CHECK(hs::ranges::cdata(numbers) == numbers);
+  CHECK(!hs::ranges::empty(two_ends()));
+}
+CONSTEXPR_TEST(iterator, iter_move_moves_out_of_a_move_iterator) {
+  int number = 4;
+  const hs::move_iterator<int *> at(&number);
+  CHECK_EQ(hs::ranges::iter_move(at), 4);
+}

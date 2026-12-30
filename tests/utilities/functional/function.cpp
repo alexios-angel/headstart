@@ -135,3 +135,9 @@ CONSTEXPR_20_TEST(functional, function_can_be_given_to_itself) {
   }
   CHECK_EQ(alive, 0);
 }
+
+CONSTEXPR_20_TEST(functional, says_that_a_function_is_empty) {
+  const hs::bad_function_call problem;
+  const hs::exception &base = problem;
+  CHECK_EQ(base.what()[0], 'h');
+}
