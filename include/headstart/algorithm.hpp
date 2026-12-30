@@ -44,6 +44,12 @@
 #include "detail/range_sort.hpp"
 #endif
 
+// std has these since C++23, and the optional that they give takes longer to
+// read than all other folds.
+#if HEADSTART_STANDARD > 202002L
+#include "detail/range_fold_first.hpp"
+#endif
+
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
 #endif
