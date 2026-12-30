@@ -10,13 +10,13 @@ using ints = hs::list<int>;
 /// The list is as long as it says, and right in both directions.
 HEADSTART_CONSTEXPR20 bool is_whole(const ints &all) {
   hs::size_t forward = 0;
-  long sum = 0;
+  long long sum = 0;
   for (const int i : all) {
     sum = sum * 3 + i;
     ++forward;
   }
   hs::size_t back = 0;
-  long power = 1;
+  long long power = 1;
   for (auto it = all.end(); it != all.begin();) {
     --it;
     sum -= power * *it;
