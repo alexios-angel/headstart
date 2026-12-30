@@ -1,0 +1,114 @@
+// The algorithms of ranges:: as most programs call them, with the containers
+// of Headstart.
+// needs: c++20
+#include "check.hpp"
+
+#include <headstart/algorithm.hpp>
+#include <headstart/functional.hpp>
+#include <headstart/iterator.hpp>
+#include <headstart/list.hpp>
+#include <headstart/map.hpp>
+#include <headstart/numeric.hpp>
+#include <headstart/ranges.hpp>
+#include <headstart/string.hpp>
+#include <headstart/string_view.hpp>
+#include <headstart/vector.hpp>
+
+namespace hs = headstart;
+namespace ranges = headstart::ranges;
+namespace views = headstart::views;
+
+CONSTEXPR_20_TEST(ranges_everyday, words) {
+  hs::vector<hs::string> words = {"pear", "fig", "apple", "fig", "kiwi"};
+  CHECK(ranges::find(words, "fig") == words.begin() + 1);
+  CHECK(ranges::count(words, "fig") == 2 && ranges::contains(words, "kiwi"));
+  ranges::sort(words);
+  // The concepts compare the value with itself, too, and GCC warns of that if
+  // it is an array.
+  const hs::string_view word = "kiwi";
+  CHECK(ranges::is_sorted(words) && ranges::binary_search(words, word));
+  CHECK(ranges::lower_bound(words, word) == words.begin() + 3);
+  const auto rest = ranges::unique(words);
+  words.erase(rest.begin(), rest.end());
+  CHECK_EQ(words.size(), 4U);
+  ranges::stable_sort(words, {}, &hs::string::size);
+  CHECK(ranges::fold_left(words, hs::string(), hs::plus<>()) ==
+        "figkiwipearapple");
+  CHECK(ranges::max(words, {}, &hs::string::size) == "apple");
+  CHECK(*ranges::min_element(words) == "apple");
+  CHECK(ranges::none_of(words, &hs::string::empty));
+  ranges::sort(words, ranges::greater());
+  CHECK(words.front() == "pear" && words.back() == "apple");
+  const hs::string_view wanted[] = {"pear", "kiwi", "fig", "apple"};
+  CHECK(ranges::equal(words, wanted) && ranges::starts_with(words, wanted));
+}
+
+CONSTEXPR_20_TEST(ranges_everyday, characters) {
+  hs::string text = "Hello, World";
+  const auto rest =
+      ranges::remove_if(text, [](char c) { return c == ',' || c == ' '; });
+  text.erase(rest.begin(), rest.end());
+  CHECK(text == "HelloWorld");
+  CHECK(ranges::starts_with(text, hs::string_view("Hello")));
+  CHECK(ranges::ends_with(text, hs::string_view("World")));
+  const auto found = ranges::search(text, hs::string_view("lo"));
+  CHECK(found.begin() - text.begin() == 3 && found.size() == 2U);
+  const auto large = [](char c) {
+    return c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c;
+  };
+  CHECK(ranges::equal(text, hs::string_view("helloWORLD"), {}, large, large));
+  ranges::transform(text, text.begin(), large);
+  ranges::replace(text, 'L', '1');
+  ranges::reverse(text);
+  CHECK(text == "D1ROWO11EH");
+  hs::string vowels;
+  ranges::copy_if(text, hs::back_inserter(vowels), [](char c) {
+    return ranges::contains(hs::string_view("AEIOU"), c);
+  });
+  CHECK(vowels == "OOE");
+}
+
+CONSTEXPR_20_TEST(ranges_everyday, pointers) {
+  int one = 1;
+  int two = 2;
+  hs::vector<int *> places = {&two, nullptr, &one, nullptr};
+  CHECK(ranges::find(places, nullptr) == places.begin() + 1);
+  CHECK(ranges::count(places, nullptr) == 2 && ranges::contains(places, &one));
+  const auto rest = ranges::remove(places, nullptr);
+  places.erase(rest.begin(), rest.end());
+  ranges::sort(places, {}, [](const int *place) { return *place; });
+  CHECK(places.size() == 2U && places[0] == &one && places[1] == &two);
+  ranges::fill(places, nullptr);
+  CHECK(places[0] == nullptr && places[1] == nullptr);
+}
+
+CONSTEXPR_20_TEST(ranges_everyday, maps) {
+  hs::map<hs::string, int> ages = {{"Ann", 31}, {"Bob", 25}, {"Zoe", 40}};
+  using person = hs::map<hs::string, int>::value_type;
+  CHECK(ranges::max_element(ages, {}, &person::second)->first == "Zoe");
+  CHECK(ranges::find(ages, "Bob", &person::first)->second == 25);
+  const auto is_low = [](int age) { return age < 32; };
+  CHECK_EQ(ranges::count_if(ages, is_low, &person::second), 2);
+  ranges::for_each(ages, [](int &age) { ++age; }, &person::second);
+  hs::vector<int> low;
+  ranges::copy(ages | views::transform(&person::second) | views::filter(is_low),
+               hs::back_inserter(low));
+  CHECK(low.size() == 1U && low[0] == 26);
+}
+
+CONSTEXPR_20_TEST(ranges_everyday, lists) {
+  const hs::list<int> from = {5, 3, 1, 4, 2};
+  hs::vector<int> row(from.size());
+  ranges::copy(from, row.begin());
+  ranges::sort(row, [](int &a, int &b) { return a > b; });
+  CHECK(ranges::is_sorted(row, ranges::greater()));
+  hs::iota(row.begin(), row.end(), 1);
+  CHECK(ranges::is_permutation(row, from) && !ranges::equal(row, from));
+  const auto [least, most] = ranges::minmax(from);
+  CHECK(least == 1 && most == 5 && ranges::max({3, 7, 5}) == 7);
+  hs::vector<int> both;
+  ranges::merge(row, hs::vector<int>{2, 6}, hs::back_inserter(both));
+  CHECK(both.size() == 7U && ranges::adjacent_find(both) == both.begin() + 1);
+  ranges::fill(row, 7);
+  CHECK(ranges::all_of(row, [](int x) { return x == 7; }));
+}
