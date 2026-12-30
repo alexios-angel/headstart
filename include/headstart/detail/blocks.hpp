@@ -53,6 +53,26 @@ find_byte(const void *from, unsigned char value, size_t count) noexcept {
 }
 #undef HEADSTART_BLOCK_FUNCTION
 
+/// Whether move_elements() works at this moment. In a constant only clang can
+/// do it, where it takes one step for all elements.
+constexpr bool can_move_elements() noexcept {
+#ifdef __clang__
+  return true;
+#else
+  return !__builtin_is_constant_evaluated();
+#endif
+}
+/// Copies elements to a place that may overlap. Their type has to be trivially
+/// copyable, and there has to be one at least.
+template <class T>
+constexpr void move_elements(T *to, const T *from, size_t count) noexcept {
+#ifdef __clang__
+  __builtin_memmove(static_cast<void *>(to), from, count * sizeof(T));
+#else
+  detail::move_bytes(to, from, count * sizeof(T));
+#endif
+}
+
 } // namespace detail
 } // namespace HEADSTART_ABI
 } // namespace headstart

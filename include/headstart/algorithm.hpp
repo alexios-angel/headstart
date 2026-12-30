@@ -1,6 +1,7 @@
 #ifndef HEADSTART_ALGORITHM_HPP
 #define HEADSTART_ALGORITHM_HPP
 
+#include "detail/copy.hpp"
 #include "detail/equal.hpp"
 #include "detail/pair.hpp"
 
