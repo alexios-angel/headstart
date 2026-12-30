@@ -26,6 +26,15 @@ struct only_moves {
   only_moves &operator++();
   void operator++(int);
 };
+/// Goes only forward, and makes its elements. It names no tag.
+struct makes_values {
+  using value_type = int;
+  using difference_type = long;
+  int operator*() const;
+  makes_values &operator++();
+  makes_values operator++(int);
+  bool operator==(const makes_values &) const;
+};
 /// Two that can be compared, although there is nothing in which both fit.
 template <class... Others> struct counts {
   using value_type = int;
@@ -62,6 +71,21 @@ static_assert(alike<hs::reverse_iterator<std::list<int>::iterator>,
                     std::reverse_iterator<std::list<int>::iterator>>);
 static_assert(alike<hs::reverse_iterator<kinds::counter>,
                     std::reverse_iterator<kinds::counter>>);
+// Before that, one of std could read its elements only once.
+#if __cpp_lib_move_iterator_concept >= 202207L
+static_assert(alike<hs::move_iterator<int *>, std::move_iterator<int *>>);
+static_assert(alike<hs::move_iterator<std::list<int>::iterator>,
+                    std::move_iterator<std::list<int>::iterator>>);
+static_assert(alike<hs::move_iterator<kinds::counter>,
+                    std::move_iterator<kinds::counter>>);
+static_assert(
+    alike<hs::move_iterator<makes_values>, std::move_iterator<makes_values>>);
+static_assert(
+    alike<hs::move_iterator<only_moves>, std::move_iterator<only_moves>>);
+#endif
+static_assert(hs::random_access_iterator<hs::move_iterator<kinds::counter>>);
+static_assert(hs::forward_iterator<hs::move_iterator<makes_values>>);
+static_assert(hs::input_iterator<hs::move_iterator<only_moves>>);
 static_assert(alike<hs::counted_iterator<int *>, std::counted_iterator<int *>>);
 static_assert(alike<hs::counted_iterator<const int *>,
                     std::counted_iterator<const int *>>);

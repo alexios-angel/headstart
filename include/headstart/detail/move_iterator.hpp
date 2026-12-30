@@ -4,6 +4,7 @@
 #include "concepts.hpp"
 #include "inner_iterator.hpp"
 #include "iter_move.hpp"
+#include "iterator_concepts.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -15,23 +16,34 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 
-#if !HEADSTART_CONCEPTS
 namespace detail {
+#if HEADSTART_CONCEPTS
+/// What an iterator can do by the concepts. Its tags may say less.
+template <class It> constexpr level find_concept_level() {
+  if constexpr (random_access_iterator<It>) {
+    return level::random_access;
+  } else if constexpr (bidirectional_iterator<It>) {
+    return level::bidirectional;
+  } else {
+    return forward_iterator<It> ? level::forward : level::input;
+  }
+}
+#else
 template <class It>
 using moved_reference = conditional_t<
     is_reference_v<typename iterator_traits<It>::reference>,
     remove_reference_t<typename iterator_traits<It>::reference> &&,
     typename iterator_traits<It>::reference>;
-} // namespace detail
 #endif
+} // namespace detail
 
 /// Goes through the same elements as another iterator, and gives each of them
 /// as a temporary, so that whoever reads one takes its value away.
 template <class It> class move_iterator : public detail::category_of_inner<It> {
 public:
   using iterator_type = It;
-#if HEADSTART_STANDARD > 201703L
-  using iterator_concept = detail::std_tag<detail::level_of<It>>;
+#if HEADSTART_CONCEPTS
+  using iterator_concept = detail::std_tag<detail::find_concept_level<It>()>;
 #endif
   using value_type = detail::inner_value<It>;
   using difference_type = detail::inner_difference<It>;
@@ -81,16 +93,18 @@ public:
     ++current_;
     return *this;
   }
-  constexpr auto operator++(int) {
-    // Nobody can go back to where an iterator was that only reads once.
-    if constexpr (detail::level_of<It> == detail::level::input &&
-                  HEADSTART_STANDARD > 201703L) {
-      ++current_;
-    } else {
-      move_iterator old = *this;
-      ++current_;
-      return old;
-    }
+#if HEADSTART_CONCEPTS
+  // Nobody can go back to where an iterator was that only reads once.
+  constexpr void operator++(int) { ++current_; }
+#endif
+  constexpr move_iterator operator++(int)
+#if HEADSTART_CONCEPTS
+    requires forward_iterator<It>
+#endif
+  {
+    move_iterator old = *this;
+    ++current_;
+    return old;
   }
   constexpr move_iterator &operator--() {
     --current_;
