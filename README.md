@@ -146,9 +146,9 @@ no libc at all
 ```
 
 Memory, output and the first instruction of the program come from Headstart, which asks the system
-itself. That works on Linux for x86-64, i386, arm64, ppc64le, riscv64 and s390x, on Windows, and on
-macOS with nothing but its libSystem. The [release notes](docs/release-notes.md) have the flags for
-each.
+itself. That works on Linux for x86-64, i386, arm64, armv7, ppc64le, riscv64 and s390x, on Windows,
+and on macOS with nothing but its libSystem. The [release notes](docs/release-notes.md) have the
+flags for each.
 
 ## What it can't do yet
 

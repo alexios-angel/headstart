@@ -15,13 +15,14 @@ The first version. [status.md](status.md) lists what it has.
   libraries have the same ones.
   - `default_random_engine` is `minstd_rand`. There is no `random_device`.
 - A program can do without a C library: it includes `headstart/start.hpp` once, in the file with
-  `main`, and is linked with these flags. On armv7 it still needs one.
+  `main`, and is linked with these flags:
 
   | System | Processor | Flags of the linker | Tried |
   |---|---|---|---|
   | Linux | x86-64 | `-nostdlib -static` | ran for real |
   | Linux | arm64, ppc64le, riscv64, s390x | `-nostdlib -static` | ran in QEMU |
   | Linux | i386 | `-nostdlib -static`, and `-lgcc` behind the files | ran for real |
+  | Linux | armv7 | the same | ran in QEMU |
   | Windows | x86-64 | `-nostdlib -Wl,/subsystem:console -lkernel32` | ran in wine |
   | Windows | arm64 | the same | only linked |
   | macOS | arm64 | `-nostdlib -lSystem` | only linked |
@@ -64,10 +65,10 @@ The first version. [status.md](status.md) lists what it has.
   - A wait with an end takes any duration and point in time that has the members of those in
     `<chrono>`, so also those of `std`.
   - As with `<atomic>`, only x86-64 was tried on a real processor.
-  - Only on Linux, Windows and macOS with x86-64 or arm64, and on Linux with i386, ppc64le, riscv64
-    or s390x, does a thread sleep while it waits, and only there does a wait with an end last as
-    long as it says. Elsewhere it looks again and again, for a time that has nothing to do with a
-    clock.
+  - Only on Linux, Windows and macOS with x86-64 or arm64, and on Linux with i386, armv7, ppc64le,
+    riscv64 or s390x, does a thread sleep while it waits, and only there does a wait with an end
+    last as long as it says. Elsewhere it looks again and again, for a time that has nothing to do
+    with a clock.
   - What asks Windows was only built by clang and has only run in wine so far, for x86-64. What asks
     macOS was only linked, for arm64, and has never run.
   - On macOS a thread falls asleep in `__ulock_wait()`, which Apple's manual doesn't describe. Apple

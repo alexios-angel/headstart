@@ -11,7 +11,7 @@ piece, and there is a test for each. You don't need such a machine, only a compi
 | A program without a C library | isn't possible | includes `headstart/start.hpp` |
 
 The examples are for 64-bit RISC-V. Write the names of your processor instead. This shows the whole
-commits for RISC-V, IBM Z, PowerPC and x86 with 32 bits:
+commits for RISC-V, IBM Z, PowerPC, and for x86 and ARM with 32 bits:
 
 ```sh
 git log -p --grep 'arch: ask Linux on'
@@ -156,7 +156,7 @@ manual recommends for `-nostdlib`.
 
 Does the linker still miss a function? Then compilers for your processor expect more of a C library
 than others do. Write it into a second file, which `start.hpp` includes, as `arch/i386_start.hpp`
-does for 32-bit x86.
+and `arch/armv7_start.hpp` do.
 
 ## When something fails
 

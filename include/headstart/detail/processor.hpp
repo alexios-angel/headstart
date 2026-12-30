@@ -6,6 +6,7 @@
 /// a new one is a file with the same names, and a line here.
 
 #include "../arch/arm64.hpp"
+#include "../arch/armv7.hpp"
 #include "../arch/i386.hpp"
 #include "../arch/ppc64le.hpp"
 #include "../arch/riscv64.hpp"

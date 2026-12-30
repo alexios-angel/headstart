@@ -60,6 +60,8 @@ TEST(system, numbers_of_calls) {
 #elif defined(__i386__)
   CHECK_EQ(90, __NR_mmap);
   CHECK_EQ(243, __NR_set_thread_area);
+#elif defined(__arm__)
+  CHECK_EQ(0xf0005, __ARM_NR_set_tls);
 #endif
 }
 
