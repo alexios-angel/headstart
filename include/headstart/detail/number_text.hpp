@@ -78,6 +78,13 @@ constexpr number_start<Char> find_number(const Char *at,
   return {at + (negative || positive ? 1 : 0), negative};
 }
 
+/// The base that a letter behind a zero stands for, or 0.
+template <class Char> constexpr unsigned named_base(Char letter) noexcept {
+  if (letter == 'x' || letter == 'X') {
+    return 16;
+  }
+  return letter == 'b' || letter == 'B' ? 2 : 0;
+}
 /// Where the digits of a whole number begin, behind its 0x or 0b, and what
 /// their base is. The base 0 leaves that to the text.
 template <class Char> struct whole_start {
@@ -89,15 +96,11 @@ constexpr whole_start<Char> find_base(const Char *at, const Char *end,
                                       int base) noexcept {
   const bool zero = at != end && *at == '0';
   if (zero && end - at > 2) {
-    const Char letter = at[1];
-    const unsigned digit = detail::digit_value(at[2]);
-    if ((letter == 'x' || letter == 'X') && digit < 16 &&
-        (base == 0 || base == 16)) {
-      return {at + 2, 16};
-    }
-    if ((letter == 'b' || letter == 'B') && digit < 2 &&
-        (base == 0 || base == 2)) {
-      return {at + 2, 2};
+    // In "0xyz" only the zero is a number.
+    const unsigned named = detail::named_base(at[1]);
+    if (detail::digit_value(at[2]) < named &&
+        (base == 0 || static_cast<unsigned>(base) == named)) {
+      return {at + 2, named};
     }
   }
   if (base == 0) {
