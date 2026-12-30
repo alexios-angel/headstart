@@ -1,7 +1,6 @@
 #ifndef HEADSTART_DETAIL_SHIFT_ELEMENTS_HPP
 #define HEADSTART_DETAIL_SHIFT_ELEMENTS_HPP
 
-#include "advance.hpp"
 #include "copy.hpp"
 #include "rotate.hpp"
 
@@ -36,6 +35,20 @@ constexpr It shift_left(It first, It last, detail::iter_difference<It> places,
     return from == last ? first : headstart::move(from, last, first);
   }
 }
+namespace detail {
+/// Moves all elements to the back, the first one to `begin`. Without a way back
+/// each of them waits at the front until its new place comes. Then it changes
+/// places with the element there, which is the next one to wait.
+template <class It> constexpr void shift_in_turns(It first, It begin, It last) {
+  It waiting = first;
+  for (It to = begin; to != last; ++to) {
+    detail::swap_places(waiting, to);
+    if (++waiting == begin) {
+      waiting = first;
+    }
+  }
+}
+} // namespace detail
 /// Moves all elements this many places to the back. Returns the first of those
 /// that are still there. Nothing moves if none would be left.
 template <class It, class... Never>
@@ -44,18 +57,24 @@ constexpr It shift_right(It first, It last, detail::iter_difference<It> places,
   if (places == 0) {
     return first;
   }
-  const auto count = headstart::distance(first, last);
-  if (places >= count) {
-    return last;
-  }
-  It end = first;
-  headstart::advance(end,
-                     static_cast<detail::iter_difference<It>>(count - places));
-  if constexpr (detail::level_of<It> >= detail::level::bidirectional) {
-    return headstart::move_backward(first, end, last);
+  if constexpr (detail::level_of<It> >= detail::level::random_access) {
+    if (places >= last - first) {
+      return last;
+    }
+    return headstart::move_backward(first, last - places, last);
+  } else if constexpr (detail::level_of<It> == detail::level::bidirectional) {
+    It end = last;
+    for (; places > 0 && end != first; --places) {
+      --end;
+    }
+    return end == first ? last : headstart::move_backward(first, end, last);
   } else {
-    // Without a way back the ones at the end go round to the front.
-    return headstart::rotate(first, end, last);
+    It begin = first;
+    for (; places > 0 && begin != last; --places) {
+      ++begin;
+    }
+    detail::shift_in_turns(first, begin, last);
+    return begin;
   }
 }
 

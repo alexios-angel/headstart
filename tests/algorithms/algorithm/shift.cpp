@@ -48,6 +48,32 @@ template <class Make> constexpr void shift_both(Make it, int places) {
 }
 } // namespace
 
+namespace {
+/// Counts how often one of them changes places with another.
+struct swapped {
+  int value;
+  int *swaps;
+  friend constexpr void swap(swapped &a, swapped &b) noexcept {
+    const swapped old = a;
+    a = b;
+    b = old;
+    ++*a.swaps;
+  }
+};
+} // namespace
+
+CONSTEXPR_TEST(algorithm, shifts_with_few_swaps) {
+  for (int places = 1; places < 6; ++places) {
+    int swaps = 0;
+    swapped row[] = {{0, &swaps}, {1, &swaps}, {2, &swaps},
+                     {3, &swaps}, {4, &swaps}, {5, &swaps}};
+    const auto it = kinds::maker<hs::forward_iterator_tag>();
+    CHECK(place(hs::shift_right(it(row + 0), it(row + 6), places)) ==
+          row + places);
+    CHECK_EQ(row[5].value, 5 - places);
+    CHECK_EQ(swaps, 6 - places); // one for each element that is still there
+  }
+}
 CONSTEXPR_TEST(algorithm, shifts_with_all_kinds) {
   kinds::each<level::forward>([](auto it) {
     for (int places = 0; places <= 8; ++places) {
