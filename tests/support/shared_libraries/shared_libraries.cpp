@@ -13,8 +13,12 @@ TEST(shared_libraries, know_the_type_of_a_function) {
   CHECK(second::knows(first::add_one()));
   CHECK_EQ(first::add_one()(2), 3);
 }
+TEST(shared_libraries, know_the_deleter_of_a_shared_ptr) {
+  const auto five = first::share(5);
+  CHECK(second::knows(five) && *five == 5);
+}
 TEST(shared_libraries, catch_each_others_exceptions) {
-  for (int how = 0; how <= 3; ++how) {
+  for (int how = 0; how <= 4; ++how) {
     CHECK_EQ(second::catches(first::fail, how), how);
   }
 }

@@ -156,15 +156,17 @@ using pointer_of = decltype(declval<const Owner &>().get());
 #define HEADSTART_POINTER_RELATION(name, sign)                                 \
   template <class... T, class... U>                                            \
   [[nodiscard]] constexpr bool operator sign(const name<T...> &a,              \
-                                             const name<U...> &b) {            \
+                                             const name<U...> &b) noexcept {   \
     return a.get() sign b.get();                                               \
   }                                                                            \
   template <class... T>                                                        \
-  [[nodiscard]] constexpr bool operator sign(const name<T...> &a, nullptr_t) { \
+  [[nodiscard]] constexpr bool operator sign(const name<T...> &a,              \
+                                             nullptr_t) noexcept {             \
     return a.get() sign static_cast<decltype(a.get())>(nullptr);               \
   }                                                                            \
   template <class... T>                                                        \
-  [[nodiscard]] constexpr bool operator sign(nullptr_t, const name<T...> &b) { \
+  [[nodiscard]] constexpr bool operator sign(nullptr_t,                        \
+                                             const name<T...> &b) noexcept {   \
     return static_cast<decltype(b.get())>(nullptr) sign b.get();               \
   }                                                                            \
   static_assert(true)
@@ -172,15 +174,16 @@ using pointer_of = decltype(declval<const Owner &>().get());
 #define HEADSTART_POINTER_ORDER(name)                                          \
   template <class... T, class... U>                                            \
   [[nodiscard]] constexpr auto operator<=>(const name<T...> &a,                \
-                                           const name<U...> &b)                \
-      ->detail::three_way_of<detail::pointer_of<name<T...>>,                   \
-                             detail::pointer_of<name<U...>>> {                 \
+                                           const name<U...> &b) noexcept       \
+      -> detail::three_way_of<detail::pointer_of<name<T...>>,                  \
+                              detail::pointer_of<name<U...>>> {                \
     return a.get() <=> b.get();                                                \
   }                                                                            \
   template <class... T>                                                        \
-  [[nodiscard]] constexpr auto operator<=>(const name<T...> &a, nullptr_t)     \
-      ->detail::three_way_of<detail::pointer_of<name<T...>>,                   \
-                             detail::pointer_of<name<T...>>> {                 \
+  [[nodiscard]] constexpr auto operator<=>(const name<T...> &a,                \
+                                           nullptr_t) noexcept                 \
+      -> detail::three_way_of<detail::pointer_of<name<T...>>,                  \
+                              detail::pointer_of<name<T...>>> {                \
     return a.get() <=> static_cast<decltype(a.get())>(nullptr);                \
   }                                                                            \
   static_assert(true)

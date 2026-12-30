@@ -30,6 +30,9 @@ function(set_warnings name)
       # forbids it in the function that calls. In a user's program it is quiet,
       # because there our headers are those of a system.
       target_compile_options(${name} PRIVATE -Wno-stringop-overflow)
+    elseif(CMAKE_CXX_COMPILER_ID STREQUAL GNU AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 13)
+      # It warns of shared_ptr<T[]>(new T[3]), and with std's as well.
+      target_compile_options(${name} PRIVATE -Wno-use-after-free)
     endif()
   endif()
 endfunction()

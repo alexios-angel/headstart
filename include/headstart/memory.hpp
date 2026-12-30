@@ -3,6 +3,7 @@
 
 #include "detail/allocator_traits.hpp"
 #include "detail/hash.hpp"
+#include "detail/share.hpp"
 #include "detail/uninitialized.hpp"
 #include "detail/unique_ptr.hpp"
 #include "detail/uses_allocator.hpp"

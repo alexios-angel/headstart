@@ -1,0 +1,347 @@
+#ifndef HEADSTART_DETAIL_SHARED_COUNT_HPP
+#define HEADSTART_DETAIL_SHARED_COUNT_HPP
+
+#include "allocator_traits.hpp"
+#include "array_types.hpp"
+#include "count.hpp"
+#include "unique_ptr.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Counts for objects with several owners. Every shared object has one, a class
+/// of its own for each kind of deleter and allocator.
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+namespace detail {
+
+/// Stands for a type. Only its address says something.
+template <class T> HEADSTART_ONE_PER_PROGRAM inline constexpr char mark_of = 0;
+
+/// Counts the owners of an object, and who only watches it. All owners
+/// together count as one who watches.
+class shared_count {
+public:
+  shared_count(const shared_count &) = delete;
+  shared_count &operator=(const shared_count &) = delete;
+
+  HEADSTART_CONSTEXPR20 void add_owner() noexcept { detail::count_up(owners_); }
+  /// Adds one unless the object has ended.
+  HEADSTART_CONSTEXPR20 bool try_add_owner() noexcept {
+    return detail::count_up_if_used(owners_);
+  }
+  HEADSTART_CONSTEXPR20 void remove_owner() noexcept {
+    if (detail::count_down(owners_) == 0) {
+      end_object();
+      remove_watcher();
+    }
+  }
+  HEADSTART_CONSTEXPR20 void add_watcher() noexcept {
+    detail::count_up(watchers_);
+  }
+  HEADSTART_CONSTEXPR20 void remove_watcher() noexcept {
+    if (detail::count_down(watchers_) == 0) {
+      end_count();
+    }
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 int owners() const noexcept {
+    return detail::count_of(owners_);
+  }
+  /// The mark of the deleter's type, if there is a deleter.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 virtual const char *
+  deleter_mark() const noexcept {
+    return nullptr;
+  }
+
+protected:
+  // GCC 10 wants a body, or it finds no constexpr constructor.
+  // NOLINTNEXTLINE(modernize-use-equals-default)
+  HEADSTART_CONSTEXPR20 shared_count() noexcept {}
+  ~shared_count() = default;
+
+private:
+  HEADSTART_CONSTEXPR20 virtual void end_object() noexcept = 0;
+  HEADSTART_CONSTEXPR20 virtual void end_count() noexcept = 0;
+
+  int owners_ = 1;
+  int watchers_ = 1;
+};
+
+/// Whether an allocator is one of ours. It isn't asked for the memory of a
+/// count: in a constant it has none for a class without a default constructor.
+template <class Alloc> inline constexpr bool is_own_allocator = false;
+template <class T> inline constexpr bool is_own_allocator<allocator<T>> = true;
+
+/// Gives memory back to its allocator.
+template <class Alloc> struct returns_memory {
+  using pointer = typename allocator_traits<Alloc>::pointer;
+  Alloc alloc;
+  size_t count;
+  HEADSTART_CONSTEXPR20 void operator()(pointer place) noexcept {
+    allocator_traits<Alloc>::deallocate(alloc, place, count);
+  }
+};
+/// Makes a count in memory of this allocator, which is its first argument, too.
+template <class Count, class Alloc, class... Args>
+[[nodiscard]] HEADSTART_CONSTEXPR20 Count *make_count(const Alloc &alloc,
+                                                      Args &&...args) {
+  // An allocator may want to know the size of a count, and a count wants to
+  // know all about its allocator. The count is ready first.
+  static_assert(sizeof(Count) != 0);
+  if constexpr (is_own_allocator<Alloc>) {
+    return new Count(alloc, static_cast<Args &&>(args)...);
+  } else {
+    using own = typename allocator_traits<Alloc>::template rebind_alloc<Count>;
+    own counts(alloc);
+    unique_ptr<Count, returns_memory<own>> memory(
+        allocator_traits<own>::allocate(counts, 1),
+        returns_memory<own>{counts, 1});
+    Count *count = detail::make(headstart::to_address(memory.get()), alloc,
+                                static_cast<Args &&>(args)...);
+    static_cast<void>(memory.release());
+    return count;
+  }
+}
+template <class Count, class Alloc>
+HEADSTART_CONSTEXPR20 void end_count_with(Count *count,
+                                          [[maybe_unused]] Alloc alloc) {
+  if constexpr (is_own_allocator<Alloc>) {
+    delete count;
+  } else {
+    using own = typename allocator_traits<Alloc>::template rebind_alloc<Count>;
+    using pointer = typename allocator_traits<own>::pointer;
+    own counts(alloc);
+    detail::unmake(*count);
+    allocator_traits<own>::deallocate(
+        counts, pointer_traits<pointer>::pointer_to(*count), 1);
+  }
+}
+
+/// A count that knows how its object ends.
+template <class D> class count_with_deleter : public shared_count {
+public:
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const char *
+  deleter_mark() const noexcept final {
+    return &mark_of<D>;
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 D &deleter() noexcept { return deleter_; }
+
+protected:
+  HEADSTART_CONSTEXPR20 explicit count_with_deleter(D &deleter)
+      : deleter_(static_cast<D &&>(deleter)) {}
+  ~count_with_deleter() = default;
+
+private:
+  HEADSTART_NO_UNIQUE_ADDRESS D deleter_;
+};
+
+/// The count of an object that was there before.
+template <class Pointer, class D, class Alloc>
+class count_beside final : public count_with_deleter<D> {
+public:
+  HEADSTART_CONSTEXPR20 count_beside(const Alloc &alloc, Pointer object,
+                                     D &deleter)
+      : count_with_deleter<D>(deleter), alloc_(alloc), object_(object) {}
+
+private:
+  HEADSTART_CONSTEXPR20 void end_object() noexcept override {
+    this->deleter()(object_);
+  }
+  HEADSTART_CONSTEXPR20 void end_count() noexcept override {
+    detail::end_count_with(this, alloc_);
+  }
+
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+  Pointer object_;
+};
+
+/// Stands for the value of an object that begins without one.
+struct left_empty {
+  constexpr left_empty operator[](size_t /*i*/) const noexcept { return {}; }
+};
+/// Stands for an array with the same value everywhere.
+template <class T> struct same_everywhere {
+  const T &value;
+  constexpr const T &operator[](size_t /*i*/) const noexcept { return value; }
+};
+template <class Alloc, class T> struct made_row;
+/// Makes one object, which may be an array. Then the value has [], too.
+template <class Alloc, class T, class... Value>
+HEADSTART_CONSTEXPR20 void make_shared_part(Alloc &alloc, T *place,
+                                            Value &&...value) {
+  if constexpr (is_array_v<T>) {
+    made_row<Alloc, remove_extent_t<T>> made{alloc, *place, 0};
+    for (; made.count != sizeof(T) / sizeof(**place); ++made.count) {
+      detail::make_shared_part(alloc, *place + made.count,
+                               value[made.count]...);
+    }
+    made.count = 0;
+  } else if constexpr ((is_same_v<Value, left_empty> || ...)) {
+    detail::make_empty(place);
+  } else {
+    allocator_traits<Alloc>::construct(alloc, place,
+                                       static_cast<Value &&>(value)...);
+  }
+}
+/// The first objects of a row. They end with it, the last one first.
+template <class Alloc, class T> struct made_row {
+  Alloc &alloc;
+  T *first;
+  size_t count;
+
+  HEADSTART_CONSTEXPR20 ~made_row() {
+    while (count != 0) {
+      --count;
+      if constexpr (is_array_v<T>) {
+        made_row<Alloc, remove_extent_t<T>> parts{
+            alloc,
+            first[count],
+            sizeof(T) / sizeof(*first[count]),
+        };
+      } else {
+        allocator_traits<Alloc>::destroy(alloc, first + count);
+      }
+    }
+  }
+};
+
+/// A count with the object in it, so that both need memory only once. `Maker`
+/// is the allocator that makes the object and ends it.
+template <class T, class Alloc, class Maker>
+class count_around final : public shared_count {
+public:
+  template <class... Args>
+  HEADSTART_CONSTEXPR20 explicit count_around(const Alloc &alloc,
+                                              const Maker &maker,
+                                              Args &&...args)
+      : alloc_(alloc), maker_(maker) {
+    detail::make_shared_part(maker_, object(), static_cast<Args &&>(args)...);
+  }
+  count_around(const count_around &) = delete;
+  count_around &operator=(const count_around &) = delete;
+  // NOLINTNEXTLINE(modernize-use-equals-default): the object ended before.
+  HEADSTART_CONSTEXPR20 ~count_around() {}
+
+  [[nodiscard]] HEADSTART_CONSTEXPR20 T *object() noexcept {
+    return __builtin_addressof(value);
+  }
+
+private:
+  HEADSTART_CONSTEXPR20 void end_object() noexcept override {
+    allocator_traits<Maker>::destroy(maker_, object());
+  }
+  HEADSTART_CONSTEXPR20 void end_count() noexcept override {
+    detail::end_count_with(this, alloc_);
+  }
+
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
+  union {
+    T value;
+  };
+};
+
+/// Memory for a count and an array behind it. It comes in units, so that both
+/// have the alignment that they need.
+template <class Count, class T> struct row_memory {
+  static constexpr size_t alignment = alignof(T) > alignof(Count)
+                                          ? alignof(T)
+                                          : alignof(Count);
+  struct alignas(alignment) unit {
+    unsigned char bytes[alignment];
+  };
+  static constexpr size_t units_of(size_t bytes) noexcept {
+    return (bytes + alignment - 1) / alignment;
+  }
+  static constexpr size_t in_front = units_of(sizeof(Count));
+};
+
+/// The count of an array, which begins right behind it. Only in a constant the
+/// array has memory of its own, because nothing there can have an array of any
+/// length inside.
+template <class T, class Alloc, class Maker>
+class count_of_row final : public shared_count {
+public:
+  template <class... Value>
+  [[nodiscard]] static HEADSTART_CONSTEXPR20 count_of_row *
+  make(const Alloc &alloc, const Maker &maker, size_t count, Value... value) {
+#if HEADSTART_CONSTANT_MEMORY
+    if (__builtin_is_constant_evaluated()) {
+      return detail::make_count<count_of_row>(
+          alloc, maker, allocator<T>().allocate(count), count, value...);
+    }
+#endif
+    if (count > (static_cast<size_t>(-1) / 2) / sizeof(T)) {
+      detail::too_many_objects();
+    }
+    using memory = row_memory<count_of_row, T>;
+    using unit = typename memory::unit;
+    using own = typename allocator_traits<Alloc>::template rebind_alloc<unit>;
+    own units(alloc);
+    const size_t size = memory::in_front + memory::units_of(count * sizeof(T));
+    unique_ptr<unit, returns_memory<own>> place(
+        allocator_traits<own>::allocate(units, size),
+        returns_memory<own>{units, size});
+    unit *const first = headstart::to_address(place.get());
+    auto *const made = ::new (placement{}, static_cast<void *>(first))
+        count_of_row(alloc, maker,
+                     reinterpret_cast<T *>(first + memory::in_front), count,
+                     value...);
+    static_cast<void>(place.release());
+    return made;
+  }
+  /// Use make(). A count also gets the place of its array.
+  template <class... Value>
+  HEADSTART_CONSTEXPR20 count_of_row(const Alloc &alloc, const Maker &maker,
+                                     T *first, size_t count,
+                                     const Value &...value)
+      : alloc_(alloc), maker_(maker), first_(first), count_(count) {
+    made_row<Maker, T> made{maker_, first_, 0};
+    for (; made.count != count_; ++made.count) {
+      detail::make_shared_part(maker_, first_ + made.count,
+                               value[made.count]...);
+    }
+    made.count = 0;
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 T *object() const noexcept {
+    return first_;
+  }
+
+private:
+  HEADSTART_CONSTEXPR20 void end_object() noexcept override {
+    made_row<Maker, T> made{maker_, first_, count_};
+  }
+  HEADSTART_CONSTEXPR20 void end_count() noexcept override {
+#if HEADSTART_CONSTANT_MEMORY
+    if (__builtin_is_constant_evaluated()) {
+      allocator<T>().deallocate(first_, count_);
+      detail::end_count_with(this, alloc_);
+      return;
+    }
+#endif
+    using memory = row_memory<count_of_row, T>;
+    using unit = typename memory::unit;
+    using own = typename allocator_traits<Alloc>::template rebind_alloc<unit>;
+    using pointer = typename allocator_traits<own>::pointer;
+    own units(alloc_);
+    const size_t size = memory::in_front + memory::units_of(count_ * sizeof(T));
+    auto &first = *reinterpret_cast<unit *>(this);
+    detail::unmake(*this);
+    allocator_traits<own>::deallocate(
+        units, pointer_traits<pointer>::pointer_to(first), size);
+  }
+
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
+  T *first_;
+  size_t count_;
+};
+
+} // namespace detail
+} // namespace HEADSTART_ABI
+} // namespace headstart
+
+#endif

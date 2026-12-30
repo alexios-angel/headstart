@@ -13,6 +13,9 @@ int second::number_in(const hs::any &kept) {
 bool second::knows(const hs::function<int(int)> &f) {
   return f.target<plus>() != nullptr;
 }
+bool second::knows(const hs::shared_ptr<int> &p) {
+  return hs::get_deleter<plus>(p) != nullptr;
+}
 int second::catches(void (*act)(int), int how) {
 #if HEADSTART_EXCEPTIONS
   try {
@@ -23,6 +26,8 @@ int second::catches(void (*act)(int), int how) {
     return 2;
   } catch (const hs::bad_function_call &) {
     return 3;
+  } catch (const hs::bad_weak_ptr &) {
+    return 4;
   }
   return 0;
 #else

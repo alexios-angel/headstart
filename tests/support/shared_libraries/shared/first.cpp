@@ -8,6 +8,9 @@ namespace hs = headstart;
 
 hs::any first::keep(int number) { return number; }
 hs::function<int(int)> first::add_one() { return plus{1}; }
+hs::shared_ptr<int> first::share(int number) {
+  return hs::shared_ptr<int>(new int(number), plus{});
+}
 void first::fail([[maybe_unused]] int how) {
 #if HEADSTART_EXCEPTIONS
   if (how == 1) {
@@ -18,6 +21,9 @@ void first::fail([[maybe_unused]] int how) {
   }
   if (how == 3) {
     static_cast<void>(hs::function<void()>()());
+  }
+  if (how == 4) {
+    static_cast<void>(hs::shared_ptr<int>(hs::weak_ptr<int>()));
   }
 #endif
 }
