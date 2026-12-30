@@ -98,6 +98,9 @@ template <class Char> struct char_traits {
     }
     return 0;
   }
+  // GCC doesn't know that a long string isn't a short one, and warns of reads
+  // behind the end of the short one.
+  HEADSTART_TRUSTED_WRITES_BEGIN
   /// How many characters come before the 0 at the end of a text.
   [[nodiscard]] static constexpr size_t length(const Char *text) noexcept {
     if constexpr (is_same_v<Char, char>) {
@@ -111,6 +114,7 @@ template <class Char> struct char_traits {
     }
     return detail::count_until(text, Char());
   }
+  HEADSTART_TRUSTED_WRITES_END
   /// The first one that is equal to a character, or nullptr.
   [[nodiscard]] static constexpr const Char *
   find(const Char *text, size_t count, const Char &what) noexcept {
