@@ -57,9 +57,18 @@ struct triple_sum {
 
 /// Rounds to the nearest T a number that is between two others. That fails if
 /// they are nearest to different ones.
+///
+/// Both were rounded to a double already. A second time, to a float, can go the
+/// wrong way: the first one may have brought them right to the middle between
+/// two floats. So each takes a step back, by more than it was rounded before.
 template <class T>
 HEADSTART_ALWAYS_INLINE bool round_both(double lower, double upper,
                                         T &result) noexcept {
+  if constexpr (mantissa_bits<T> < 53) {
+    const double step = __builtin_fabs(upper) * 0x1p-52;
+    lower -= step;
+    upper += step;
+  }
   result = static_cast<T>(upper);
   return result == static_cast<T>(lower);
 }

@@ -59,6 +59,18 @@ CONSTEXPR_TEST(cmath, exp_and_log_need_all_of_the_error) {
   CHECK_SAME(hs::log(unknown(0x1.4c6b066013804p+5)), 0x1.dd0cc245e8849p+1);
   CHECK_SAME(hs::log(unknown(0x1.ffffffc8687f2p-1)), -0x1.bcbc071824e61p-28);
 }
+// The double that is nearest to each of these results is the middle between two
+// floats, and rounding that once more gives the wrong one. Of all floats only
+// these five have such a logarithm, and none such an exp, sin or cos.
+CONSTEXPR_TEST(cmath, floats_are_rounded_only_once) {
+  CHECK_SAME(hs::log(unknown(0x1.827a74p-7F)), -0x1.1c2b1ep+2F);
+  CHECK_SAME(hs::log(unknown(0x1.2f1fd6p+3F)), 0x1.1fcbcep+1F);
+  CHECK_SAME(hs::log(unknown(0x1.bacb4ap+25F)), 0x1.1e0696p+4F);
+  CHECK_SAME(hs::log(unknown(0x1.b121a6p+76F)), 0x1.a9a3f2p+5F);
+  CHECK_SAME(hs::log(unknown(0x1.6351d8p+95F)), 0x1.08b512p+6F);
+  CHECK_SAME(hs::pow(unknown(0x1.8436cap-6F), -0x1.5d6854p-2F), 0x1.cafeeap+1F);
+  CHECK_SAME(hs::pow(unknown(0x1.0c539ap+3F), 0x1.f5d31ap+1F), 0x1.04ed72p+12F);
+}
 CONSTEXPR_TEST(cmath, sin_needs_all_of_the_error) {
   CHECK_SAME(hs::sin(unknown(0x1.144a54a23af48p+5)), 0x1.5bb9367ab22afp-6);
   CHECK_SAME(hs::sin(unknown(0x1.3054e8fb89c17p+6)), 0x1.43cee36dc8243p-1);

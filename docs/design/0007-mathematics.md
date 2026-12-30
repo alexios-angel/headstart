@@ -91,6 +91,11 @@ of numbers with the same last place. So x = n / 256 * ln(2) + r is exact in its 
 that constant has 34 bits. Only small numbers are rounded, and the comment of each function adds up
 what they lose.
 
+A result for a `float` must be rounded only once. The nearest double can be the middle between two
+floats when the exact number isn't, and rounding that again can go the wrong way. Of all floats, five
+have such a logarithm. So for a `float` both ends of the distance move out by what the first rounding
+could have taken, and those five go to the next way.
+
 `sqrt` and `fma` are one instruction at run time where the processor has it (x86-64 and 64-bit ARM,
 `fma` with FMA3).
 
@@ -104,6 +109,7 @@ GNU MPFR rounds every function to the nearest number, too. No result of `float`,
 | 30 functions in three types, random numbers of all sizes | 2,340,000 | 0 |
 | exact functions against `std` of GCC 16, random bits and special numbers | 54,555,086 | 2 |
 | quick ways against the exact ones: `exp`, `log`, `sin`, `cos`, `pow`, random numbers of all sizes and those near a multiple of pi / 2, near 1, and below the normal ones | 86,922,836 | 0 |
+| `exp`, `log`, `sin` and `cos` of every `float` there is, with GCC 16 and with clang 23 | 34,359,738,368 | 0 |
 
 The two are `fmin` of 0 and -0, which may give either. The C library itself isn't always at the
 nearest number: its `cbrt`, `sinh`, `tanh`, `lgamma` and others are off by one unit or more at times.
