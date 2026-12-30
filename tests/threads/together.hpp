@@ -74,7 +74,8 @@ template <class Act> struct member {
 };
 
 /// Calls act(0), act(1) and so on, each in a thread of its own, and all at the
-/// same moment. After a minute the program ends, and says what it waited for.
+/// same moment. After five minutes the program ends, and says what it waited
+/// for. A machine that compiles beside the tests has needed one of them.
 /// If tests repeat more, they have more time.
 template <class Act> void together(int count, const char *what, Act act) {
   team<Act> all{act, count};
@@ -88,7 +89,7 @@ template <class Act> void together(int count, const char *what, Act act) {
       _exit(1);
     }
   }
-  const double end = check::seconds() + check::times(60);
+  const double end = check::seconds() + check::times(300);
   while (__atomic_load_n(&all.done, __ATOMIC_ACQUIRE) != count) {
     if (check::seconds() > end) {
       std::printf("it takes too long, %d of %d threads still wait: %s\n",
