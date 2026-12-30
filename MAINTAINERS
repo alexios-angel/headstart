@@ -151,9 +151,10 @@ T:	tests/text/charconv
 
 ALGORITHM
 M:	Alexios Angel
-S:	Growing
+S:	Complete
 F:	include/headstart/algorithm.hpp
 T:	tests/algorithms/algorithm
+D:	docs/design/0004-algorithms.md
 
 VECTOR AND THE LAYERS OF ALL CONTAINERS
 M:	Alexios Angel
@@ -254,9 +255,10 @@ D:	docs/design/0006-nodes.md
 
 NUMERIC
 M:	Alexios Angel
-S:	Growing
+S:	Complete
 F:	include/headstart/numeric.hpp
 T:	tests/numerics/numeric
+D:	docs/design/0004-algorithms.md
 
 RANGES
 M:	Alexios Angel
