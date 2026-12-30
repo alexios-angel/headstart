@@ -28,7 +28,7 @@ public:
   }
 };
 
-class bad_exception : public exception {
+class HEADSTART_ONE_PER_PROGRAM bad_exception : public exception {
 public:
   // GCC before version 13 finds it in a constant only if it has a body.
   // NOLINTNEXTLINE(modernize-use-equals-default)

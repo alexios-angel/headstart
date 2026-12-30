@@ -17,7 +17,7 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 /// What any_cast<T>(a) throws when `a` has no T.
-class bad_any_cast : public exception {
+class HEADSTART_ONE_PER_PROGRAM bad_any_cast : public exception {
 public:
   constexpr bad_any_cast() noexcept = default;
   constexpr bad_any_cast(const bad_any_cast &) noexcept = default;
@@ -143,7 +143,7 @@ public:
 #ifdef __cpp_rtti
   /// The type of the value, or that of void.
   [[nodiscard]] constexpr const std::type_info &type() const noexcept {
-    return facts_ != nullptr ? *facts_->type : typeid(void);
+    return detail::type_behind(facts_);
   }
 #endif
 
@@ -153,16 +153,6 @@ private:
 
   [[nodiscard]] constexpr bool is_only_bytes() const noexcept {
     return facts_ == nullptr || facts_->is_only_bytes();
-  }
-  template <class T> [[nodiscard]] constexpr bool has() const noexcept {
-#ifdef __cpp_rtti
-    // Another library of the same program may have facts of its own about T.
-    if (!__builtin_is_constant_evaluated()) {
-      return facts_ == &kept<remove_cv_t<T>>::facts ||
-             (facts_ != nullptr && *facts_->type == typeid(T));
-    }
-#endif
-    return facts_ == &kept<remove_cv_t<T>>::facts;
   }
 
   detail::kept_space space_{};
@@ -175,7 +165,7 @@ template <class T> constexpr const T *any_cast(const any *from) noexcept {
   static_assert(!is_same_v<remove_cv_t<T>, void>, "an any never has a void");
   if constexpr (is_same_v<decay_t<T>, remove_cv_t<T>> &&
                 is_constructible_v<T, const T &>) {
-    if (from != nullptr && from->has<T>()) {
+    if (from != nullptr && any::kept<remove_cv_t<T>>::knows(from->facts_)) {
       return __builtin_addressof(any::kept<remove_cv_t<T>>::at(from->space_));
     }
   }

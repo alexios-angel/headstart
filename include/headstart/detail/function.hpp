@@ -14,7 +14,7 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 /// What an empty function throws when it is called.
-class bad_function_call : public exception {
+class HEADSTART_ONE_PER_PROGRAM bad_function_call : public exception {
 public:
   constexpr bad_function_call() noexcept = default;
   constexpr bad_function_call(const bad_function_call &) noexcept = default;
@@ -176,7 +176,7 @@ public:
 
 #ifdef __cpp_rtti
   [[nodiscard]] const std::type_info &target_type() const noexcept {
-    return facts_ != nullptr ? *facts_->type : typeid(void);
+    return detail::type_behind(facts_);
   }
 #endif
   /// What is kept, if it is a T.
@@ -188,10 +188,9 @@ public:
     if constexpr (!is_invocable_r_v<R, type &, Args...>) {
       return nullptr;
     } else if constexpr (detail::callable<type>::is_nothing) {
-      return facts_ == &detail::callable<type>::facts ? &nothing<type>
-                                                      : nullptr;
+      return detail::callable<type>::knows(facts_) ? &nothing<type> : nullptr;
     } else {
-      return facts_ == &detail::callable<type>::facts
+      return detail::callable<type>::knows(facts_)
                  ? __builtin_addressof(detail::callable<type>::at(space_))
                  : nullptr;
     }

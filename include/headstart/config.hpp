@@ -174,6 +174,16 @@
 #define HEADSTART_MSVC_CONSTEXPR
 #endif
 
+/// For what a program may have only once, such as an exception that one part
+/// throws and another one catches, or a variable whose address says something.
+/// Without it each shared library that hides its names has one of its own. On
+/// Windows each DLL has one all the same.
+#if defined(_WIN32)
+#define HEADSTART_ONE_PER_PROGRAM
+#else
+#define HEADSTART_ONE_PER_PROGRAM __attribute__((__visibility__("default")))
+#endif
+
 // `explicit(condition)` is of C++20, but every compiler has it in C++17, too.
 // Between these two lines a header may use it without a warning.
 #if HEADSTART_MSVC

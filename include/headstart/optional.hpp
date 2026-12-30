@@ -28,7 +28,7 @@ struct nullopt_t {
 inline constexpr nullopt_t nullopt{detail::unmade{}};
 
 /// What value() throws when there is none.
-class bad_optional_access : public exception {
+class HEADSTART_ONE_PER_PROGRAM bad_optional_access : public exception {
 public:
   constexpr bad_optional_access() noexcept = default;
   constexpr bad_optional_access(const bad_optional_access &) noexcept = default;

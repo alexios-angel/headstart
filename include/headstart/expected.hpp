@@ -111,7 +111,8 @@ constexpr void swap(unexpected<E> &a,
 
 /// What value() throws when there is an error in its place.
 template <class E> class bad_expected_access;
-template <> class bad_expected_access<void> : public exception {
+template <>
+class HEADSTART_ONE_PER_PROGRAM bad_expected_access<void> : public exception {
 public:
   [[nodiscard]] HEADSTART_CONSTEXPR20 const char *
   what() const noexcept override {
@@ -130,7 +131,8 @@ protected:
   HEADSTART_CONSTEXPR20 ~bad_expected_access() override {}
 };
 template <class E>
-class bad_expected_access : public bad_expected_access<void> {
+class HEADSTART_ONE_PER_PROGRAM bad_expected_access
+    : public bad_expected_access<void> {
 public:
   constexpr explicit bad_expected_access(E error)
       : error_(static_cast<E &&>(error)) {}

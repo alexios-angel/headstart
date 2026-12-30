@@ -73,7 +73,7 @@ using c_string_of = enable_if_t<
 // NOLINTBEGIN(modernize-use-equals-default)
 
 /// A mistake of the programmer.
-class logic_error : public exception {
+class HEADSTART_ONE_PER_PROGRAM logic_error : public exception {
 public:
   HEADSTART_CONSTEXPR20 ~logic_error() override {}
   explicit HEADSTART_CONSTEXPR20 logic_error(const char *text) : text_(text) {}
@@ -89,7 +89,7 @@ private:
   detail::shared_text text_;
 };
 /// Something that can only go wrong while the program runs.
-class runtime_error : public exception {
+class HEADSTART_ONE_PER_PROGRAM runtime_error : public exception {
 public:
   HEADSTART_CONSTEXPR20 ~runtime_error() override {}
   explicit HEADSTART_CONSTEXPR20 runtime_error(const char *text)
@@ -106,37 +106,37 @@ private:
   detail::shared_text text_;
 };
 
-class domain_error : public logic_error {
+class HEADSTART_ONE_PER_PROGRAM domain_error : public logic_error {
 public:
   using logic_error::logic_error;
   HEADSTART_CONSTEXPR20 ~domain_error() override {}
 };
-class invalid_argument : public logic_error {
+class HEADSTART_ONE_PER_PROGRAM invalid_argument : public logic_error {
 public:
   using logic_error::logic_error;
   HEADSTART_CONSTEXPR20 ~invalid_argument() override {}
 };
-class length_error : public logic_error {
+class HEADSTART_ONE_PER_PROGRAM length_error : public logic_error {
 public:
   using logic_error::logic_error;
   HEADSTART_CONSTEXPR20 ~length_error() override {}
 };
-class out_of_range : public logic_error {
+class HEADSTART_ONE_PER_PROGRAM out_of_range : public logic_error {
 public:
   using logic_error::logic_error;
   HEADSTART_CONSTEXPR20 ~out_of_range() override {}
 };
-class range_error : public runtime_error {
+class HEADSTART_ONE_PER_PROGRAM range_error : public runtime_error {
 public:
   using runtime_error::runtime_error;
   HEADSTART_CONSTEXPR20 ~range_error() override {}
 };
-class overflow_error : public runtime_error {
+class HEADSTART_ONE_PER_PROGRAM overflow_error : public runtime_error {
 public:
   using runtime_error::runtime_error;
   HEADSTART_CONSTEXPR20 ~overflow_error() override {}
 };
-class underflow_error : public runtime_error {
+class HEADSTART_ONE_PER_PROGRAM underflow_error : public runtime_error {
 public:
   using runtime_error::runtime_error;
   HEADSTART_CONSTEXPR20 ~underflow_error() override {}

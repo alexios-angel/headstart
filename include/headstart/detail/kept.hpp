@@ -37,9 +37,9 @@ struct kept_facts {
   void (*destroy)(kept_space &);
   bool is_small;
   bool is_nothing;
-#ifdef __cpp_rtti
+  /// Nothing in a file without RTTI. It has a place all the same, because other
+  /// files of the program may have RTTI.
   const std::type_info *type;
-#endif
 
   /// Whether the space is all that has to be copied and moved, and nothing has
   /// to be ended.
@@ -48,10 +48,18 @@ struct kept_facts {
   }
 };
 
+#ifdef __cpp_rtti
+/// The type that these facts are about, or void.
+constexpr const std::type_info &type_behind(const kept_facts *facts) noexcept {
+  return facts != nullptr && facts->type != nullptr ? *facts->type
+                                                    : typeid(void);
+}
+#endif
+
 /// How a T is kept. A small one that is only bytes stays inside. All others,
 /// and in a constant the small ones too, get memory of their own. If the owner
 /// can do without the object, one without data isn't kept at all.
-template <class T, bool CanDoWithout> struct kept {
+template <class T, bool CanDoWithout> struct HEADSTART_ONE_PER_PROGRAM kept {
   static constexpr bool is_nothing = CanDoWithout && __is_empty(T) &&
                                      __is_trivially_copyable(T) &&
                                      __is_trivially_constructible(T);
@@ -86,11 +94,25 @@ template <class T, bool CanDoWithout> struct kept {
   static constexpr void destroy(kept_space &space) {
     delete static_cast<kept_box<T> *>(space.box);
   }
-  static constexpr kept_facts facts = {copy, destroy, is_small, is_nothing,
+  static constexpr kept_facts facts = {
+      copy,       destroy, is_small, is_nothing,
 #ifdef __cpp_rtti
-                                       &typeid(T)
+      &typeid(T),
+#else
+      nullptr,
 #endif
   };
+  /// Whether these are the facts about a T. A DLL of Windows has facts of its
+  /// own about it.
+  static constexpr bool knows(const kept_facts *some) noexcept {
+#ifdef __cpp_rtti
+    if (!__builtin_is_constant_evaluated() && some != &facts) {
+      return some != nullptr && some->type != nullptr &&
+             *some->type == typeid(T);
+    }
+#endif
+    return some == &facts;
+  }
 };
 
 } // namespace detail

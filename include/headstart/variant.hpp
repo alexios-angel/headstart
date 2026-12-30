@@ -18,7 +18,7 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 /// What get() and visit() throw when the variant has another value or none.
-class bad_variant_access : public exception {
+class HEADSTART_ONE_PER_PROGRAM bad_variant_access : public exception {
 public:
   constexpr bad_variant_access() noexcept = default;
   constexpr bad_variant_access(const bad_variant_access &) noexcept = default;

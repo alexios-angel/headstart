@@ -4,6 +4,9 @@
 #   // needs: c++20           It is left out when an older C++ is chosen.
 #   // needs: googlemock      It is left out without GoogleTest.
 #   // refused: some words    It must not compile, and these words say why.
+#
+# Each file in its folder `alone` is a program without a C library, and each one
+# in `shared` a shared library that hides its names, for the area's program.
 cmake_minimum_required(VERSION 3.24...4.3)
 
 option(HEADSTART_GOOGLETEST "Test with GoogleTest. OFF is for compilers that are too old for it" ON)
@@ -121,6 +124,24 @@ function(add_area folder)
     target_precompile_headers(test-${area} REUSE_FROM headstart-test-main)
   endif()
   add_test(NAME test-${area} COMMAND test-${area})
+
+  file(GLOB files CONFIGURE_DEPENDS ${folder}/shared/*.cpp)
+  if(WIN32)
+    set(files) # They would need __declspec(dllexport).
+  endif()
+  foreach(file IN LISTS files)
+    get_filename_component(name ${file} NAME_WE)
+    set(name shared-${area}-${name})
+    add_library(${name} SHARED ${file})
+    target_link_libraries(${name} PRIVATE headstart)
+    target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    set_warnings(${name})
+    # Without RTTI a type has nothing but the address of something to know it by.
+    target_compile_options(${name} PRIVATE -fno-rtti)
+    set_target_properties(${name} PROPERTIES CXX_VISIBILITY_PRESET hidden
+                                             VISIBILITY_INLINES_HIDDEN ON)
+    target_link_libraries(test-${area} PRIVATE ${name})
+  endforeach()
 endfunction()
 
 # add_alone(AREA FILE): a program of its own, without a C library. Sanitizers and
