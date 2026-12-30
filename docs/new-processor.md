@@ -11,7 +11,7 @@ piece, and there is a test for each. You don't need such a machine, only a compi
 | A program without a C library | isn't possible | includes `headstart/start.hpp` |
 
 The examples are for 64-bit RISC-V. Write the names of your processor instead. This shows the whole
-commits for RISC-V and for IBM Z:
+commits for RISC-V, IBM Z and PowerPC:
 
 ```sh
 git log -p --grep 'arch: ask Linux on'
@@ -19,7 +19,9 @@ git log -p --grep 'arch: ask Linux on'
 
 ## Before you begin
 
-`sudo apt install g++-riscv64-linux-gnu qemu-user` gets the compiler and QEMU on Ubuntu. Three
+A few processors need more than this file: see [what doesn't work yet](#what-doesnt-work-yet).
+
+`sudo apt install g++-riscv64-linux-gnu qemu-user` gets the compiler and QEMU on Ubuntu. Four
 documents have everything that you will look up. Don't write a number or a register from memory: a
 wrong one often works for a while.
 
@@ -28,6 +30,8 @@ wrong one often works for a while.
   what a function may expect when it is called.
 - Its chapter about thread-local storage says where such variables are. For older processors that is
   in [ELF Handling For Thread-Local Storage](https://www.akkadia.org/drepper/tls.pdf).
+- The manual of GCC has the [letters](https://gcc.gnu.org/onlinedocs/gcc/Machine-Constraints.html)
+  that choose a register for a line of assembler.
 
 ## 1. Two files
 
@@ -61,12 +65,15 @@ A processor with 32 bits has other calls for large files and for times after 203
 answers. The two tables under "Architecture calling conventions" in `man 2 syscall` have the
 instruction and the registers.
 
-- Linux answers with -4095 to -1 if something went wrong. On PowerPC, MIPS and some others it gives
-  a positive number and says in another register that it is an error. Give back the negative number
-  there.
+- Linux answers with -4095 to -1 if something went wrong. On PowerPC and some others it gives a
+  positive number and says in another register that it is an error. Give back the negative number
+  there, as `arch/ppc64le.hpp` does.
 - The last line names what else changes. `"memory"` is always among it, because Linux reads and
-  writes what the arguments point to. If you can't find which registers Linux changes, name all that
-  a function may change.
+  writes what the arguments point to. A register with an argument can't be named there. If Linux
+  changes it, write `"+r"` where the others have `"r"`.
+- The documentation of Linux says for some processors which registers it changes, such as
+  [PowerPC](https://docs.kernel.org/arch/powerpc/syscall64-abi.html). If you find nothing, name all
+  that a function may change.
 
 **`relax`** runs in a loop that waits for another thread. The processor's manual may have an
 instruction for that, with a name like `pause` or `yield`. If it has none, an empty line of
@@ -104,18 +111,19 @@ Put the three things back that you have just taken out.
 | above it, with a gap | the bytes in between | 16 on arm64 |
 
 **`set_thread_pointer`** writes an address into that register. Some ABIs want the pointer some way
-behind the start of the variables, such as MIPS with 0x7000 bytes. Add that here, and `thread_gap`
-is 0.
+behind the start of the variables, such as PowerPC with 0x7000 bytes. Add that here, and
+`thread_gap` is 0.
 
 **`HEADSTART_ENTRY`** has the first instructions of a program. Linux jumps to them, and the stack
 pointer points to the number of arguments. There is no caller, so nothing is as a function expects
 it. The instructions have to
 
 1. put the stack pointer, as it is now, into the register of a first argument,
-2. make the stack as the ABI wants it for a call: with the right alignment, and on IBM Z with 160
-   bytes that the called function may use,
+2. make the stack as the ABI wants it for a call: with the right alignment, and with the bytes that
+   the called function may use, 160 on IBM Z and 32 on PowerPC,
 3. write 0 where the address of the caller would be, so that a debugger knows where to stop,
-4. set the registers that the ABI gives a meaning in the whole program, such as `gp` on RISC-V, and
+4. set the registers that the ABI gives a meaning in the whole program, such as `gp` on RISC-V and
+   `r2` on PowerPC, and
 5. go to `function`, which never comes back.
 
 **Try it.** Small programs without any library show whether that is right:
@@ -173,7 +181,8 @@ lines of assembler in its own way.
 
 ## What doesn't work yet
 
-- **PowerPC.** GCC looks for the number that guards the stack 16 bytes in front of the thread-local
-  variables, and `detail/start_threads.hpp` leaves no room there.
+- **Alpha, MIPS, PA-RISC, SPARC and Xtensa.** Linux gives some errors and flags other numbers there
+  than everywhere else. On MIPS `ETIMEDOUT` is 145 and not 110, for example. `system/linux.hpp` has
+  only one set of numbers, so it has to change first.
 - **Another system than Linux.** It has a file in `system/` instead, and there is no page like this
   one for it yet.

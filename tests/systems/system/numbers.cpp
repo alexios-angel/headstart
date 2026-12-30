@@ -20,7 +20,9 @@
 #define __NR_clock_nanosleep_time64 __NR_clock_nanosleep
 #define __NR_futex_time64 __NR_futex
 #endif
-#ifndef __NR__llseek
+// PowerPC has _llseek with 64 bits, too, but needs it only with 32.
+#if __SIZEOF_POINTER__ == 8 || !defined(__NR__llseek)
+#undef __NR__llseek
 #define __NR__llseek __NR_lseek
 #endif
 #ifndef __NR_mmap2
