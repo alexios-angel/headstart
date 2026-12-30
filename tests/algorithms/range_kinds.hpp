@@ -1,0 +1,99 @@
+#ifndef HEADSTART_TESTS_ALGORITHMS_RANGE_KINDS_HPP
+#define HEADSTART_TESTS_ALGORITHMS_RANGE_KINDS_HPP
+
+/// \file
+/// Ranges that can do no more than the algorithms of std::ranges ask for: their
+/// end isn't an iterator, or their iterator can't be copied.
+
+#include "algorithms/kinds.hpp"
+
+#include <headstart/algorithm.hpp>
+
+namespace kinds {
+
+/// An iterator that nobody can copy, so its elements are read only once.
+template <class T> struct once {
+  using iterator_concept = hs::input_iterator_tag;
+  using value_type = hs::remove_cv_t<T>;
+  using difference_type = hs::ptrdiff_t;
+
+  T *at;
+
+  constexpr explicit once(T *begin) : at(begin) {}
+  constexpr once(once &&) = default;
+  constexpr once &operator=(once &&) = default;
+  constexpr T &operator*() const { return *at; }
+  constexpr once &operator++() {
+    ++at;
+    return *this;
+  }
+  constexpr void operator++(int) { ++at; }
+};
+template <class T> constexpr T *place(const once<T> &it) { return it.at; }
+
+/// An end that is no iterator, and doesn't say how far away it is.
+template <class T> struct stop {
+  T *at = nullptr;
+  template <class It>
+    requires requires(const It &it) { kinds::place(it); }
+  friend constexpr bool operator==(const It &it, const stop &end) {
+    return kinds::place(it) == end.at;
+  }
+};
+
+/// A range of two ends. One that can be read only once gives its beginning
+/// away.
+template <class It, class S> struct part {
+  It first;
+  S last;
+  constexpr It begin() { return static_cast<It &&>(first); }
+  constexpr S end() const { return last; }
+};
+
+/// Calls a test with an array as a range of each kind that can do at least as
+/// much as this one, with an iterator as its end and with a `stop`.
+template <level Least, class T, hs::size_t N, class Test>
+constexpr void each_range(T (&array)[N], Test test) {
+  T *const end = array + N;
+  kinds::each<Least>([&](auto make) {
+    using It = decltype(make(end));
+    test(part<It, It>{make(array + 0), make(end)});
+    test(part<It, stop<T>>{make(array + 0), stop<T>{end}});
+  });
+  if constexpr (Least == level::input) {
+    test(part<once<T>, stop<T>>{once<T>(array), stop<T>{end}});
+  }
+}
+/// The same with two arrays. The second one is a range of the weakest kind
+/// while the first one goes through all kinds, and then the other way round.
+template <level LeastA, level LeastB, class T, hs::size_t N, class U,
+          hs::size_t M, class Test>
+constexpr void each_two(T (&a)[N], U (&b)[M], Test test) {
+  using tag_a =
+      hs::conditional_t<LeastA == level::input, hs::input_iterator_tag,
+                        hs::forward_iterator_tag>;
+  using tag_b =
+      hs::conditional_t<LeastB == level::input, hs::input_iterator_tag,
+                        hs::forward_iterator_tag>;
+  kinds::each_range<LeastA>(a, [&](auto &&r) {
+    test(r, part<walker<U, tag_b>, stop<U>>{{b}, {b + M}});
+  });
+  kinds::each_range<LeastB>(b, [&](auto &&r) {
+    test(part<walker<T, tag_a>, stop<T>>{{a}, {a + N}}, r);
+  });
+  test(a, b);
+}
+
+/// A number with a name, to be found by either of them.
+struct item {
+  int key;
+  char name;
+  constexpr int negative() const { return -key; }
+};
+
+/// A range that is gone behind the call that gets it.
+using gone = part<int *, stop<int>>;
+
+} // namespace kinds
+
+#endif
