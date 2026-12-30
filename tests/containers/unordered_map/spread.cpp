@@ -36,18 +36,20 @@ CONSTEXPR_20_TEST(unordered_map, spreads_a_few_numbers) {
   }
 }
 // There are about six for each row. With random numbers, the fullest one has
-// about 16.
+// about 16. A size_t of 32 bits can't keep all of a larger number, and that
+// costs a little: 23 are the most there.
 TEST(unordered_map, spreads_many_numbers) {
+  constexpr hs::size_t limit = sizeof(hs::size_t) < 8 ? 24 : 20;
   for (const int count : {1000, 3000, 6000, 50000}) {
     for (const int step : {1, 2, 3, 8, 10, 64, 100, 1000, 4096, -1, -64}) {
-      CHECK(fullest_of(count, step) <= 20);
+      CHECK(fullest_of(count, step) <= limit);
     }
     for (int bit = 0; bit < 48; ++bit) {
-      CHECK(fullest_of(count, 1ULL << bit) <= 20);
-      CHECK(fullest_of(count, 3ULL << bit) <= 20);
+      CHECK(fullest_of(count, 1ULL << bit) <= limit);
+      CHECK(fullest_of(count, 3ULL << bit) <= limit);
     }
     for (const double step : {1.0, 0.5, 3.0, 1024.0, 1e6}) {
-      CHECK(fullest_of(count, step) <= 20);
+      CHECK(fullest_of(count, step) <= limit);
     }
   }
 }

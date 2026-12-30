@@ -165,7 +165,9 @@ CONSTEXPR_TEST(string, text_as_floating_point) {
   CHECK(hs::stod("-inf") == -hs::numeric_limits<double>::infinity());
   CHECK(hs::stod(L"2.25") == 2.25);
   CHECK(hs::stod(L"2.5\u0131") == 2.5); // '1' in its lower byte
-  CHECK(hs::stof("0.1") == 0.1F);
+  // An i386 would compare with the 80 bits that it has of 0.1F.
+  constexpr float tenth = 0.1F;
+  CHECK(hs::stof("0.1") == tenth);
   CHECK(hs::stof(L"-3") == -3.0F);
   CHECK(hs::stod("0") == 0.0);
 }
