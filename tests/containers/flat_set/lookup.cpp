@@ -5,21 +5,22 @@ namespace hs = headstart;
 
 CONSTEXPR_20_TEST(flat_set, finds_a_key) {
   with_each_flat([](const auto &none) { finds_each_key(none, 5); });
-  finds_each_key(hs::flat_set<int, by_value>(), 5);
+  finds_each_key(hs::flat_multiset<int, by_value>(), 5);
   finds_each_key(hs::flat_set<int, hs::less<>>(), 5);
 }
 TEST(flat_set, finds_a_key_in_any_order) {
   with_each_flat([](const auto &none) { finds_each_key(none); });
   finds_each_key(hs::flat_set<int, by_value>());
   finds_each_key(hs::flat_set<int, hs::greater<int>>());
+  finds_each_key(hs::flat_multiset<int, hs::greater<>>());
 }
 // The other form of each function, for a set that isn't const.
 CONSTEXPR_20_TEST(flat_set, finds_a_place_to_erase) {
-  hs::flat_set<int> all{1, 2, 3, 4, 5};
-  CHECK_EQ(*all.erase(all.find(2)), 3);
-  CHECK_EQ(*all.erase(all.lower_bound(2)), 4);
-  CHECK_EQ(*all.erase(all.upper_bound(1)), 5);
-  const auto [first, last] = all.equal_range(5);
+  hs::flat_multiset<int> all{1, 2, 2, 3, 4};
+  CHECK_EQ(*all.erase(all.find(2)), 2);
+  CHECK_EQ(*all.erase(all.lower_bound(2)), 3);
+  CHECK_EQ(*all.erase(all.upper_bound(1)), 4);
+  const auto [first, last] = all.equal_range(4);
   const auto behind = all.erase(first, last);
   CHECK(behind == all.end());
   CHECK_EQ(digits(all), 1);

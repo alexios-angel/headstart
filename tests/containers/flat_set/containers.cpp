@@ -9,6 +9,7 @@ namespace hs = headstart;
 namespace {
 template <class Keys> HEADSTART_CONSTEXPR20 void holds_elements() {
   does_its_work<hs::flat_set<int, hs::less<int>, Keys>>();
+  does_its_work<hs::flat_multiset<int, hs::less<int>, Keys>>();
 }
 } // namespace
 CONSTEXPR_20_TEST(flat_set, is_in_a_deque) { holds_elements<hs::deque<int>>(); }
@@ -41,9 +42,10 @@ BY_VALUE_TEST(flat_set, sorts_what_it_is_given) {
   using row = hs::vector<int>;
   const row numbers{3, 1, 3, 2};
   CHECK_EQ(digits(hs::flat_set<int>(numbers)), 123);
-  using down = hs::flat_set<int, hs::greater<int>>;
-  CHECK_EQ(digits(down(numbers)), 321);
-  CHECK_EQ(digits(down(hs::sorted_unique, row{3, 1})), 31);
+  CHECK_EQ(digits(hs::flat_multiset<int>(numbers)), 1233);
+  using down = hs::flat_multiset<int, hs::greater<int>>;
+  CHECK_EQ(digits(down(numbers)), 3321);
+  CHECK_EQ(digits(down(hs::sorted_equivalent, row{3, 3, 1})), 331);
   row many;
   for (int i = 0; i < 30; ++i) {
     many.push_back(i * 7 % 10);

@@ -33,16 +33,18 @@ CONSTEXPR_20_TEST(flat_set, of_a_range) {
   CHECK_EQ(digits(all), 123);
   CHECK((all == hs::flat_set<int>{2, 3, 1}));
   CHECK((all == hs::flat_set<int>(hs::from_range, row)));
-  const hs::flat_set<int, hs::greater<>> down(all.begin(), all.end());
+  const hs::flat_multiset<int> many(row, row + 4);
+  CHECK_EQ(digits(many), 1233);
+  const hs::flat_set<int, hs::greater<>> down(many.begin(), many.end());
   CHECK_EQ(digits(down), 321);
 }
 // An input iterator gives each element only once, and one of std doesn't work
 // in a constant.
 TEST(flat_set, of_what_is_read_once) {
   std::istringstream text("5 6 5");
-  const hs::flat_set<int> all{std::istream_iterator<int>(text),
-                              std::istream_iterator<int>()};
-  CHECK_EQ(digits(all), 56);
+  const hs::flat_multiset<int> all{std::istream_iterator<int>(text),
+                                   std::istream_iterator<int>()};
+  CHECK_EQ(digits(all), 556);
 }
 
 CONSTEXPR_20_TEST(flat_set, takes_what_is_sorted) {
@@ -158,4 +160,24 @@ CONSTEXPR_20_TEST(flat_set, finds_its_type_from_a_range) {
       hs::flat_set(hs::from_range, row, memory(1)));
   is_a<hs::flat_set<int, down, numbered>>(
       hs::flat_set(hs::from_range, row, down(), memory(1)));
+}
+BY_VALUE_TEST(flat_set, finds_the_type_of_a_multiset) {
+  using hs::sorted_equivalent;
+  using many = hs::flat_multiset<int>;
+  using many_down = hs::flat_multiset<int, down>;
+  const hs::vector<int> row{1, 1};
+  const many source;
+  is_a<many>(hs::flat_multiset(row));
+  is_a<many_down>(hs::flat_multiset(row, down()));
+  is_a<many>(hs::flat_multiset(row, alloc()));
+  is_a<many_down>(hs::flat_multiset(sorted_equivalent, row, down(), alloc()));
+  is_a<many_down>(hs::flat_multiset(row.begin(), row.end(), down()));
+  is_a<many>(hs::flat_multiset(sorted_equivalent, row.begin(), row.end()));
+  hs::flat_multiset equal{3, 1, 1};
+  are_found_in_braces<many>(hs::flat_multiset{1}, equal,
+                            hs::flat_multiset{equal});
+  is_a<many_down>(hs::flat_multiset(sorted_equivalent, {1, 1}, down()));
+  is_a<many>(hs::flat_multiset(source, alloc()));
+  is_a<many_down>(hs::flat_multiset(hs::from_range, row, down()));
+  is_a<many>(hs::flat_multiset(hs::from_range, row, alloc()));
 }

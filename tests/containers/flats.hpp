@@ -23,7 +23,9 @@
 /// because clang 11 forgets in a constant what a function does to a parameter.
 template <class Test> HEADSTART_CONSTEXPR20 void with_each_flat(Test test) {
   headstart::flat_set<int> set;
+  headstart::flat_multiset<int> multiset;
   test(set);
+  test(multiset);
 }
 
 /// What says to a container that elements are sorted.

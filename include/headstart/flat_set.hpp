@@ -200,6 +200,70 @@ template <class Key, class Less, class Keys, class Alloc>
 struct uses_allocator<flat_set<Key, Less, Keys>, Alloc>
     : bool_constant<uses_allocator_v<Keys, Alloc>> {};
 
+/// Values that are sorted, side by side in a container. Equal ones are in the
+/// order in which they came.
+template <class Key, class Less = less<Key>, class Keys = vector<Key>>
+class flat_multiset
+    : public detail::flat_keys<
+          detail::flat<flat_multiset<Key, Less, Keys>, detail::key_row<Keys>,
+                       Less, true_type>> {
+  static_assert(is_same_v<Key, typename Keys::value_type>,
+                "the container is one for another type of key");
+  using layers = detail::flat_keys<
+      detail::flat<flat_multiset, detail::key_row<Keys>, Less, true_type>>;
+
+public:
+  using layers::layers;
+  using layers::operator=;
+  flat_multiset() = default;
+  // GCC 10 to 12 want it here, or `flat_multiset{a, b}` has no type.
+  HEADSTART_CONSTEXPR20 flat_multiset(std::initializer_list<Key> values)
+      : layers(values) {}
+};
+
+template <class Keys, class... Rest,
+          class Less = detail::order_among<Keys, Rest...>>
+flat_multiset(Keys, Rest...)
+    -> flat_multiset<typename Keys::value_type, Less, Keys>;
+template <class Keys, class... Rest,
+          class Less = detail::order_among<Keys, Rest...>>
+flat_multiset(sorted_equivalent_t, Keys, Rest...)
+    -> flat_multiset<typename Keys::value_type, Less, Keys>;
+template <class It, class Less = less<detail::iter_value<It>>,
+          detail::if_reads<It> = 0, detail::if_no_allocator<Less> = 0>
+flat_multiset(It, It, Less = Less())
+    -> flat_multiset<detail::iter_value<It>, Less>;
+template <class It, class Less = less<detail::iter_value<It>>,
+          detail::if_reads<It> = 0, detail::if_no_allocator<Less> = 0>
+flat_multiset(sorted_equivalent_t, It, It, Less = Less())
+    -> flat_multiset<detail::iter_value<It>, Less>;
+template <class Range, class Less = less<detail::range_value<Range>>,
+          class Alloc = allocator<detail::range_value<Range>>,
+          detail::if_no_allocator<Less> = 0, detail::if_allocator<Alloc> = 0>
+flat_multiset(from_range_t, Range &&, Less = Less(), Alloc = Alloc())
+    -> flat_multiset<
+        detail::range_value<Range>, Less,
+        vector<detail::range_value<Range>,
+               detail::alloc_for<Alloc, detail::range_value<Range>>>>;
+template <class Range, class Alloc, detail::if_allocator<Alloc> = 0>
+flat_multiset(from_range_t, Range &&, Alloc) -> flat_multiset<
+    detail::range_value<Range>, less<detail::range_value<Range>>,
+    vector<detail::range_value<Range>,
+           detail::alloc_for<Alloc, detail::range_value<Range>>>>;
+template <class Key, class Less = less<Key>, detail::if_no_allocator<Less> = 0>
+flat_multiset(std::initializer_list<Key>, Less = Less())
+    -> flat_multiset<Key, Less>;
+template <class Key, class Less = less<Key>, detail::if_no_allocator<Less> = 0>
+flat_multiset(sorted_equivalent_t, std::initializer_list<Key>, Less = Less())
+    -> flat_multiset<Key, Less>;
+template <class Key, class Less, class Keys, class Alloc>
+flat_multiset(flat_multiset<Key, Less, Keys>, Alloc)
+    -> flat_multiset<Key, Less, Keys>;
+
+template <class Key, class Less, class Keys, class Alloc>
+struct uses_allocator<flat_multiset<Key, Less, Keys>, Alloc>
+    : bool_constant<uses_allocator_v<Keys, Alloc>> {};
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 

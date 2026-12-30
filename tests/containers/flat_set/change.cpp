@@ -53,6 +53,21 @@ CONSTEXPR_20_TEST(flat_set, makes_an_element_of_other_types) {
   CHECK(!rows.insert({1, 1}).second);
   CHECK(rows.emplace().second);
   CHECK_EQ(rows.size(), 3U);
+  hs::flat_multiset<long> numbers;
+  numbers.insert(1);
+  numbers.insert(numbers.begin(), 1);
+  CHECK_EQ(numbers.count(1), 2U);
+}
+// The new element is a copy of one that moves out of the way.
+CONSTEXPR_20_TEST(flat_set, adds_a_copy_of_its_own) {
+  using row = hs::vector<int>;
+  hs::flat_multiset<row> all{row{1, 2, 3}, row{4}};
+  for (int i = 0; i < 5; ++i) {
+    all.insert(*all.begin());
+    all.emplace_hint(all.begin(), all.begin()[1]);
+  }
+  CHECK_EQ(all.count(row{1, 2, 3}), 11U);
+  CHECK_EQ(all.size(), 12U);
 }
 
 namespace {
@@ -99,8 +114,11 @@ HEADSTART_CONSTEXPR20 void adds_few_and_many(int most) {
 } // namespace
 CONSTEXPR_20_TEST(flat_set, adds_many_at_once) {
   adds_few_and_many<hs::flat_set<card>, hs::set<card>>(7);
+  adds_few_and_many<hs::flat_multiset<card>, hs::multiset<card>>(7);
   adds_many<hs::flat_set<card>, hs::set<card>>(6, 15);
+  adds_many<hs::flat_multiset<card>, hs::multiset<card>>(6, 15);
 }
 TEST(flat_set, adds_very_many_at_once) {
   adds_few_and_many<hs::flat_set<card>, hs::set<card>>(300);
+  adds_few_and_many<hs::flat_multiset<card>, hs::multiset<card>>(300);
 }

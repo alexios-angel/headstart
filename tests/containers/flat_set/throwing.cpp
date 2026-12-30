@@ -57,9 +57,11 @@ template <class C> bool fails_at(C &all, int key) {
 } // namespace
 TEST(flat_set, is_as_before_when_something_fails) {
   is_as_before<hs::flat_set<careful>>();
+  is_as_before<hs::flat_multiset<careful>>();
 }
 TEST(flat_set, is_as_before_or_empty_when_something_fails) {
   is_as_before_or_empty<hs::flat_set<fragile>>();
+  is_as_before_or_empty<hs::flat_multiset<fragile>>();
 }
 TEST(flat_set, is_as_before_without_memory) {
   using row = hs::vector<int, numbered_allocator<int>>;
@@ -78,6 +80,10 @@ TEST(flat_set, is_empty_when_a_test_fails) {
       CHECK_EQ(count_in_rows(all), 0);
     }
   });
+}
+TEST(flat_set, stays_usable_when_something_fails) {
+  stays_usable_when_something_fails<hs::flat_multiset<careful>>();
+  stays_usable_when_something_fails<hs::flat_multiset<fragile>>();
 }
 TEST(flat_set, is_empty_when_its_container_is_in_disorder) {
   stands_on_a_clumsy_one<hs::flat_set<int, hs::less<int>, clumsy>>();
