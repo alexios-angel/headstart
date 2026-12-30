@@ -38,6 +38,7 @@
 #include "ranges.hpp"
 #include "ratio.hpp"
 #include "set.hpp"
+#include "shared_mutex.hpp"
 #include "source_location.hpp"
 #include "span.hpp"
 #include "stdexcept.hpp"

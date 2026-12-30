@@ -280,6 +280,12 @@ F:	include/headstart/detail/movable_lock.hpp
 F:	include/headstart/detail/deadline.hpp
 T:	tests/threads/mutex
 
+LOCKS THAT READERS SHARE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/shared_mutex.hpp
+T:	tests/threads/shared_mutex
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete
