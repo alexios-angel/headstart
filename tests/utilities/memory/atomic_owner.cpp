@@ -1,11 +1,9 @@
 // A shared_ptr that several threads use: what is there before a change, and
 // who ends the object that nobody owns any more.
+#include "../../threads/together.hpp"
 #include "check.hpp"
 
 #include <headstart/memory.hpp>
-
-#include <thread>
-#include <vector>
 
 namespace {
 
@@ -137,13 +135,8 @@ void count_up(headstart::atomic<owner> &place, owner &plain, int times) {
 TEST(memory, owner_between_threads) {
   headstart::atomic<owner> place = headstart::make_shared<int>(0);
   owner plain = headstart::make_shared<int>(0);
-  std::vector<std::thread> threads;
-  for (int i = 0; i != 4; ++i) {
-    threads.emplace_back([&] { count_up(place, plain, 500); });
-  }
-  for (std::thread &thread : threads) {
-    thread.join();
-  }
+  check::together(4, "a number that four threads count up",
+                  [&](int) { count_up(place, plain, 500); });
   CHECK_EQ(*place.load(), 2000); // no step was lost
   CHECK_EQ(*plain, 2000);
   CHECK_EQ(plain.use_count(), 1);
@@ -152,12 +145,14 @@ TEST(memory, owner_between_threads) {
 TEST(memory, owner_wakes_who_waits) {
   headstart::atomic<owner> place;
   int found = 0;
-  std::thread waits([&] {
-    place.wait(nullptr);
-    found = *place.load();
+  check::together(2, "an owner that another thread brings", [&](int number) {
+    if (number == 0) {
+      place.wait(nullptr);
+      found = *place.load();
+    } else {
+      place = headstart::make_shared<int>(5);
+      place.notify_one();
+    }
   });
-  place = headstart::make_shared<int>(5);
-  place.notify_one();
-  waits.join();
   CHECK_EQ(found, 5);
 }

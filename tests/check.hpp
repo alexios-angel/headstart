@@ -22,6 +22,21 @@
 #include <gtest/gtest.h>
 #endif
 
+// Two versions of clang can't read all of the C++ library of GCC 14. A test
+// that compares with it leaves out what the library itself can't do there.
+#if defined(__clang__) && !defined(__apple_build_version__)
+// From C++20 on, clang 16 finds two operators < for std::queue and std::stack.
+#define HEADSTART_STD_COMPARES_QUEUES                                          \
+  !(__clang_major__ == 16 && __cplusplus > 201703L)
+// In C++23, clang 17 can't make a std::tuple of one reference, which operator[]
+// of std's maps does, nor turn a range into a std::pair.
+#define HEADSTART_STD_MAKES_TUPLES                                             \
+  !(__clang_major__ == 17 && __cplusplus > 202002L)
+#else
+#define HEADSTART_STD_COMPARES_QUEUES 1
+#define HEADSTART_STD_MAKES_TUPLES 1
+#endif
+
 namespace check {
 
 #if HEADSTART_GOOGLETEST

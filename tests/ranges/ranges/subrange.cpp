@@ -1,6 +1,7 @@
 // Two ends as one range.
 // needs: c++20
 #include "../../algorithms/kinds.hpp"
+#include "check.hpp"
 
 #include <headstart/ranges.hpp>
 #include <headstart/tuple.hpp>
@@ -107,8 +108,10 @@ static_assert(std::is_same_v<hs::tuple_element_t<0, part>, int *> &&
 // other steps than one to its base.
 static_assert(std::is_convertible_v<part, hs::pair<int *, const int *>> &&
               std::is_convertible_v<part, hs::tuple<int *, const int *>> &&
-              std::is_convertible_v<part, std::pair<int *, const int *>> &&
               std::is_convertible_v<part, hs::pair<const int *, const int *>>);
+#if HEADSTART_STD_MAKES_TUPLES
+static_assert(std::is_convertible_v<part, std::pair<int *, const int *>>);
+#endif
 static_assert(!std::is_convertible_v<part, hs::pair<int *, int *>> &&
               !std::is_convertible_v<part, hs::tuple<int *>> &&
               !std::is_convertible_v<part, three> &&

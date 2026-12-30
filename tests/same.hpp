@@ -9,6 +9,8 @@
 #ifndef HEADSTART_TESTS_SAME_HPP
 #define HEADSTART_TESTS_SAME_HPP
 
+#include "check.hpp"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -1307,7 +1309,9 @@ struct stack_driver {
         a.swap(b);
         break;
       case 6:
+#if HEADSTART_STD_COMPARES_QUEUES
         d.comparison(a, b);
+#endif
         break;
       default:
         b = a;
@@ -1349,7 +1353,9 @@ struct queue_driver {
         a.swap(b);
         break;
       case 6:
+#if HEADSTART_STD_COMPARES_QUEUES
         d.comparison(a, b);
+#endif
         break;
       default:
         b = a;

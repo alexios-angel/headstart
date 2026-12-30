@@ -6,6 +6,7 @@
 
 namespace hs = headstart;
 
+#if HEADSTART_STD_MAKES_TUPLES
 // They only run, because std::unordered_map isn't constexpr in every version.
 TEST(unordered_map, does_the_same_as_std) {
   CHECK_EQ(
@@ -45,3 +46,4 @@ TEST(unordered_map, does_the_same_with_owners) {
                        our_many, their_many>(20000)),
            20000U);
 }
+#endif
