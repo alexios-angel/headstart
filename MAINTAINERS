@@ -24,6 +24,12 @@ S:	Complete
 F:	include/headstart/cstddef.hpp
 T:	tests/support/cstddef
 
+WHOLE NUMBERS OF A KNOWN SIZE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/cstdint.hpp
+T:	tests/support/cstdint
+
 BITS
 M:	Alexios Angel
 S:	Complete

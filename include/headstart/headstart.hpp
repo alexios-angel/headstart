@@ -7,5 +7,6 @@
 
 #include "bit.hpp"
 #include "cstddef.hpp"
+#include "cstdint.hpp"
 
 #endif
