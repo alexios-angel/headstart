@@ -133,13 +133,14 @@ template <class Alloc> struct allocator_traits {
   using rebind_alloc = typename detail::rebound_allocator<Alloc, U>::type;
   template <class U> using rebind_traits = allocator_traits<rebind_alloc<U>>;
 
-  [[nodiscard]] static HEADSTART_CONSTEXPR20 pointer allocate(Alloc &alloc,
-                                                              size_type count) {
+  [[nodiscard]] static constexpr pointer allocate(Alloc &alloc,
+                                                  size_type count) {
     return alloc.allocate(count);
   }
   /// The hint is a place near which the memory should be.
-  [[nodiscard]] static HEADSTART_CONSTEXPR20 pointer allocate(
-      Alloc &alloc, size_type count, [[maybe_unused]] const_void_pointer hint) {
+  [[nodiscard]] static constexpr pointer
+  allocate(Alloc &alloc, size_type count,
+           [[maybe_unused]] const_void_pointer hint) {
     if constexpr (decltype(detail::has_hint<Alloc, size_type,
                                             const_void_pointer>(0))::value) {
       return alloc.allocate(count, hint);
@@ -147,9 +148,8 @@ template <class Alloc> struct allocator_traits {
       return alloc.allocate(count);
     }
   }
-  [[nodiscard]] static HEADSTART_CONSTEXPR20
-      allocation_result<pointer, size_type>
-      allocate_at_least(Alloc &alloc, size_type count) {
+  [[nodiscard]] static constexpr allocation_result<pointer, size_type>
+  allocate_at_least(Alloc &alloc, size_type count) {
     if constexpr (decltype(detail::has_at_least<Alloc, size_type>(0))::value) {
       const auto got = alloc.allocate_at_least(count);
       return {got.ptr, got.count};
@@ -157,14 +157,14 @@ template <class Alloc> struct allocator_traits {
       return {alloc.allocate(count), count};
     }
   }
-  static HEADSTART_CONSTEXPR20 void deallocate(Alloc &alloc, pointer place,
-                                               size_type count) {
+  static constexpr void deallocate(Alloc &alloc, pointer place,
+                                   size_type count) {
     alloc.deallocate(place, count);
   }
 
   template <class T, class... Args>
-  static HEADSTART_CONSTEXPR20 void construct([[maybe_unused]] Alloc &alloc,
-                                              T *place, Args &&...args) {
+  static constexpr void construct([[maybe_unused]] Alloc &alloc, T *place,
+                                  Args &&...args) {
     if constexpr (decltype(detail::has_construct<Alloc, T, Args...>(
                       0))::value) {
       alloc.construct(place, static_cast<Args &&>(args)...);
@@ -173,8 +173,7 @@ template <class Alloc> struct allocator_traits {
     }
   }
   template <class T>
-  static HEADSTART_CONSTEXPR20 void destroy([[maybe_unused]] Alloc &alloc,
-                                            T *place) {
+  static constexpr void destroy([[maybe_unused]] Alloc &alloc, T *place) {
     if constexpr (decltype(detail::has_destroy<Alloc, T>(0))::value) {
       alloc.destroy(place);
       detail::leave_memory(place);

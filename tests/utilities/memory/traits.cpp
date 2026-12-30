@@ -102,6 +102,34 @@ CONSTEXPR_20_TEST(allocator_traits, asks_a_large_allocator) {
 }
 
 namespace {
+/// Its memory is a part of it, so that also a constant of C++17 can use it.
+struct pool {
+  using value_type = int;
+  int room[8] = {};
+  hs::size_t used = 0;
+  constexpr int *allocate(hs::size_t count) {
+    used += count;
+    return room + (used - count);
+  }
+  constexpr void deallocate(int *, hs::size_t count) { used -= count; }
+};
+} // namespace
+CONSTEXPR_TEST(allocator_traits, work_with_an_allocator_of_a_constant) {
+  using traits = hs::allocator_traits<pool>;
+  pool alloc;
+  int *place = traits::allocate(alloc, 2);
+  traits::construct(alloc, place, 5);
+  traits::construct(alloc, place + 1, 6);
+  CHECK_EQ(alloc.room[0] * 10 + alloc.room[1], 56);
+  const auto more = traits::allocate_at_least(alloc, 3);
+  CHECK(more.ptr == place + 2 && more.count == 3);
+  CHECK(traits::allocate(alloc, 1, place) == place + 5);
+  traits::destroy(alloc, place);
+  traits::deallocate(alloc, place, 6);
+  CHECK_EQ(alloc.used, 0U);
+}
+
+namespace {
 /// Ends each object with a call of its destructor, also a number.
 template <class T> struct ending : smallest<T> {
   using smallest<T>::smallest;
