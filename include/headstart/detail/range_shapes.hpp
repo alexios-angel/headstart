@@ -5,6 +5,7 @@
 #include "range_calls.hpp"
 #include "range_results.hpp"
 #include "range_steps.hpp"
+#include "subrange.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -51,6 +52,10 @@ template <class It> struct forget<It, It> {
 template <template <class...> class Result, class It, class... Rest>
 struct forget<Result<It, Rest...>, It> {
   using type = Result<dangling, Rest...>;
+};
+template <class It, class S, subrange_kind Kind>
+struct forget<subrange<It, S, Kind>, It> {
+  using type = dangling;
 };
 /// The same for the iterator into the second one of two ranges.
 template <class Result, class It> struct forget_other {

@@ -19,10 +19,6 @@ inline namespace HEADSTART_ABI {
 namespace ranges {
 
 namespace detail_algorithms {
-template <class It, class S, subrange_kind Kind>
-struct forget<subrange<It, S, Kind>, It> {
-  using type = dangling;
-};
 template <class It>
 constexpr subrange<It> as_range(const detail::part_of<It> &part) {
   return {part.first, part.last};
