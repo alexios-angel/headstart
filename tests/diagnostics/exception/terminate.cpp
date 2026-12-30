@@ -1,5 +1,5 @@
 // terminate() calls the handler that std knows.
-// needs: googletest
+// needs: googlemock
 #include "check.hpp"
 
 #include <headstart/exception.hpp>

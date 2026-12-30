@@ -1,5 +1,5 @@
 // What a CHECK sees.
-// needs: googletest
+// needs: googlemock
 #include "check.hpp"
 
 #include <gtest/gtest-spi.h>

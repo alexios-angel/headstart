@@ -2,7 +2,7 @@
 # lines of a file may be
 #
 #   // needs: c++20           It is left out when an older C++ is chosen.
-#   // needs: googletest      It is left out without GoogleTest.
+#   // needs: googlemock      It is left out without GoogleTest.
 #   // refused: some words    It must not compile, and these words say why.
 cmake_minimum_required(VERSION 3.24...4.3)
 
@@ -50,6 +50,14 @@ if(HEADSTART_GOOGLETEST)
   # Reading GoogleTest takes far longer than reading a test, so it is read once.
   target_precompile_headers(headstart-test-main PRIVATE check.hpp)
 endif()
+set(HEADSTART_GOOGLEMOCK ${HEADSTART_GOOGLETEST})
+if(CMAKE_CXX_COMPILER_ID STREQUAL Clang
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 17
+   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 18
+   AND CMAKE_CXX_STANDARD GREATER 20)
+  # It can't make a mock with the std::tuple of GCC 14 in C++23.
+  set(HEADSTART_GOOGLEMOCK OFF)
+endif()
 
 # read_comment(FILE KEY VARIABLE): what follows "// KEY: " in the first lines.
 function(read_comment file key variable)
@@ -81,7 +89,7 @@ function(add_area folder)
     read_comment(${file} needs needs)
     read_comment(${file} refused refused)
     if((needs MATCHES "c\\+\\+([0-9]+)" AND CMAKE_MATCH_1 GREATER CMAKE_CXX_STANDARD)
-       OR (needs MATCHES "googletest" AND NOT HEADSTART_GOOGLETEST))
+       OR (needs MATCHES "googlemock" AND NOT HEADSTART_GOOGLEMOCK))
       continue()
     elseif(refused)
       add_refused(${area} ${file} "${refused}")

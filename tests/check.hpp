@@ -14,7 +14,7 @@
 ///   CHECK_EQ(a, b)                    the same for a == b, and shows both
 ///
 /// Matchers, mocks and tests for many types are those of GoogleTest. A file
-/// that uses them says `// needs: googletest`, because it is left out where
+/// that uses them says `// needs: googlemock`, because it is left out where
 /// GoogleTest can't go.
 
 #if HEADSTART_GOOGLETEST
