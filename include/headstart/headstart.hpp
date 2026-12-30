@@ -9,6 +9,7 @@
 #include "array.hpp"
 #include "bit.hpp"
 #include "charconv.hpp"
+#include "climits.hpp"
 #include "compare.hpp"
 #include "concepts.hpp"
 #include "cstddef.hpp"

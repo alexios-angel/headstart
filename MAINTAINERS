@@ -178,3 +178,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/span.hpp
 T:	tests/containers/span
+
+LIMITS OF NUMBERS AS MACROS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/climits.hpp
+T:	tests/support/climits
