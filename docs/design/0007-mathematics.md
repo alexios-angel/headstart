@@ -25,8 +25,8 @@ processor and with every option for floating point. One number can't have two si
 - A result that doesn't exist, such as `sqrt(-1)`, is a NaN, also in a constant, where `std` refuses
   it. No function sets `errno`. Nothing is said about the flags of the processor.
 - A `long double` of PowerPC is two doubles. It counts as a number of 106 bits, as the compiler does.
-- An exact result can be so close to the middle between two numbers that 256 bits don't tell on which
-  side it is. Nobody has proven that this never happens. If the digits behind the last one are as
+- An exact result can be so close to the middle between two numbers that the 200 bits which are right
+  don't tell on which side it is. Nobody has proven that this never happens. If the digits behind the last one are as
   good as random, the chance is below 2^-100 for each call.
 
 ## How

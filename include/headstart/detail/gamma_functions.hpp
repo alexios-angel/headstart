@@ -39,7 +39,7 @@ constexpr wide_float<Words> sum_erf(const wide_float<Words> &x) noexcept {
          detail::normalize<Words>(inverse_root_pi_words, 1, false);
 }
 
-/// erfc(x) for x >= 4: 2 / sqrt(pi) * e^(-x^2) times a continued fraction,
+/// erfc(x) for x >= 5: 2 / sqrt(pi) * e^(-x^2) times a continued fraction,
 /// 1 / (2 * x + 2 / (2 * x + 4 / (2 * x + 6 / ...))).
 template <int Words>
 constexpr wide_float<Words> divide_erfc(const wide_float<Words> &x) noexcept {
@@ -80,7 +80,7 @@ template <class T> constexpr T find_erfc(T x) noexcept {
     return x < 0 ? T(2) : T(0);
   }
   const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  if (x >= 4) {
+  if (x >= 5) {
     return detail::nearest<T>(detail::divide_erfc(size));
   }
   const auto part = detail::sum_erf(size);

@@ -17,6 +17,14 @@ CONSTEXPR_TEST(cmath, fma) {
   CHECK_SAME(hs::fma(1e200, 1e200, -1e300), inf);
   CHECK_SAME(hs::fma(5e-324, 0.5, 5e-324), 1e-323);
 }
+// The product is in the middle between two numbers, and the smallest number
+// decides.
+CONSTEXPR_TEST(cmath, fma_far_apart) {
+  CHECK_EQ(hs::fma(0x1.0000004p+0, 0x1.0000002p+0, 5e-324),
+           0x1.0000006000001p+0);
+  CHECK_EQ(hs::fma(0x1.0000004p+0, 0x1.0000002p+0, 0.0), 0x1.0000006p+0);
+  CHECK_EQ(hs::fma(0x1.0000004p+0, 0x1.0000002p+0, -5e-324), 0x1.0000006p+0);
+}
 CONSTEXPR_TEST(cmath, fma_special) {
   CHECK_SAME(hs::fma(1.0, 1.0, -1.0), 0.0);
   CHECK_SAME(hs::fma(-0.0, 1.0, -0.0), -0.0);
