@@ -53,10 +53,18 @@ CONSTEXPR_TEST(ranges, reverse_begins_at_the_end) {
     n *= 2;
   }
   CHECK(shows(numbers, 2, 4, 6));
-#if !defined(__GNUC__) || defined(__clang__) || __GNUC__ > 10
-  // GCC 10 can't go back through a vector in a constant.
-  CHECK(shows(hs::vector<int>{1, 2, 3} | views::reverse, 3, 2, 1));
+}
+
+CONSTEXPR_TEST(ranges, reverse_keeps_a_temporary_vector) {
+#if (HEADSTART_GCC && HEADSTART_GCC < 11) ||                                   \
+    (defined(__clang__) && __clang_major__ < 12)
+  // There GCC 10 can't go back through a vector, and clang 11 ends one that a
+  // function takes by value before the view is done with it.
+  if (hs::is_constant_evaluated()) {
+    return;
+  }
 #endif
+  CHECK(shows(hs::vector<int>{1, 2, 3} | views::reverse, 3, 2, 1));
 }
 
 CONSTEXPR_TEST(ranges, reverse_walks_to_the_end_once) {

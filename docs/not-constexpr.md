@@ -11,7 +11,7 @@ in the way. A test notices when one of them becomes possible.
 | `fdim` and `lerp` of `long double`, if the result has to be rounded | PowerPC | GCC refuses every sum of its two doubles in a constant that isn't exact |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
 | changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
-| changing a container that a function takes by value | clang 11 | it ends the container as it was handed over, not as it became; a reference works |
+| changing a container that a function takes by value | clang 11 | it ends the container as it was handed over, not as it became; a reference works. The same goes for a view of a temporary, such as `vector<int>{1, 2, 3} \| views::reverse` |
 | `shared_from_this()` | GCC 11 and 12, clang 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
 | a `const` `stop_callback` | GCC 11 and 12, clang 11 | its neighbours have to change it, and these compilers refuse to read a `mutable` member |
 | a `stop_callback` made by `new` whose function runs | GCC 11 | it doesn't find the way from a base of such an object back to the object |
