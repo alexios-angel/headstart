@@ -2,8 +2,10 @@
 // needs: c++20
 #include "../../algorithms/kinds.hpp"
 
+#include <headstart/algorithm.hpp>
 #include <headstart/iterator.hpp>
 #include <headstart/memory.hpp>
+#include <headstart/span.hpp>
 #include <headstart/utility.hpp>
 
 #include <compare>
@@ -111,6 +113,23 @@ CONSTEXPR_TEST(iterator, counters_pass_on_what_they_have_inside) {
   hs::ranges::iter_swap(it, hs::counted_iterator<point *>(points + 1, 1));
   CHECK_EQ(it->x, 2);
   CHECK(hs::to_address(it) == points);
+}
+
+// A pointer says that in iterator_traits only.
+CONSTEXPR_TEST(iterator, counts_elements_that_are_side_by_side) {
+  int numbers[] = {1, 2, 3, 4};
+  const hs::counted_iterator<int *> it(numbers, 4);
+  static_assert(hs::detail::level_of<hs::counted_iterator<int *>> ==
+                hs::detail::level::contiguous);
+  const hs::span<int> row(it, 3);
+  CHECK_EQ(row[2], 3);
+  int target[3] = {};
+  CHECK(hs::copy(it, it + 3, target) == target + 3);
+  CHECK(kinds::holds(target, {1, 2, 3}));
+  const hs::counted_iterator<int *> to(target, 3);
+  CHECK(hs::copy(numbers + 1, numbers + 4, to) == hs::default_sentinel);
+  CHECK(kinds::holds(target, {2, 3, 4}));
+  CHECK_EQ(hs::find(it, it + 4, 3).count(), 2);
 }
 
 #if HEADSTART_EXCEPTIONS

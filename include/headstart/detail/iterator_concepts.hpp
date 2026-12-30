@@ -20,10 +20,6 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
-template <class It>
-using traits_or_itself =
-    conditional_t<has_plain_traits<It>, It, iterator_traits<It>>;
-
 template <class It> constexpr level find_claim() {
   using traits = traits_or_itself<It>;
   if constexpr (requires { typename traits::iterator_concept; }) {

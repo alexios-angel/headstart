@@ -129,6 +129,8 @@ struct gives_values {
 using common_values =
     hs::common_iterator<gives_values, hs::unreachable_sentinel_t>;
 static_assert(hs::forward_iterator<common_values>);
+static_assert(hs::detail::level_of<common_values> ==
+              hs::detail::level::forward);
 static_assert(
     std::is_same_v<hs::iterator_traits<common_values>::iterator_category,
                    hs::input_iterator_tag>);

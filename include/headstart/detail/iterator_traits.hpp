@@ -342,10 +342,14 @@ struct find_level<It, void_t<typename iterator_traits<It>::iterator_category>>
 template <class It>
 inline constexpr bool has_plain_traits =
     __is_base_of(traits_of_class<It>, iterator_traits<It>);
+/// Where the concepts of C++20 look for a tag.
+template <class It>
+using traits_or_itself =
+    conditional_t<has_plain_traits<It>, It, iterator_traits<It>>;
 template <class It, class = void> struct find_concept : find_level<It> {};
 template <class It>
-struct find_concept<It, void_t<typename It::iterator_concept>>
-    : level_from<typename It::iterator_concept> {};
+struct find_concept<It, void_t<typename traits_or_itself<It>::iterator_concept>>
+    : level_from<typename traits_or_itself<It>::iterator_concept> {};
 #if HEADSTART_CONCEPTS
 template <class It>
 concept says_nothing = has_plain_traits<It> && !requires {
