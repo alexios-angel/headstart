@@ -45,9 +45,11 @@ Checks:
   # What the standard demands of its own library: constructors and conversions
   # without `explicit`, `pair` with constructors for everything, assignments to
   # const objects, enumerations that are as large as an int. And types of ours
-  # that take part in the protocols of std, such as structured bindings.
+  # that take part in the protocols of std, such as structured bindings, and
+  # exceptions that aren't derived from those of std.
   - '-bugprone-forwarding-reference-overload'
   - '-bugprone-std-namespace-modification'
+  - '-bugprone-std-exception-baseclass'
   - '-misc-explicit-constructor'
   - '-misc-unconventional-assign-operator'
   - '-performance-enum-size'
