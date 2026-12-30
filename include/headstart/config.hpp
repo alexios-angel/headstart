@@ -22,6 +22,15 @@
 #endif
 #endif
 
+/// What the failure handler does. It must not return.
+#ifndef HEADSTART_ABORT
+#if defined(_MSC_VER) && !defined(__clang__)
+#define HEADSTART_ABORT(text) __fastfail(5)
+#else
+#define HEADSTART_ABORT(text) __builtin_trap()
+#endif
+#endif
+
 /// 0: no vector instructions, only loops. The default is 1, and then the flags
 /// of the compiler, such as `-mavx2`, choose which ones.
 #ifndef HEADSTART_SIMD
@@ -106,11 +115,23 @@
 #define HEADSTART_CONSTANT_MEMORY 0
 #endif
 
+// Since C++26 a constant can throw and catch.
+#if defined(__cpp_constexpr_exceptions) && HEADSTART_EXCEPTIONS
+#define HEADSTART_CONSTEXPR_THROW constexpr
+#else
+#define HEADSTART_CONSTEXPR_THROW
+#endif
+
 #if HEADSTART_MSVC
 #define HEADSTART_COLD __declspec(noinline)
 #define HEADSTART_ALWAYS_INLINE __forceinline
 #define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #define HEADSTART_TAG(name)
+#if __has_cpp_attribute(msvc::constexpr)
+#define HEADSTART_MSVC_CONSTEXPR [[msvc::constexpr]]
+#else
+#define HEADSTART_MSVC_CONSTEXPR
+#endif
 #else
 #define HEADSTART_COLD __attribute__((__cold__, __noinline__))
 #define HEADSTART_ALWAYS_INLINE __attribute__((__always_inline__)) inline
@@ -122,6 +143,7 @@
 /// For a function whose code depends on a flag such as `-mavx2`: files with
 /// other flags have one of their own.
 #define HEADSTART_TAG(name) __attribute__((__abi_tag__(name)))
+#define HEADSTART_MSVC_CONSTEXPR
 #endif
 
 // `explicit(condition)` is of C++20, but every compiler has it in C++17, too.

@@ -9,6 +9,7 @@
 #include "concepts.hpp"
 #include "cstddef.hpp"
 #include "cstdint.hpp"
+#include "exception.hpp"
 #include "limits.hpp"
 #include "source_location.hpp"
 #include "type_traits.hpp"
