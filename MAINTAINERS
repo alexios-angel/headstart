@@ -166,3 +166,9 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/string.hpp
 T:	tests/text/string
+
+ROWS OF A FIXED LENGTH
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/array.hpp
+T:	tests/containers/array
