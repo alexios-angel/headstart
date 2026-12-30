@@ -6,7 +6,7 @@
 #include "detail/operations.hpp"
 #include "detail/range_operations.hpp"
 #include "detail/reference_wrapper.hpp"
-#include "tuple.hpp"
+#include "detail/tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

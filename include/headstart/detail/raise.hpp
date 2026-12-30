@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_RAISE_HPP
 #define HEADSTART_DETAIL_RAISE_HPP
 
-#include "../exception.hpp"
+#include "exception.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

@@ -1,8 +1,8 @@
 #ifndef HEADSTART_DETAIL_OUT_PTR_HPP
 #define HEADSTART_DETAIL_OUT_PTR_HPP
 
-#include "../tuple.hpp"
 #include "pointer_traits.hpp"
+#include "tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

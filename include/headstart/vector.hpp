@@ -7,7 +7,7 @@
 #include "detail/fill.hpp"
 #include "detail/from_range.hpp"
 #include "detail/rotate.hpp"
-#include "stdexcept.hpp"
+#include "detail/stdexcept.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

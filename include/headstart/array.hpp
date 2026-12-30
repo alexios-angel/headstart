@@ -7,9 +7,9 @@
 #include "detail/raise.hpp"
 #include "detail/range_access.hpp"
 #include "detail/relations.hpp"
+#include "detail/stdexcept.hpp"
 #include "detail/swap.hpp"
 #include "detail/tuple_protocol.hpp"
-#include "stdexcept.hpp"
 #include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER

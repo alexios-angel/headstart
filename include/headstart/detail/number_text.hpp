@@ -1,9 +1,9 @@
 #ifndef HEADSTART_DETAIL_NUMBER_TEXT_HPP
 #define HEADSTART_DETAIL_NUMBER_TEXT_HPP
 
-#include "../stdexcept.hpp"
 #include "raise.hpp"
 #include "read_float.hpp"
+#include "stdexcept.hpp"
 #include "write_float.hpp"
 
 #if HEADSTART_SYSTEM_HEADER

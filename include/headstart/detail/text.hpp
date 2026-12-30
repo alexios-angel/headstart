@@ -1,11 +1,11 @@
 #ifndef HEADSTART_DETAIL_TEXT_HPP
 #define HEADSTART_DETAIL_TEXT_HPP
 
-#include "../stdexcept.hpp"
 #include "bits.hpp"
 #include "char_traits.hpp"
 #include "raise.hpp"
 #include "reverse_iterator.hpp"
+#include "stdexcept.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

@@ -1,9 +1,9 @@
 #ifndef HEADSTART_DETAIL_MAP_FUNCTIONS_HPP
 #define HEADSTART_DETAIL_MAP_FUNCTIONS_HPP
 
-#include "../stdexcept.hpp"
-#include "../tuple.hpp"
 #include "keys.hpp"
+#include "stdexcept.hpp"
+#include "tuple.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

@@ -1,9 +1,9 @@
 #ifndef HEADSTART_DETAIL_MADE_WITH_ALLOCATOR_HPP
 #define HEADSTART_DETAIL_MADE_WITH_ALLOCATOR_HPP
 
-#include "../tuple.hpp"
 #include "construct.hpp"
 #include "pair.hpp"
+#include "tuple.hpp"
 #include "uses_allocator.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
