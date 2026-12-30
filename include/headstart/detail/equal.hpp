@@ -22,12 +22,12 @@ inline namespace HEADSTART_ABI {
 template <class First, class Second> struct pair;
 
 namespace detail {
-/// How many bytes at the beginning of two blocks are the same. It is a template
-/// only because GCC reads a loop in half the time then.
+/// How many bytes at the beginning of two short blocks are the same. This and
+/// the next one are templates only because GCC reads a loop in half the time
+/// then.
 template <int = 0>
-size_t count_same_bytes(const void *a, const void *b, size_t count) noexcept {
-  const auto *left = static_cast<const unsigned char *>(a);
-  const auto *right = static_cast<const unsigned char *>(b);
+size_t count_same_few(const unsigned char *left, const unsigned char *right,
+                      size_t count) noexcept {
   size_t same = 0;
   for (; count - same >= sizeof(uint64); same += sizeof(uint64)) {
     uint64 x = 0;
@@ -45,7 +45,26 @@ size_t count_same_bytes(const void *a, const void *b, size_t count) noexcept {
   }
   return same;
 }
-
+/// The same for blocks of any length. memcmp() is quicker than any loop, but it
+/// only says that two blocks differ, and not where. So the blocks that it gets
+/// are small at first and never large.
+template <int = 0>
+size_t count_same_bytes(const void *a, const void *b, size_t count) noexcept {
+  const auto *const left = static_cast<const unsigned char *>(a);
+  const auto *const right = static_cast<const unsigned char *>(b);
+  size_t step = 32;
+  size_t same =
+      detail::count_same_few(left, right, count < step ? count : step);
+  if (same < step) {
+    return same;
+  }
+  while (count - same >= step &&
+         detail::compare_bytes(left + same, right + same, step) == 0) {
+    same += step;
+    step = step < 512 ? 2 * step : step;
+  }
+  return same + detail::count_same_few(left + same, right + same, count - same);
+}
 /// How many elements at the beginning of two blocks are the same.
 template <class A, class B>
 iter_difference<A> count_same(A first, B other, iter_difference<A> count) {
@@ -73,6 +92,29 @@ constexpr iter_difference<A> shorter(A first, A last, B other, B other_last) {
   const auto other_count = other_last - other;
   return other_count < count ? static_cast<iter_difference<A>>(other_count)
                              : count;
+}
+
+/// Whether the first one of two blocks comes before the other one in a
+/// dictionary.
+template <class A, class B>
+bool comes_first(A first, A last, B other, B other_last) {
+  using value = iter_value<A>;
+  const auto count = detail::shorter(first, last, other, other_last);
+  const bool is_shorter = last - first < other_last - other;
+  if constexpr (is_integer<value> && sizeof(value) == 1 && !has_sign<value>) {
+    // Bytes in memory have the order of these numbers.
+    const int order = count == 0
+                          ? 0
+                          : detail::compare_bytes(__builtin_addressof(*first),
+                                                  __builtin_addressof(*other),
+                                                  static_cast<size_t>(count));
+    return order == 0 ? is_shorter : order < 0;
+  } else {
+    const auto same = detail::count_same(first, other, count);
+    return same == count
+               ? is_shorter
+               : first[same] < other[static_cast<iter_difference<B>>(same)];
+  }
 }
 } // namespace detail
 
@@ -207,12 +249,7 @@ template <class A, class B, class... Never>
   if constexpr (detail::compares_block<A, B> &&
                 detail::is_whole<detail::block_value<A>>) {
     if (!__builtin_is_constant_evaluated()) {
-      const auto count = detail::shorter(first, last, other, other_last);
-      const auto same = detail::count_same(first, other, count);
-      return same == count
-                 ? last - first < other_last - other
-                 : first[same] <
-                       other[static_cast<detail::iter_difference<B>>(same)];
+      return detail::comes_first(first, last, other, other_last);
     }
   }
   return headstart::lexicographical_compare(first, last, other, other_last,

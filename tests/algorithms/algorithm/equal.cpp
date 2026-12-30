@@ -17,19 +17,20 @@ constexpr auto same_half = [](int a, int b) {
 };
 
 /// Two rows that differ in one place, or nowhere if that is behind the end.
-template <class T> constexpr void check_difference(int length) {
-  T a[40] = {};
-  T b[40] = {};
-  for (int i = 0; i < 40; ++i) {
-    a[i] = static_cast<T>(i);
-    b[i] = static_cast<T>(i);
+template <class T, int Room = 40>
+constexpr void check_difference(int length, int step = 1) {
+  T a[Room] = {};
+  T b[Room] = {};
+  for (int i = 0; i < Room; ++i) {
+    a[i] = static_cast<T>(i % 50);
+    b[i] = static_cast<T>(i % 50);
   }
-  for (int at = 0; at <= length; ++at) {
+  for (int at = length % step; at <= length; at += step) {
     const T old = b[at];
     b[at] = static_cast<T>(77);
     const auto found = hs::mismatch(a, a + length, b);
     CHECK(found.first == a + at && found.second == b + at);
-    CHECK(hs::mismatch(b, b + length, a, a + 40).first == b + at);
+    CHECK(hs::mismatch(b, b + length, a, a + Room).first == b + at);
     CHECK_EQ(hs::equal(a, a + length, b), at == length);
     CHECK_EQ(hs::equal(b, b + length, a, a + length), at == length);
     CHECK(!hs::equal(a, a + length, b, b + length + 1));
@@ -106,6 +107,15 @@ TEST(algorithm, finds_a_difference_in_every_place) {
     check_difference<int>(length);
     check_difference<long long>(length);
     check_difference<float>(length);
+  }
+}
+
+TEST(algorithm, finds_a_difference_in_long_rows) { // For the same reason.
+  for (const int length : {63, 64, 65, 96, 97, 500, 1100, 1599}) {
+    check_difference<char, 1600>(length, 7);
+    check_difference<unsigned char, 1600>(length, 7);
+    check_difference<short, 1600>(length, 13);
+    check_difference<int, 1600>(length, 17);
   }
 }
 
