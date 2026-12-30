@@ -1,8 +1,7 @@
 #ifndef HEADSTART_DETAIL_FIND_HPP
 #define HEADSTART_DETAIL_FIND_HPP
 
-#include "blocks.hpp"
-#include "contiguous.hpp"
+#include "rows.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -15,27 +14,34 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
-/// Whether the elements are numbers of one byte in a block, and T is a number.
+/// Whether the elements are numbers in a block, of which a processor can
+/// compare several at once with a T, and an element that is equal to a T is
+/// one.
 template <class It, class T, class Element = block_value<It>>
-inline constexpr bool finds_byte =
-    is_integer<Element> && is_integer<T> && sizeof(Element) == 1;
-template <class It, class T>
-inline constexpr bool finds_byte<It, T, void> = false;
+inline constexpr bool finds_number =
+    fits_in_rows<Element> &&
+    (is_integer<T> || (is_float<T> && is_same_v<T, Element>));
 
-/// How many elements come before the first one with this value.
+/// How many elements come before the first one with this value. There has to be
+/// an element.
 template <class It, class T>
 iter_difference<It> count_before(It first, iter_difference<It> count, T value) {
-  const auto wanted = static_cast<iter_value<It>>(value);
+  using element = iter_value<It>;
+  const auto wanted = static_cast<element>(value);
   // 300 becomes another number as a char, so no char is equal to it.
-  if (count == 0 || !(wanted == value)) {
+  if (!(wanted == value)) {
     return count;
   }
-  const void *const begin = __builtin_addressof(*first);
-  const void *const found = detail::find_byte(
-      begin, static_cast<unsigned char>(wanted), static_cast<size_t>(count));
-  return found == nullptr ? count
-                          : static_cast<const unsigned char *>(found) -
-                                static_cast<const unsigned char *>(begin);
+  const element *const begin = __builtin_addressof(*first);
+  if constexpr (sizeof(element) == 1) {
+    const void *const found = detail::find_byte(
+        begin, static_cast<unsigned char>(wanted), static_cast<size_t>(count));
+    return found == nullptr ? count
+                            : static_cast<const element *>(found) - begin;
+  } else {
+    return static_cast<iter_difference<It>>(
+        detail::find_in_row(begin, begin + count, wanted) - begin);
+  }
 }
 } // namespace detail
 
@@ -43,13 +49,18 @@ iter_difference<It> count_before(It first, iter_difference<It> count, T value) {
 template <class It, class T = detail::iter_value<It>, class... Never>
 [[nodiscard]] constexpr It find(It first, It last, const T &value,
                                 detail::never<Never>...) {
-  if constexpr (detail::finds_byte<It, T>) {
-    if (!__builtin_is_constant_evaluated()) {
+  if constexpr (detail::finds_number<It, T>) {
+    // It takes some time to begin, which a short range isn't worth.
+    if (!__builtin_is_constant_evaluated() && last - first >= 16) {
       return first + detail::count_before(first, last - first, value);
     }
   }
-  while (first != last && !detail::truth(*first == value)) {
-    ++first;
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
+    if (detail::truth(*first == value)) {
+      return first;
+    }
   }
   return first;
 }
@@ -57,8 +68,12 @@ template <class It, class T = detail::iter_value<It>, class... Never>
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr It find_if(It first, It last, Predicate passes,
                                    detail::never<Never>...) {
-  while (first != last && !detail::truth(passes(*first))) {
-    ++first;
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
+    if (detail::truth(passes(*first))) {
+      return first;
+    }
   }
   return first;
 }
@@ -66,8 +81,12 @@ template <class It, class Predicate, class... Never>
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr It find_if_not(It first, It last, Predicate passes,
                                        detail::never<Never>...) {
-  while (first != last && detail::truth(passes(*first))) {
-    ++first;
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
+    if (!detail::truth(passes(*first))) {
+      return first;
+    }
   }
   return first;
 }

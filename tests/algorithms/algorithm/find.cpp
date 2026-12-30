@@ -12,8 +12,8 @@ using kinds::place;
 
 namespace {
 /// Looks for a value in each place of a row, and where it isn't.
-template <class T> constexpr void check_find(int length) {
-  T row[40] = {};
+template <class T, int Room = 40> constexpr void check_find(int length) {
+  T row[Room] = {};
   for (int at = 0; at < length; ++at) {
     row[at] = static_cast<T>(5);
     CHECK(hs::find(row, row + length, static_cast<T>(5)) == row + at);
@@ -62,6 +62,33 @@ TEST(algorithm, finds_in_every_place) {
     check_find<unsigned long long>(length);
     check_find<float>(length);
   }
+}
+
+// A long row is read in blocks of 64 bytes, but only at run time.
+TEST(algorithm, finds_in_long_rows) {
+  for (const int length : {40, 63, 64, 65, 149}) {
+    check_find<char, 150>(length);
+    check_find<bool, 150>(length);
+    check_find<unsigned short, 150>(length);
+    check_find<int, 150>(length);
+    check_find<long long, 150>(length);
+    check_find<float, 150>(length);
+    check_find<double, 150>(length);
+    check_find<long double, 150>(length);
+  }
+}
+TEST(algorithm, finds_equal_numbers_in_long_rows) { // For the same reason.
+  double row[40] = {};
+  hs::fill(row, row + 40, __builtin_nan(""));
+  row[37] = -0.0;
+  CHECK(hs::find(row, row + 40, 0.0) == row + 37);
+  CHECK(hs::find(row, row + 40, 0) == row + 37);
+  CHECK(hs::find(row, row + 40, row[0]) == row + 40);
+  short numbers[40] = {};
+  numbers[30] = 5;
+  CHECK(hs::find(numbers, numbers + 40, 65541) == numbers + 40);
+  CHECK(hs::find(numbers, numbers + 40, 5LL) == numbers + 30);
+  CHECK(hs::find(numbers, numbers + 40, 5.0) == numbers + 30);
 }
 
 // A number of another type is only found if an element is equal to it.

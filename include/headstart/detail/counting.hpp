@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_COUNTING_HPP
 #define HEADSTART_DETAIL_COUNTING_HPP
 
-#include "contiguous.hpp"
+#include "rows.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -42,7 +42,9 @@ count_if(It first, It last, Predicate passes, detail::never<Never>...) {
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr bool all_of(It first, It last, Predicate passes,
                                     detail::never<Never>...) {
-  for (; first != last; ++first) {
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
     if (!detail::truth(passes(*first))) {
       return false;
     }
@@ -53,7 +55,9 @@ template <class It, class Predicate, class... Never>
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr bool any_of(It first, It last, Predicate passes,
                                     detail::never<Never>...) {
-  for (; first != last; ++first) {
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
     if (detail::truth(passes(*first))) {
       return true;
     }
@@ -64,7 +68,9 @@ template <class It, class Predicate, class... Never>
 template <class It, class Predicate, class... Never>
 [[nodiscard]] constexpr bool none_of(It first, It last, Predicate passes,
                                      detail::never<Never>...) {
-  for (; first != last; ++first) {
+  detail::may_read_all(first, last);
+  HEADSTART_UNROLL_NEXT_LOOP
+  for (bool goes_on = first != last; goes_on; goes_on = ++first != last) {
     if (detail::truth(passes(*first))) {
       return false;
     }

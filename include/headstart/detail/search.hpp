@@ -3,6 +3,7 @@
 
 #include "advance.hpp"
 #include "predicates.hpp"
+#include "rows.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -39,6 +40,20 @@ constexpr It find_word(It first, It last, Word word, Word word_end,
     }
   }
 }
+/// Whether both are blocks of the same whole numbers.
+template <class It, class Word>
+inline constexpr bool finds_words =
+    fits_in_rows<block_value<It>> && is_integer<block_value<It>> &&
+    is_same_v<block_value<It>, block_value<Word>>;
+/// The same with many places at once. Both have to have an element.
+template <class It, class Word>
+It find_letters(It first, It last, Word word, Word word_end) {
+  const auto *const begin = __builtin_addressof(*first);
+  const auto *const found = detail::find_word_in_row(
+      begin, begin + (last - first), __builtin_addressof(*word),
+      static_cast<size_t>(word_end - word));
+  return first + static_cast<iter_difference<It>>(found - begin);
+}
 /// Where a range has a word in it for the last time, or the end. It begins to
 /// look from behind.
 template <class It, class Word, class Same>
@@ -70,6 +85,13 @@ constexpr It find_last_word(It first, It last, Word word, Word word_end,
 template <class It, class Word, class Same, class... Never>
 [[nodiscard]] constexpr It search(It first, It last, Word word, Word word_end,
                                   Same same, detail::never<Never>...) {
+  if constexpr (is_same_v<Same, detail::by_equality> &&
+                detail::finds_words<It, Word>) {
+    if (!__builtin_is_constant_evaluated() && word != word_end) {
+      return first == last ? first
+                           : detail::find_letters(first, last, word, word_end);
+    }
+  }
   return detail::find_word(first, last, word, word_end, same);
 }
 template <class It, class Word, class... Never>

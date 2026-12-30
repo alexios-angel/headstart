@@ -3,6 +3,8 @@
 
 #include <headstart/algorithm.hpp>
 
+#include <algorithm>
+
 namespace hs = headstart;
 using kinds::level;
 using kinds::place;
@@ -65,6 +67,35 @@ CONSTEXPR_TEST(algorithm, finds_words) {
       search_word(it, row.of, word.of, number % 4);
     }
   });
+}
+namespace {
+/// Searches a long row for parts of it, some of which have one other letter.
+template <class T> void search_as_std() {
+  kinds::dice dice;
+  T row[200] = {};
+  for (int round = 0; round < 3000; ++round) {
+    for (T &x : row) {
+      x = static_cast<T>(dice.below(6) == 0 ? 300 : 7);
+    }
+    const int length = 1 + dice.below(round % 2 == 0 ? 4 : 70);
+    const T *const from = row + dice.below(200 - length);
+    T word[70] = {};
+    hs::copy(from, from + length, word);
+    word[dice.below(length)] = 7;
+    T *const last = row + 100 + dice.below(100);
+    CHECK(hs::search(row, last, word, word + length) ==
+          std::search(row, last, word, word + length));
+  }
+}
+} // namespace
+
+// Many places are looked at in one step, but only at run time.
+TEST(algorithm, finds_words_in_long_rows) {
+  search_as_std<char>();
+  search_as_std<unsigned short>();
+  search_as_std<int>();
+  search_as_std<unsigned long long>();
+  search_as_std<double>();
 }
 CONSTEXPR_TEST(algorithm, finds_words_with_a_test) {
   kinds::each<level::forward>([](auto it) {
