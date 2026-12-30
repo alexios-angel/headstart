@@ -147,13 +147,17 @@ public:
       : basic_string(list.begin(), list.size(), alloc) {}
 
   HEADSTART_CONSTEXPR20 basic_string(const basic_string &other)
-      : basic_string(
-            other.data(), other.size(),
-            alloc_traits::select_on_container_copy_construction(other.alloc_)) {
-  }
+      : basic_string(other, alloc_traits::select_on_container_copy_construction(
+                                other.alloc_)) {}
+  /// A short text is copied with all the room that it has inside, because
+  /// always the same number of bytes needs no loop.
   HEADSTART_CONSTEXPR20 basic_string(const basic_string &other,
                                      const type_identity_t<Alloc> &alloc)
-      : basic_string(other.data(), other.size(), alloc) {}
+      : store_(other.store_), alloc_(alloc) {
+    if (store_.is_outside()) {
+      copy_outside(other);
+    }
+  }
   /// The other string is empty afterwards.
   HEADSTART_CONSTEXPR20 basic_string(basic_string &&other) noexcept
       : alloc_(static_cast<Alloc &&>(other.alloc_)) {
@@ -693,6 +697,13 @@ private:
     const size_t needed = size() + more;
     const size_t usual = capacity() < most / 2 ? 2 * capacity() : most;
     return needed > usual ? needed : usual;
+  }
+  /// Gets a block of its own for the text of another string, whose block it has
+  /// now. As a function that is called, it keeps short copies short.
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
+  copy_outside(const basic_string &other) {
+    store_ = {};
+    Traits::copy(start(other.size()), other.data(), other.size());
   }
   HEADSTART_COLD HEADSTART_CONSTEXPR20 void
   append_in_new_block(const Char *text, size_t count) {

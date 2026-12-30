@@ -152,6 +152,7 @@
 
 #if HEADSTART_MSVC
 #define HEADSTART_COLD __declspec(noinline)
+#define HEADSTART_NEVER_INLINE __declspec(noinline)
 #define HEADSTART_ALWAYS_INLINE __forceinline
 #define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #define HEADSTART_TAG(name)
@@ -162,6 +163,7 @@
 #endif
 #else
 #define HEADSTART_COLD __attribute__((__cold__, __noinline__))
+#define HEADSTART_NEVER_INLINE __attribute__((__noinline__))
 #define HEADSTART_ALWAYS_INLINE __attribute__((__always_inline__)) inline
 #if defined(_MSC_VER)
 #define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
