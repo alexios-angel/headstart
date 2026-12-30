@@ -78,6 +78,7 @@ protected:
   explicit constexpr pair_compare(const Less &less) : comp(less) {}
   Less comp;
   template <class, class, class, class, class, class> friend class tree;
+  template <class, class, class, class> friend class flat;
 };
 
 /// What insert() of a node tells: where the element with this key is, whether

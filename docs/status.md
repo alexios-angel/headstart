@@ -26,6 +26,7 @@ from the code.
 | `<deque>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<exception>` | 15 of 15 |  |  |  |  |
 | `<expected>` |  |  | 5 of 5 |  |  |
+| `<flat_set>` |  |  | 7 of 8 |  | `flat_multiset` |
 | `<forward_list>` | 2 of 3 | 2 of 2 |  |  | `pmr::forward_list` |
 | `<functional>` | 47 of 47 | 9 of 10 | 2 of 2 |  | `compare_three_way` |
 | `<initializer_list>` | 3 of 3 |  |  |  |  |
@@ -64,7 +65,7 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<flat_set>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<flat_map>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<random>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<thread>`, `<typeinfo>`, `<valarray>`.
 
 ## What it doesn't reach yet
 

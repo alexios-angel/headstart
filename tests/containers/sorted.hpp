@@ -2,7 +2,8 @@
 #define HEADSTART_TESTS_CONTAINERS_SORTED_HPP
 
 /// \file
-/// What the tests of all containers share that sort their elements by the keys.
+/// What the tests of all containers share that sort their elements by the keys:
+/// those with nodes and the flat ones.
 
 #include "keyed.hpp"
 

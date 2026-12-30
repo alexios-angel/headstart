@@ -87,3 +87,28 @@ hand, so a deque of a few elements costs little. The pages of libc++ have 4096 b
 zeros at once, where we have to clear four pages, and needs 259 cycles instead of 337. We have tried
 4096 bytes, too. A copy of 1000 numbers takes only six tenths of the time then, but the first ten
 `push_back`s take a third longer, and so does each `d[i]` with GCC. So the pages stay small.
+
+## Flat containers
+
+A flat container keeps its elements in another one, sorted by their keys. It has nothing but this row,
+and all that it does is in two places:
+
+| File | What it has |
+|---|---|
+| `detail/flat.hpp` | everything that all of them have in common, and at its top what it asks of a class of rows |
+| `flat_set.hpp` | `key_row`, the class of rows of a set, and what only sets have |
+
+Above that is the layer `keyed_functions`, which trees and tables have, too. So `find` and `insert` exist
+once for all containers with keys.
+
+- **A place is a number.** It still counts after the row got new memory. Only the functions that others
+  call take and give iterators.
+- **An element is made before another one moves.** What it is made of may be a part of one that
+  moves. And if it can't be made, nothing has happened yet.
+- **Up to eight new elements are put in their places one by one.** More are sorted first and then
+  merged with the old ones.
+
+An exception could leave keys out of order. If only one element was to be added to a `vector` or a
+`deque`, and moves can't fail, it is taken back, and all is as before. In all other cases the container is
+empty then, which std allows, too, as nobody knows what a container of somebody else does when it fails.
+`order_guard` sees to both.
