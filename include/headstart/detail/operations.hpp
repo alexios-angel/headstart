@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_OPERATIONS_HPP
 
 #include "decay.hpp"
+#include "identity.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -71,15 +72,6 @@ HEADSTART_OPERATION(bit_and, T, &);
 HEADSTART_OPERATION(bit_or, T, |);
 HEADSTART_OPERATION(bit_xor, T, ^);
 HEADSTART_OPERATION_OF_ONE(bit_not, T, ~);
-
-/// Gives back what it gets.
-struct identity {
-  using is_transparent = void;
-  template <class T>
-  [[nodiscard]] constexpr T &&operator()(T &&value) const noexcept {
-    return static_cast<T &&>(value);
-  }
-};
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
