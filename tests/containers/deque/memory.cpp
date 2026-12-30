@@ -94,7 +94,7 @@ using booking_deque = hs::deque<large, booking_allocator<large>>;
 /// Fills 13 pages, takes 90 of the 100 elements away again, and looks how many
 /// pieces of memory are left: the array of pages, at most three pages with
 /// elements, and one more at each end.
-template <class Action> constexpr void shrinks(Action take_away) {
+template <class Action> HEADSTART_CONSTEXPR20 void shrinks(Action take_away) {
   book seen;
   booking_deque all(100, 1, booking_allocator<large>(seen, 1));
   CHECK(seen.blocks[1] >= 14);
