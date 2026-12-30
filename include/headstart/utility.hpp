@@ -59,9 +59,9 @@ template <class T, class U, class... Never>
 }
 
 /// The number behind an enum.
-template <class T>
-[[nodiscard]] constexpr __underlying_type(T) to_underlying(T value) noexcept {
-  return static_cast<__underlying_type(T)>(value);
+template <class T, class Number = __underlying_type(T)>
+[[nodiscard]] constexpr Number to_underlying(T value) noexcept {
+  return static_cast<Number>(value);
 }
 
 /// Says that no program gets here, so the compiler needn't care what would
