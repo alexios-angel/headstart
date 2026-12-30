@@ -1,0 +1,5 @@
+Tests of libc++ that Headstart doesn't pass, each with the reason.
+
+numerics/numbers/value.pass.cpp # It wants a long double with the 53 bits of a double. [math.constants]/1 asks for "the nearest representable values", and libstdc++ has them, too.
+utilities/charconv/charconv.from.chars/floating_point.pass.cpp # It wants infinity or 0 to be stored when a number is out of range. [charconv.from.chars]/1: "value is unmodified and the member ec of the return value is equal to errc::result_out_of_range". With the 12 questions about that left out it passes.
+utilities/charconv/charconv.msvc/test.pass.cpp # It wants infinity or 0 to be stored when a number is out of range, as above, and in base 16 more digits for the smallest numbers than needed. [charconv.to.chars]/2: "the string representation consists of the smallest number of characters".
