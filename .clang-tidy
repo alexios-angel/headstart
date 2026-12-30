@@ -67,6 +67,9 @@ Checks:
   # A sort of parts calls itself for each half, and a tree for each branch.
   - '-misc-no-recursion'
 
+  # Assembler is what arch/ is made of. A system call can't be written without.
+  - '-portability-no-assembler'
+
   # They complain about what is usual in this kind of code: small structs with
   # public members, tables full of numbers, short names in short functions.
   - '-bugprone-easily-swappable-parameters'
