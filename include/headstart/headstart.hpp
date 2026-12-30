@@ -10,5 +10,6 @@
 #include "cstdint.hpp"
 #include "limits.hpp"
 #include "source_location.hpp"
+#include "type_traits.hpp"
 
 #endif

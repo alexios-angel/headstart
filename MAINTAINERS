@@ -18,6 +18,12 @@ F:	include/headstart/detail/*.hpp
 D:	docs/*.md
 D:	docs/design/*.md
 
+TRAITS OF TYPES
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/type_traits.hpp
+T:	tests/utilities/type_traits
+
 SIZES AND BYTES
 M:	Alexios Angel
 S:	Complete
