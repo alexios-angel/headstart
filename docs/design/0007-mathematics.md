@@ -56,7 +56,7 @@ rounding, which makes exact again what was exact.
 
 ### The quick ways
 
-The exact way takes 2 to 5 microseconds. So `exp`, `log`, `sin`, `cos` and `pow` of a `float` or
+The exact way takes 0.7 to 14 microseconds. So `exp`, `log`, `sin`, `cos` and `pow` of a `float` or
 `double` have two quick ones in front of it. Each knows how far off it can be. If every number within
 that distance rounds to the same result, that is the right one, and else the next way has to decide
 (Ziv).
@@ -95,6 +95,25 @@ A result for a `float` must be rounded only once. The nearest double can be the 
 floats when the exact number isn't, and rounding that again can go the wrong way. Of all floats, five
 have such a logarithm. So for a `float` both ends of the distance move out by what the first rounding
 could have taken, and those five go to the next way.
+
+### What has no quick way yet
+
+22 functions work out the exact result each time, and so do `exp`, `log`, `sin`, `cos` and `pow` of
+a `long double`. This is the time for one random `double`, with GCC 16 and clang 23 on an AMD EPYC
+9R14, beside glibc 2.39:
+
+| | ours | glibc |
+|---|---|---|
+| `cbrt` `hypot` | 0.7 to 0.9 µs | 0.006 to 0.011 µs |
+| `exp2` `expm1` `sinh` `cosh` `tanh` | 2.0 to 3.0 µs | 0.004 to 0.014 µs |
+| `log2` `log10` `log1p` | 2.7 to 3.1 µs | 0.004 to 0.007 µs |
+| `asinh` `acosh` `atanh` | 3.2 to 4.4 µs | 0.007 to 0.010 µs |
+| `tan` `asin` `acos` `atan` `atan2` | 4.3 to 7.0 µs | 0.006 to 0.013 µs |
+| `erf` `erfc` | 9.6 to 11.4 µs | 0.012 to 0.013 µs |
+| `tgamma` `lgamma` | 10.9 to 14.0 µs | 0.010 to 0.068 µs |
+
+A `float` takes them as long. The five quick ones need 5 to 13 nanoseconds for a `double`, about as
+long as in glibc, and 6 to 15 for a `float`, up to three times as long as there.
 
 `sqrt` and `fma` are one instruction at run time where the processor has it (x86-64 and 64-bit ARM,
 `fma` with FMA3).

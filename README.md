@@ -168,6 +168,9 @@ are missing altogether: streams, `format`, `print`, `chrono`, `thread`, `future`
 - **`sin`, `exp`, `pow` and the others give the number that is nearest to the exact result**, so the
   last digit can differ from the one of your libc. In a program that sets another direction of
   rounding, [some of them](docs/release-notes.md) can give the number beside it.
+- **`tan`, `cbrt`, `tgamma` and 19 other functions are slow at run time.** They need 0.7 to 14
+  microseconds, your libc about 0.01. `exp`, `log`, `sin`, `cos` and `pow` are quick.
+  [This table](docs/design/0007-mathematics.md) shows each of them.
 - **The order in an `unordered_map` is another one**, and so are the numbers that `hash` gives.
 - **`-DHEADSTART_CHECKS=1`** ends the program at a broken promise, such as an index behind the end.
   Files that disagree about it don't link, instead of failing when they run.

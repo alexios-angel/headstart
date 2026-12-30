@@ -91,6 +91,6 @@ measures them. For commit 6159028 it said that 15 of 28 limits are kept. These a
 
 - **GCC 13 can't let the strings and vectors of an array grow in a constant** if the array began
   empty. [The list of what isn't constexpr](not-constexpr.md) shows a way around it.
-- **`set{1, 2, 3}`, `multiset` and `map` don't find the type of their elements with GCC 10 to 12, and
-  `unordered_set` and `unordered_map` with no compiler.** std's do. Write the type, as in
-  `hs::set<int>{1, 2, 3}`.
+- **`tan`, `cbrt`, `tgamma` and 19 other functions of `<cmath>` are slow at run time.** They need 0.7
+  to 14 microseconds, 60 times as long as in a C library and more. [This
+  table](design/0007-mathematics.md) shows each of them.
