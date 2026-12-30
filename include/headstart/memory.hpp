@@ -2,9 +2,11 @@
 #define HEADSTART_MEMORY_HPP
 
 #include "detail/allocator_traits.hpp"
+#include "detail/atomic_owner.hpp"
 #include "detail/hash.hpp"
 #include "detail/made_with_allocator.hpp"
 #include "detail/out_ptr.hpp"
+#include "detail/range_uninitialized.hpp"
 #include "detail/share.hpp"
 #include "detail/uninitialized.hpp"
 #include "detail/unique_ptr.hpp"

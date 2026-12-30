@@ -114,6 +114,10 @@ struct share_access {
   count(const Owner &owner) noexcept {
     return owner.count_;
   }
+  template <class Owner>
+  static HEADSTART_CONSTEXPR20 auto *object(const Owner &owner) noexcept {
+    return owner.object_;
+  }
   /// The first owner of the object that a new count has in it.
   template <class T, class Count>
   static HEADSTART_CONSTEXPR20 shared_ptr<T> own(Count *count) noexcept {

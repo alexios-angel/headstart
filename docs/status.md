@@ -24,7 +24,7 @@ from the code.
 | `<cstdio>` | 2 of 48 |  |  |  | `FILE`, `clearerr`, `fclose`, `feof`, `ferror`, `fflush`, `fgetc`, `fgetpos`, `fgets`, `fopen`, `fpos_t`, `fprintf`, `fputc`, `fputs`, `fread`, `freopen`, `fscanf`, `fseek`, `fsetpos`, `ftell`, `fwrite`, `getc`, `getchar`, `perror`, `printf`, `putc`, `putchar`, `remove`, `rename`, `rewind`, `scanf`, `setbuf`, `setvbuf`, `snprintf`, `sprintf`, `sscanf`, `tmpfile`, `tmpnam`, `ungetc`, `vfprintf`, `vfscanf`, `vprintf`, `vscanf`, `vsnprintf`, `vsprintf`, `vsscanf` |
 | `<cstring>` | 23 of 23 |  |  |  |  |
 | `<deque>` | 2 of 3 | 2 of 2 |  |  | `pmr::deque` |
-| `<exception>` | 14 of 15 |  |  |  | `swap` |
+| `<exception>` | 15 of 15 |  |  |  |  |
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<functional>` | 44 of 47 | 9 of 10 | 2 of 2 |  | `boyer_moore_horspool_searcher`, `boyer_moore_searcher`, `compare_three_way`, `default_searcher` |
 | `<initializer_list>` | 1 of 3 |  |  |  | `begin`, `end` |
@@ -33,7 +33,7 @@ from the code.
 | `<limits>` | 3 of 3 |  |  |  |  |
 | `<list>` | 2 of 3 | 2 of 2 |  |  | `pmr::list` |
 | `<map>` | 3 of 5 | 1 of 1 |  |  | `pmr::map`, `pmr::multimap` |
-| `<memory>` | 39 of 50 | 9 of 27 | 5 of 5 | 1 of 1 | `atomic_compare_exchange_strong`, `atomic_compare_exchange_strong_explicit`, `atomic_compare_exchange_weak`, `atomic_compare_exchange_weak_explicit`, `atomic_exchange`, `atomic_exchange_explicit`, `atomic_is_lock_free`, `atomic_load`, `atomic_load_explicit`, `atomic_store`, `atomic_store_explicit`, `ranges::construct_at`, `ranges::destroy`, `ranges::destroy_at`, `ranges::destroy_n`, `ranges::uninitialized_copy`, `ranges::uninitialized_copy_n`, `ranges::uninitialized_copy_n_result`, `ranges::uninitialized_copy_result`, `ranges::uninitialized_default_construct`, `ranges::uninitialized_default_construct_n`, `ranges::uninitialized_fill`, `ranges::uninitialized_fill_n`, `ranges::uninitialized_move`, `ranges::uninitialized_move_n`, `ranges::uninitialized_move_n_result`, `ranges::uninitialized_move_result`, `ranges::uninitialized_value_construct`, `ranges::uninitialized_value_construct_n` |
+| `<memory>` | 50 of 50 | 27 of 27 | 5 of 5 | 1 of 1 |  |
 | `<mutex>` | 18 of 18 |  |  |  |  |
 | `<new>` | 11 of 11 | 2 of 2 |  |  |  |
 | `<numbers>` |  | 26 of 26 |  |  |  |

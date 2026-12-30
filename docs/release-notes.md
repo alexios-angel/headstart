@@ -29,6 +29,8 @@ The first version. [status.md](status.md) lists what it has.
     far, which can't show every mistake in the order of what other threads see.
 - An `exception_ptr` keeps the same exceptions as std's, so a handler may use either. A program
   without a C++ library doesn't have it.
+- An `atomic<shared_ptr<T>>` has a lock inside, which puts a thread to sleep if it takes long. So
+  `is_lock_free()` is false, as it is with the standard libraries of all three compilers.
 - `inplace_vector` is the one of compile-time-containers. Without room, `push_back()` ends the
   program where std's throws `bad_alloc`; `try_push_back()` gives a null pointer in both.
 - `<mutex>` works in a constant, too. There is only one thread there, so a wait that nobody can end is
