@@ -45,6 +45,10 @@ public:
   constexpr void replace_top(It other) {
     value kept = static_cast<iter_moved<It>>(*other);
     *other = static_cast<iter_moved<It>>(*first_);
+    put_at_top(static_cast<value &&>(kept));
+  }
+  /// Overwrites the largest element with another one.
+  constexpr void put_at_top(value &&kept) {
     rise(sink(0), 0, static_cast<value &&>(kept));
   }
   /// Moves the largest element behind the others, which are a heap again.

@@ -20,6 +20,7 @@
 #include "detail/remove.hpp"
 #include "detail/rotate.hpp"
 #include "detail/search.hpp"
+#include "detail/select.hpp"
 #include "detail/sets.hpp"
 #include "detail/shuffle.hpp"
 #include "detail/sort.hpp"

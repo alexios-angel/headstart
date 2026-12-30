@@ -146,6 +146,14 @@ constexpr bool skip_equal(It &first, It last, Compare &less) {
   return true;
 }
 
+/// How many bad splits a range of this length may have.
+template <class Count> constexpr int chances_for(Count count) {
+  int chances = 1;
+  for (; count > 1; count /= 2) {
+    ++chances;
+  }
+  return chances;
+}
 /// Sorts a range by splitting it. `chances` is how many bad splits it may still
 /// have. After the last one it becomes a heap, which takes longer on average,
 /// but never much longer than that. Unless the range is the first part of all,
@@ -236,11 +244,8 @@ constexpr void sort_all(It first, It last, Compare &less) {
       detail::sort_nearly_sorted<Light>(first, end, last, goes_down, less)) {
     return;
   }
-  int chances = 1;
-  for (auto left = count; left > 1; left /= 2) {
-    ++chances;
-  }
-  detail::sort_parts<Light>(first, last, less, chances, true);
+  detail::sort_parts<Light>(first, last, less, detail::chances_for(count),
+                            true);
 }
 
 /// Exchanges numbers from both ends until those before `left` aren't greater
@@ -310,11 +315,9 @@ constexpr void sort_in_constant(It first, It last, Compare &less) {
     detail::sort_all<false>(first, last, less);
   }
 }
-} // namespace detail
-
-/// Puts the elements in order. Equal ones may change places.
-template <class It, class Compare, class... Never>
-constexpr void sort(It first, It last, Compare less, detail::never<Never>...) {
+/// Puts elements in order in the way that suits them.
+template <class It, class Compare>
+constexpr void sort_range(It first, It last, Compare &less) {
   if (__builtin_is_constant_evaluated()) {
     detail::sort_in_constant(first, last, less);
   } else if constexpr (!detail::is_light<It>) {
@@ -323,6 +326,13 @@ constexpr void sort(It first, It last, Compare less, detail::never<Never>...) {
     auto *const begin = __builtin_addressof(*first);
     detail::sort_all<true>(begin, begin + (last - first), less);
   }
+}
+} // namespace detail
+
+/// Puts the elements in order. Equal ones may change places.
+template <class It, class Compare, class... Never>
+constexpr void sort(It first, It last, Compare less, detail::never<Never>...) {
+  detail::sort_range(first, last, less);
 }
 template <class It, class... Never>
 constexpr void sort(It first, It last, detail::never<Never>...) {
