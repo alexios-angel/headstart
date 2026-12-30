@@ -351,6 +351,7 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/map.hpp
 F:	include/headstart/set.hpp
+F:	tests/containers/sorted.hpp
 F:	tests/containers/trees.hpp
 T:	tests/containers/map
 T:	tests/containers/set

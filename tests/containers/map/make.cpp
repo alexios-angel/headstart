@@ -50,34 +50,7 @@ TEST(map, of_what_is_read_once) {
 }
 
 CONSTEXPR_20_TEST(map, copies_and_moves) {
-  with_each_tree([](auto &first) {
-    using tree = hs::remove_cvref_t<decltype(first)>;
-    first = {element<tree>(1), element<tree>(3), element<tree>(2)};
-    const auto *const place = &*first.begin();
-    tree copy = first;
-    CHECK(copy == first);
-    CHECK(&*copy.begin() != place);
-    tree moved = static_cast<tree &&>(first);
-    CHECK(&*moved.begin() == place);
-    CHECK_EQ(digits(first), 0); // NOLINT(bugprone-use-after-move)
-    first.insert(element<tree>(7));
-    CHECK_EQ(digits(first), 7);
-    first = copy;
-    CHECK(first == copy);
-    copy = static_cast<tree &&>(moved);
-    CHECK(&*copy.begin() == place);
-    CHECK_EQ(digits(moved), 0); // NOLINT(bugprone-use-after-move)
-    copy = {element<tree>(5), element<tree>(4)};
-    CHECK_EQ(digits(copy), 45);
-    copy = {};
-    CHECK_EQ(digits(copy), 0);
-    tree &same = first;
-    first = same;
-    CHECK_EQ(digits(first), 123);
-    swap(first, copy);
-    CHECK_EQ(digits(copy), 123);
-    CHECK_EQ(digits(first), 0);
-  });
+  with_each_tree([](auto &all) { copies_and_moves(all); });
 }
 
 // A map can be in itself, and in a vector that grows.
@@ -122,35 +95,8 @@ CONSTEXPR_20_TEST(map, of_what_forbids_addresses) {
   CHECK_EQ(all.size(), 1U);
 }
 
-// The comparison comes along with the elements.
-namespace {
-struct by_rest {
-  int divisor;
-  constexpr explicit by_rest(int number) : divisor(number) {}
-  constexpr bool operator()(int a, int b) const {
-    return a % divisor < b % divisor;
-  }
-};
-} // namespace
 CONSTEXPR_20_TEST(map, has_a_comparison_of_its_own) {
-  hs::set<int, by_rest> tens(by_rest(10));
-  tens.insert({31, 12, 21});
-  CHECK_EQ(tens.size(), 2U);
-  CHECK_EQ(tens.key_comp().divisor, 10);
-  CHECK_EQ(tens.value_comp().divisor, 10);
-  hs::set<int, by_rest> hundreds({131, 12, 21}, by_rest(100));
-  hundreds = tens;
-  CHECK_EQ(hundreds.key_comp().divisor, 10);
-  hs::set<int, by_rest> sevens(by_rest(7));
-  sevens.swap(hundreds);
-  CHECK_EQ(hundreds.key_comp().divisor, 7);
-  CHECK_EQ(*sevens.begin(), 31);
-  hundreds = static_cast<hs::set<int, by_rest> &&>(sevens);
-  CHECK_EQ(hundreds.key_comp().divisor, 10);
-  const hs::set<int, by_rest> moved(
-      static_cast<hs::set<int, by_rest> &&>(hundreds));
-  CHECK_EQ(moved.key_comp().divisor, 10);
-
+  has_a_comparison_of_its_own<hs::set<int, by_rest>>();
   const hs::map<int, int> all{{1, 9}, {2, 8}};
   CHECK(all.value_comp()(*all.begin(), *--all.end()));
   CHECK(!all.value_comp()(*--all.end(), *all.begin()));

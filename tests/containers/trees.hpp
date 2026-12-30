@@ -4,7 +4,7 @@
 /// \file
 /// What the tests of map, multimap, set and multiset share.
 
-#include "keyed.hpp"
+#include "sorted.hpp"
 
 #include <headstart/map.hpp>
 #include <headstart/set.hpp>

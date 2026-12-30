@@ -31,9 +31,19 @@ constexpr typename C::value_type element(int key, int value = 0) {
   }
 }
 constexpr int key_of(int key) { return key; }
-template <class M>
-constexpr int key_of(const headstart::pair<const int, M> &one) {
+template <class Key, class M>
+constexpr int key_of(const headstart::pair<Key, M> &one) {
   return one.first;
+}
+/// The place of the element with this number, counted from 0, or the end.
+template <class C>
+constexpr typename C::const_iterator nth(const C &all,
+                                         headstart::size_t number) {
+  auto at = all.begin();
+  for (; number > 0; --number) {
+    ++at;
+  }
+  return at;
 }
 /// The key of the element in a node.
 template <class C>
@@ -255,25 +265,24 @@ template <class C> HEADSTART_CONSTEXPR20 void takes_elements_away(C &all) {
   CHECK_EQ(static_cast<int>(all.erase(2)), once_or_many<C>(1, 2));
   CHECK_EQ(all.erase(2), 0U);
   CHECK_EQ(all.erase(9), 0U);
-  auto next = ++all.begin();
-  CHECK(all.erase(all.begin()) == next);
-  ++next;
-  CHECK(all.erase(all.cbegin()) == next);
-  CHECK(all.erase(++all.begin()) == all.end());
-  CHECK_EQ(digits(all), key_of(*next));
+  int next = key_of(*nth(all, 1));
+  CHECK_EQ(key_of(*all.erase(all.begin())), next);
+  next = key_of(*nth(all, 1));
+  CHECK_EQ(key_of(*all.erase(all.cbegin())), next);
+  const auto behind = all.erase(nth(all, 1));
+  CHECK(behind == all.end());
+  CHECK_EQ(digits(all), next);
 }
 template <class C> HEADSTART_CONSTEXPR20 void takes_a_row_away(C &all) {
   all = {element<C>(1), element<C>(2), element<C>(3), element<C>(4)};
-  auto last = all.begin();
-  for (int i = 0; i < 3; ++i) {
-    ++last;
-  }
-  const int sum = key_of(*all.begin()) + key_of(*last);
-  CHECK(all.erase(++all.begin(), last) == last);
+  const int last = key_of(*nth(all, 3));
+  const int sum = key_of(*all.begin()) + last;
+  CHECK_EQ(key_of(*all.erase(nth(all, 1), nth(all, 3))), last);
   CHECK_EQ(digits(all) % 10 + digits(all) / 10, sum);
   CHECK(all.erase(all.begin(), all.begin()) == all.begin());
   CHECK_EQ(all.size(), 2U);
-  CHECK(all.erase(all.begin(), all.end()) == all.end());
+  const auto behind = all.erase(all.begin(), all.end());
+  CHECK(behind == all.end());
   CHECK_EQ(digits(all), 0);
   all.clear();
   CHECK_EQ(digits(all), 0);
@@ -283,8 +292,13 @@ HEADSTART_CONSTEXPR20 void takes_away_what_passes_a_test(C &all) {
   for (int i = 1; i < 10; ++i) {
     all.insert(element<C>(i));
   }
-  const auto is_even = [](const auto &one) { return key_of(one) % 2 == 0; };
+  int asked = 0;
+  const auto is_even = [&asked](const auto &one) {
+    ++asked;
+    return key_of(one) % 2 == 0;
+  };
   CHECK_EQ(erase_if(all, is_even), 4U);
+  CHECK_EQ(asked, 9); // Each of them is asked once.
   CHECK_EQ(digits(all), 13579);
   CHECK_EQ(erase_if(all, is_even), 0U);
   CHECK_EQ(erase_if(all, [](const auto &) { return true; }), 5U);
@@ -484,7 +498,8 @@ template <class Map> HEADSTART_CONSTEXPR20 void is_the_value_of_another_map() {
   }
 #endif
   copy[2] = {{4, 5}};
-  copy[3] = copy[2];
+  const inner last = copy[2]; // In a flat map, a new key may move it.
+  copy[3] = last;
   copy[1] = static_cast<inner &&>(copy[2]);
   CHECK_EQ(copy.at(1).at(4) + copy.at(3).at(4), 10);
   CHECK(copy.at(2).empty());
@@ -789,6 +804,7 @@ template <class C> void is_as_before_when_something_fails() {
            5);
 }
 template <class Multiset> void stays_usable_when_something_fails() {
+  using T = typename Multiset::value_type;
   const auto is_whole = [](const Multiset &all, int /*living*/) {
     static_cast<void>(number_of_all(all));
     CHECK_EQ(static_cast<int>(all.size()), fragile::living);
@@ -796,14 +812,14 @@ template <class Multiset> void stays_usable_when_something_fails() {
   CHECK(fails_well(
             make_five<Multiset>,
             [](Multiset &all) {
-              const fragile more[] = {0, 7, 3, 3};
+              const T more[] = {0, 7, 3, 3};
               all.insert(more, more + 4);
             },
             is_whole) > 4);
   CHECK(fails_well(
             make_five<Multiset>,
             [](Multiset &all) {
-              erase_if(all, [](const fragile &one) { return one == 3; });
+              erase_if(all, [](const T &one) { return one == 3; });
             },
             is_whole) >= 5);
 }

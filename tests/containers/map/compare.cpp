@@ -8,17 +8,7 @@
 namespace hs = headstart;
 
 CONSTEXPR_20_TEST(map, compares_trees) {
-  with_each_tree([](const auto &none) {
-    using tree = hs::remove_cvref_t<decltype(none)>;
-    const tree some{element<tree>(1), element<tree>(2)};
-    CHECK(some == tree(some));
-    is_smaller(none, some);
-    is_smaller(some, tree{element<tree>(1), element<tree>(3)});
-    is_smaller(some,
-               tree{element<tree>(1), element<tree>(2), element<tree>(3)});
-    is_smaller(tree{element<tree>(1), element<tree>(2), element<tree>(9)},
-               tree{element<tree>(1), element<tree>(3)});
-  });
+  with_each_tree([](const auto &none) { compares_all(none); });
 }
 // The elements are compared, not only their keys, and not with key_comp().
 CONSTEXPR_20_TEST(map, compares_the_values_too) {
