@@ -253,15 +253,11 @@ public:
   /// Makes an element of these arguments in front of the one at `where`.
   template <class... Args>
   HEADSTART_CONSTEXPR20 iterator emplace(const_iterator where, Args &&...args) {
-    if (where == end() || end_ == limit_) {
-      return insert_made(where, 1, [&](row &made) {
-        made.add(static_cast<Args &&>(args)...);
-      });
+    if (where == end()) {
+      emplace_back(static_cast<Args &&>(args)...);
+      return end() - 1;
     }
-    // The arguments may be parts of elements that are about to move.
-    detail::temporary<Alloc, T> value(alloc_, static_cast<Args &&>(args)...);
-    return insert_made(
-        where, 1, [&](row &made) { made.add(static_cast<T &&>(value.value)); });
+    return emplace_before(where, static_cast<Args &&>(args)...);
   }
   using base::insert;
   /// Adds this many copies of a value in front of the element at `where`.
@@ -420,6 +416,21 @@ private:
     T *const first = end();
     set_end(made.take());
     return first;
+  }
+  /// What emplace() does in front of another element. It is a function of its
+  /// own so that compilers put the one above where it is called.
+  template <class... Args>
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 T *
+  emplace_before(const_iterator where, Args &&...args) {
+    if (end_ == limit_) {
+      return insert_made(where, 1, [&](row &made) {
+        made.add(static_cast<Args &&>(args)...);
+      });
+    }
+    // The arguments may be parts of elements that are about to move.
+    detail::temporary<Alloc, T> value(alloc_, static_cast<Args &&>(args)...);
+    return insert_made(
+        where, 1, [&](row &made) { made.add(static_cast<T &&>(value.value)); });
   }
   /// Adds elements in front of the one at `where`.
   template <class Fill>

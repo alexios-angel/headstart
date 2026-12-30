@@ -138,6 +138,9 @@ CONSTEXPR_20_TEST(vector, takes_its_own_elements) {
     CHECK(all == hs::vector<row>{{3}, {2}, {3}, {3}, {1}, {2}, {3}, {1}, {2}});
     all.assign(all.size() + 1, all[4]);
     CHECK_EQ(all.size(), 10U);
+    all.shrink_to_fit(); // The next one goes to the end of a new block.
+    CHECK(all.emplace(all.end(), all[0]) == all.end() - 1);
+    CHECK(all.back() == all[9]);
     all.assign(3, all[9]);
     CHECK(all == hs::vector<row>(3, row{1}));
   }
