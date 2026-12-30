@@ -9,7 +9,8 @@
 
 /// \file
 /// The class from which all exceptions of Headstart are derived. Unlike the one
-/// of std it can be used in a constant.
+/// of std it can be used in a constant. The two aren't related, so a program
+/// that catches `const std::exception &` needs another line for this one.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {

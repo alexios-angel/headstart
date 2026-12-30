@@ -32,8 +32,12 @@ link instead of failing when they run.
 ## Comparisons
 
 Including `<compare>` costs 100 to 133 million instructions, more than most of our headers. So no
-header includes it for its comparisons. Types have `==` and `<`, and `<=>` as a template whose body
-needs `<compare>` only when somebody uses it.
+header includes it for its comparisons. All types have `==`, `<` and the other four, in every
+standard. They have a `<=>`, too, when the program has included `<compare>` before it asks.
+
+Our own `<compare>` can't be cheaper than the one of the compiler, because it includes that one: the
+result of `1 <=> 2` is a type that the compiler looks up in std. Ours adds 38 to 43 million
+instructions to it.
 
 ## Memory in constants
 
@@ -52,7 +56,26 @@ What can go wrong at run time is thrown, or handed to one function that a progra
 it is built without exceptions. The code for it is out of line, so that the usual way stays short.
 
 The classes derive from `headstart::exception`, because the one of std can't be constexpr before
-C++26. What is thrown derives from both, so `catch (const std::exception &)` works as well.
+C++26. **They don't derive from `std::exception`**, so `catch (const std::exception &)` doesn't see
+them. A program that uses both libraries needs a handler for each:
+
+```cpp
+#include <exception>
+#include <headstart/exception.hpp>
+
+void try_it(void (*work)(), void (*report)(const char *)) {
+  try {
+    work();
+  } catch (const headstart::exception &problem) {
+    report(problem.what());
+  } catch (const std::exception &problem) {
+    report(problem.what());
+  }
+}
+```
+
+Deriving from both would mean to include `<exception>`, for 13 to 33 million instructions in every
+header that can throw.
 
 A broken precondition is an error of the compiler in a constant. At run time nobody looks for it,
 unless `HEADSTART_CHECKS=1` asks for that.
