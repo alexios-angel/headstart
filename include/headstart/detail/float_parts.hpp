@@ -18,9 +18,28 @@ namespace detail {
 /// How many bits a mantissa has, with the first one, which isn't stored.
 template <class T>
 inline constexpr int mantissa_bits = sizeof(T) == 4 ? 24 : 53;
-/// How many bits are for the exponent.
+#if !HEADSTART_MSVC
+template <> inline constexpr int mantissa_bits<long double> = __LDBL_MANT_DIG__;
+#endif
+#ifdef __STDCPP_FLOAT16_T__
+template <> inline constexpr int mantissa_bits<_Float16> = 11;
+#endif
+#if HEADSTART_GCC && defined(__STDCPP_BFLOAT16_T__)
+template <> inline constexpr int mantissa_bits<decltype(0.0bf16)> = 8;
+#endif
+#if HEADSTART_GCC && defined(__STDCPP_FLOAT128_T__)
+template <> inline constexpr int mantissa_bits<_Float128> = 113;
+#endif
+/// Whether a number is the sum of two doubles, as a long double of PowerPC. The
+/// compiler gives it 106 bits.
+template <class T> inline constexpr bool is_pair = mantissa_bits<T> == 106;
+/// How many bits are for the exponent. The long double of x86 has 64 bits, and
+/// unused ones.
 template <class T>
-inline constexpr int exponent_bits = (8 * int{sizeof(T)}) - mantissa_bits<T>;
+inline constexpr int exponent_bits =
+    is_pair<T>               ? 11
+    : mantissa_bits<T> == 64 ? 15
+                             : (8 * int{sizeof(T)}) - mantissa_bits<T>;
 /// How many exponents there are, with the one of 0 and that of infinity.
 template <class T>
 inline constexpr int exponent_count =
@@ -28,11 +47,11 @@ inline constexpr int exponent_count =
 /// The exponent of the smallest numbers.
 template <class T>
 inline constexpr int lowest_exponent =
-    3 - (exponent_count<T> / 2) - mantissa_bits<T>;
+    3 - (exponent_count<T> / 2) - (is_pair<T> ? 53 : mantissa_bits<T>);
 /// The exponent of infinity and NaN. That of the largest numbers is one less.
 template <class T>
 inline constexpr int infinite_exponent =
-    lowest_exponent<T> - 2 + exponent_count<T>;
+    1 + (exponent_count<T> / 2) - mantissa_bits<T>;
 
 /// The mantissa has its first bit unless the exponent is the lowest one. That
 /// of infinity is 0, and that of NaN isn't.
@@ -46,8 +65,12 @@ template <class T> constexpr bool is_negative(T value) noexcept {
 #if HEADSTART_GCC == 10
   return __builtin_signbit(value) != 0;
 #else
-  using bits = typename sized_integer<sizeof(T)>::without_sign;
-  return detail::raw_bits<bits>(value) >> ((8 * sizeof(T)) - 1) != 0;
+  if constexpr (mantissa_bits<T> == 64 || is_pair<T>) {
+    return __builtin_copysignl(1, value) < 0;
+  } else {
+    using bits = typename sized_integer<sizeof(T)>::without_sign;
+    return detail::raw_bits<bits>(value) >> ((8 * sizeof(T)) - 1) != 0;
+  }
 #endif
 }
 
@@ -57,7 +80,8 @@ template <class T>
 constexpr float_parts<T> take_apart_slowly(T value) noexcept {
   const T size = detail::is_negative(value) ? -value : value;
   if (size != size || size == static_cast<T>(__builtin_huge_val())) {
-    return {size != size ? 1ULL : 0ULL, infinite_exponent<T>};
+    const uint64 quiet = uint64{1} << unsigned{mantissa_bits<T> - 2};
+    return {size != size ? quiet : 0, infinite_exponent<T>};
   }
   const int exponent =
       size == 0 ? 0 : __builtin_ilogb(size) - mantissa_bits<T> + 1;
