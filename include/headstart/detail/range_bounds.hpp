@@ -3,6 +3,7 @@
 
 #include "bounds.hpp"
 #include "range_shapes.hpp"
+#include "subrange.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -58,7 +59,18 @@ struct finds_upper {
                               less);
   }
 };
-struct finds_equal {
+struct finds_all_equal {
+  template <class It, class S, class T, class With>
+  static constexpr subrange<It> run(It first, S last, const T &value,
+                                    With with) {
+    const auto less = with.forth();
+    const auto greater = with.back();
+    const auto both = detail::find_both(first, ranges::distance(first, last),
+                                        value, less, greater);
+    return {both.first, both.second};
+  }
+};
+struct has_equal {
   template <class It, class S, class T, class With>
   static constexpr bool run(It first, S last, const T &value, With with) {
     const auto less = with.back();
@@ -79,10 +91,15 @@ inline constexpr detail_algorithms::with_value_in_order<
 inline constexpr detail_algorithms::with_value_in_order<
     detail_algorithms::finds_upper>
     upper_bound{};
+/// All elements of a sorted range that are neither less nor greater than a
+/// value: from lower_bound() to upper_bound().
+inline constexpr detail_algorithms::with_value_in_order<
+    detail_algorithms::finds_all_equal>
+    equal_range{};
 /// Whether a sorted range has an element that is neither less nor greater than
 /// a value.
 inline constexpr detail_algorithms::with_value_in_order<
-    detail_algorithms::finds_equal>
+    detail_algorithms::has_equal>
     binary_search{};
 } // namespace functions
 

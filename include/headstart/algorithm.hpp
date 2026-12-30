@@ -37,7 +37,9 @@
 #include "detail/range_fold.hpp"
 #include "detail/range_merge.hpp"
 #include "detail/range_min_max.hpp"
+#include "detail/range_moves.hpp"
 #include "detail/range_order.hpp"
+#include "detail/range_parts.hpp"
 #include "detail/range_search.hpp"
 #include "detail/range_sort.hpp"
 #endif

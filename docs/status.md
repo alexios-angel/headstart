@@ -6,7 +6,7 @@ from the code.
 
 | header | C++17 | C++20 | C++23 | C++26 | missing |
 |---|---|---|---|---|---|
-| `<algorithm>` | 86 of 86 | 115 of 125 | 14 of 19 |  | `ranges::equal_range`, `ranges::find_end`, `ranges::find_last`, `ranges::find_last_if`, `ranges::find_last_if_not`, `ranges::partition`, `ranges::remove`, `ranges::remove_if`, `ranges::rotate`, `ranges::search`, `ranges::search_n`, `ranges::shift_left`, `ranges::shift_right`, `ranges::stable_partition`, `ranges::unique` |
+| `<algorithm>` | 86 of 86 | 125 of 125 | 19 of 19 |  |  |
 | `<any>` | 5 of 5 |  |  |  |  |
 | `<array>` | 5 of 5 | 1 of 1 |  |  |  |
 | `<atomic>` | 85 of 85 | 12 of 12 |  |  |  |
