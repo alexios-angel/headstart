@@ -401,11 +401,12 @@ HEADSTART_ALWAYS_INLINE constexpr const Char *
 read_float(const Char *first, const Char *last, bool negative, T &value,
            chars_format format, errc &error) noexcept {
   if constexpr (sizeof(Char) == 1) {
-    const bool is_quick =
-        !__builtin_is_constant_evaluated() && static_cast<int>(format) != 4;
-    const Char *const end =
-        is_quick ? detail::read_quickly(first, last, negative, value, format)
-                 : nullptr;
+    const Char *end = nullptr;
+    // Not in a const variable: its first value would be worked out while
+    // compiling, where the answer is always yes.
+    if (!__builtin_is_constant_evaluated() && static_cast<int>(format) != 4) {
+      end = detail::read_quickly(first, last, negative, value, format);
+    }
     if (end != nullptr) {
       return end;
     }
