@@ -217,6 +217,12 @@ S:	Complete
 F:	include/headstart/cstring.hpp
 T:	tests/text/cstring
 
+A VALUE OF ANY TYPE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/any.hpp
+T:	tests/utilities/any
+
 A VALUE OF ONE OF SEVERAL TYPES
 M:	Alexios Angel
 S:	Complete
