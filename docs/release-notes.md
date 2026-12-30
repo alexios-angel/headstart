@@ -60,4 +60,7 @@ The first version. [status.md](status.md) lists what it has.
   - What asks Windows was only built by clang and has only run in wine so far, for x86-64. What asks
     macOS was only linked, for arm64, and has never run.
   - `native_handle()` is missing. The locks are Headstart's own and not those of a C library.
+- `<stop_token>` works in a constant since C++20. The function of a `stop_callback` may end that
+  callback and the source that has asked. If another thread ends the callback meanwhile, it waits as
+  the locks above do, with the same limits.
 - `<system_error>` works in a constant since C++20.

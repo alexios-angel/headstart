@@ -51,6 +51,7 @@
 #include "span.hpp"
 #include "stack.hpp"
 #include "stdexcept.hpp"
+#include "stop_token.hpp"
 #include "string.hpp"
 #include "string_view.hpp"
 #include "system_error.hpp"

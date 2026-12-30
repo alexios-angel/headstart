@@ -13,6 +13,8 @@ in the way. A test notices when one of them becomes possible.
 | changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
 | changing a container that a function takes by value | clang 11 | it ends the container as it was handed over, not as it became; a reference works |
 | `shared_from_this()` | clang 11, GCC 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
+| a `const` `stop_callback` | GCC 11 and 12, clang 11 | its neighbours have to change it, and these compilers refuse to read a `mutable` member |
+| a `stop_callback` made by `new` whose function runs | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | assigning to a map or a set that is a part of another object | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
 | the number in a NaN, as in `nan("5")` | GCC 10 | the same. At run time it is there |

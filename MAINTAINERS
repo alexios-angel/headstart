@@ -393,3 +393,9 @@ S:	Growing
 F:	include/headstart/queue.hpp
 T:	tests/containers/queue
 D:	docs/design/0006-nodes.md
+
+STOP_TOKEN
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/stop_token.hpp
+T:	tests/threads/stop_token
