@@ -2,6 +2,7 @@
 #include "../kinds.hpp"
 
 #include <headstart/algorithm.hpp>
+#include <headstart/numeric.hpp>
 
 #include <random>
 #include <string>
@@ -119,6 +120,21 @@ CONSTEXPR_TEST(algorithm, picks_numbers_that_are_low_enough) {
     CHECK(is_large);
   });
 }
+CONSTEXPR_TEST(algorithm, picks_two_numbers_at_once) {
+  wide_random wide;
+  half_random half;
+  for (const unsigned long long count : {2ULL, 3ULL, 10ULL, 16384ULL}) {
+    unsigned long long largest = 0;
+    for (int i = 0; i < 40; ++i) {
+      const hs::detail::two_picks a = hs::detail::pick_two(wide, count);
+      const hs::detail::two_picks b = hs::detail::pick_two(half, count);
+      CHECK(a.first < count && a.second < count - 1);
+      CHECK(b.first < count && b.second < count - 1);
+      largest = (hs::max)(largest, (hs::max)(a.first, b.first));
+    }
+    CHECK(largest >= count - (count / 8) - 1);
+  }
+}
 CONSTEXPR_TEST(algorithm, samples_with_all_kinds) {
   kinds::each<level::input>([](auto it) {
     for (int wanted = 0; wanted <= 11; ++wanted) {
@@ -193,4 +209,17 @@ TEST(algorithm, shuffles_with_generators_of_std) { // Not in a constant there.
   hs::shuffle(row.begin(), row.end(), std::mt19937_64(3));
   hs::sort(row.begin(), row.end());
   CHECK(row == before);
+}
+TEST(algorithm, shuffles_a_long_row) { // It is too long for a constant.
+  std::vector<int> row(20000);
+  hs::iota(row.begin(), row.end(), 0);
+  hs::shuffle(row.begin(), row.end(), wide_random());
+  int moved = 0;
+  std::vector<bool> found(row.size());
+  for (hs::size_t i = 0; i < row.size(); ++i) {
+    found[static_cast<hs::size_t>(row[i])] = true;
+    moved += row[i] != static_cast<int>(i) ? 1 : 0;
+  }
+  CHECK(moved > 19900);
+  CHECK(found == std::vector<bool>(row.size(), true));
 }

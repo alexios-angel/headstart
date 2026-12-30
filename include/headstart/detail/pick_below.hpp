@@ -62,12 +62,39 @@ constexpr unsigned long long pick_by_bits(Random &random,
   }
   return product >> 32U;
 }
+/// Whether a generator gives 32 random bits, or 64.
+template <class Random>
+inline constexpr bool gives_bits =
+    most_drawn<Random> == 0xffffffff || most_drawn<Random> == ~0ULL;
+
+/// Two numbers, the first one below `count` and the other one below the number
+/// before that. They are made of one random number: what a multiplication
+/// leaves behind the point is as random as before. `count` is 2 to 16,384.
+/// Brackett-Rozinsky and Lemire: "Batched Ranged Random Integer Generation",
+/// 2024.
+struct two_picks {
+  unsigned long long first;
+  unsigned long long second;
+};
+template <class Random>
+constexpr two_picks pick_two(Random &random, unsigned long long count) {
+  constexpr unsigned long long half = 0xffffffff;
+  constexpr unsigned unused = most_drawn<Random> == half ? 0 : 32;
+  const unsigned long long both = count * (count - 1);
+  for (;;) {
+    const unsigned long long first = (detail::draw(random) >> unused) * count;
+    const unsigned long long second = (first & half) * (count - 1);
+    if ((second & half) >= both || (second & half) >= (half + 1) % both) {
+      return {first >> 32U, second >> 32U};
+    }
+  }
+}
+
 /// A number below `count`, which isn't 0.
 template <class Random>
 constexpr unsigned long long pick_below(Random &random,
                                         unsigned long long count) {
-  constexpr unsigned long long most = most_drawn<Random>;
-  if constexpr (most == 0xffffffff || most == ~0ULL) {
+  if constexpr (gives_bits<Random>) {
     if (count <= 0xffffffff) {
       return detail::pick_by_bits(random, count);
     }

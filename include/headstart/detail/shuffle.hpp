@@ -21,11 +21,24 @@ template <class It, class Random, class... Never>
 constexpr void shuffle(It first, It last, Random &&random,
                        detail::never<Never>...) {
   using difference = detail::iter_difference<It>;
-  for (auto left = last - first; left > 1; --left) {
+  auto left = static_cast<unsigned long long>(last - first);
+  const auto put_last = [&](unsigned long long at) {
+    --left;
     --last;
-    const auto at =
-        detail::pick_below(random, static_cast<unsigned long long>(left));
     detail::swap_places(first + static_cast<difference>(at), last);
+  };
+  if constexpr (detail::gives_bits<remove_reference_t<Random>>) {
+    while (left > 16384) {
+      put_last(detail::pick_below(random, left));
+    }
+    while (left > 2) {
+      const detail::two_picks at = detail::pick_two(random, left);
+      put_last(at.first);
+      put_last(at.second);
+    }
+  }
+  while (left > 1) {
+    put_last(detail::pick_below(random, left));
   }
 }
 
