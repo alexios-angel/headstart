@@ -1,0 +1,402 @@
+#ifndef HEADSTART_DETAIL_CARTESIAN_PRODUCT_VIEW_HPP
+#define HEADSTART_DETAIL_CARTESIAN_PRODUCT_VIEW_HPP
+
+#include "all_view.hpp"
+#include "range_packs.hpp"
+#include "range_steps.hpp"
+#include "sentinels.hpp"
+#include "single_view.hpp"
+#include "tuple_common.hpp"
+#include "view_iterator.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Each element of one range with each of others: views::cartesian_product.
+
+#if HEADSTART_CONCEPTS
+namespace headstart {
+inline namespace HEADSTART_ABI {
+namespace ranges {
+
+namespace detail_product {
+using detail::level;
+
+/// The end of such a range is known without a way through it.
+template <class R>
+concept has_end = common_range<R> || (sized_range<R> && random_access_range<R>);
+template <has_end R> constexpr iterator_t<R> end_of(R &range) {
+  if constexpr (common_range<R>) {
+    return ranges::end(range);
+  } else {
+    return ranges::begin(range) + ranges::distance(range);
+  }
+}
+
+/// What an iterator can do. It goes through all ranges but the first one again
+/// and again, so on the way back it has to find their ends.
+template <class First, class... R> constexpr level find_strength() noexcept {
+  if constexpr (random_access_range<First> &&
+                ((random_access_range<R> && sized_range<R>) && ...)) {
+    return level::random_access;
+  } else if constexpr (bidirectional_range<First> &&
+                       ((bidirectional_range<R> && has_end<R>) && ...)) {
+    return level::bidirectional;
+  } else {
+    return forward_range<First> ? level::forward : level::input;
+  }
+}
+
+template <class R>
+concept measured =
+    sized_range<R> && sized_sentinel_for<iterator_t<R>, iterator_t<R>>;
+/// Whether an iterator knows how far Last is, an iterator or end of the first
+/// range.
+template <class Last, class First, class... R>
+inline constexpr bool knows_distance =
+    sized_sentinel_for<Last, iterator_t<First>> && (measured<R> && ...);
+
+template <class... R>
+using distance = common_type_t<ptrdiff_t, range_difference_t<R>...>;
+} // namespace detail_product
+
+/// Each combination of an element of the first range with one of each other
+/// range. The last range is the fastest, as in loops inside of loops.
+template <input_range First, class... V>
+  requires view<First> && detail_packs::are_forward_views<V...>
+class cartesian_product_view
+    : public view_interface<cartesian_product_view<First, V...>> {
+  template <bool Const> class iterator;
+  static constexpr bool simple =
+      detail_view::simple<First> && (detail_view::simple<V> && ...);
+
+  tuple<First, V...> bases_;
+
+  template <class Bases, size_t... I>
+  static constexpr auto count(Bases &bases, index_sequence<I...> /*all*/) {
+    using size =
+        common_type_t<size_t,
+                      decltype(ranges::size(headstart::get<I>(bases)))...>;
+    return (static_cast<size>(ranges::size(headstart::get<I>(bases))) * ...);
+  }
+
+public:
+  cartesian_product_view() = default;
+  constexpr explicit cartesian_product_view(First first, V... others)
+      : bases_(static_cast<First &&>(first), static_cast<V &&>(others)...) {}
+
+  [[nodiscard]] constexpr iterator<false> begin()
+    requires(!simple)
+  {
+    return iterator<false>(*this);
+  }
+  [[nodiscard]] constexpr iterator<true> begin() const
+    requires detail_packs::are_ranges<const First, const V...>
+  {
+    return iterator<true>(*this);
+  }
+  [[nodiscard]] constexpr iterator<false> end()
+    requires(!simple && detail_product::has_end<First>)
+  {
+    return iterator<false>(*this).at_end();
+  }
+  [[nodiscard]] constexpr iterator<true> end() const
+    requires detail_product::has_end<const First> &&
+             detail_packs::are_ranges<const V...>
+  {
+    return iterator<true>(*this).at_end();
+  }
+  [[nodiscard]] constexpr default_sentinel_t end() const noexcept {
+    return default_sentinel;
+  }
+
+  [[nodiscard]] constexpr auto size()
+    requires detail_packs::are_sized<First, V...>
+  {
+    return count(bases_, index_sequence_for<First, V...>());
+  }
+  [[nodiscard]] constexpr auto size() const
+    requires detail_packs::are_sized<const First, const V...>
+  {
+    return count(bases_, index_sequence_for<First, V...>());
+  }
+};
+template <class... R>
+cartesian_product_view(R &&...) -> cartesian_product_view<views::all_t<R>...>;
+
+template <input_range First, class... V>
+  requires view<First> && detail_packs::are_forward_views<V...>
+template <bool Const>
+class cartesian_product_view<First, V...>::iterator
+    : public detail_walk::stepping<
+          iterator<Const>,
+          detail_product::distance<detail::maybe_const<Const, First>,
+                                   detail::maybe_const<Const, V>...>,
+          detail_product::find_strength<detail::maybe_const<Const, First>,
+                                        detail::maybe_const<Const, V>...>(),
+          detail::level::input> {
+  using parent = detail::maybe_const<Const, cartesian_product_view>;
+  using first = detail::maybe_const<Const, First>;
+  using all_places =
+      tuple<iterator_t<first>, iterator_t<detail::maybe_const<Const, V>>...>;
+  using all = index_sequence_for<First, V...>;
+  using others = index_sequence_for<V...>;
+  using level = detail::level;
+  static constexpr level strength =
+      detail_product::find_strength<first, detail::maybe_const<Const, V>...>();
+  using distance =
+      detail_product::distance<first, detail::maybe_const<Const, V>...>;
+
+  parent *parent_ = nullptr;
+  all_places places_ = all_places();
+
+  friend cartesian_product_view;
+  friend class iterator<!Const>;
+
+  template <size_t... I>
+  static constexpr all_places begins(parent &view,
+                                     index_sequence<I...> /*all*/) {
+    return all_places(ranges::begin(headstart::get<I>(view.bases_))...);
+  }
+  constexpr explicit iterator(parent &view)
+      : parent_(__builtin_addressof(view)),
+        places_(iterator::begins(view, all())) {}
+
+  template <size_t I> constexpr auto &base() const noexcept {
+    return headstart::get<I>(parent_->bases_);
+  }
+  template <size_t I> constexpr distance size() const {
+    return static_cast<distance>(ranges::size(base<I>()));
+  }
+  template <size_t... I>
+  constexpr bool is_over(index_sequence<I...> /*some*/) const {
+    return ((headstart::get<I>(places_) == ranges::end(base<I>())) || ...);
+  }
+  template <size_t... I>
+  constexpr bool has_empty(index_sequence<I...> /*others*/) const {
+    return (ranges::empty(base<I + 1>()) || ...);
+  }
+  /// From the beginning to the end. If one of the other ranges is empty, that
+  /// is the same place.
+  constexpr iterator at_end() && {
+    if (!has_empty(others())) {
+      headstart::get<0>(places_) = detail_product::end_of(base<0>());
+    }
+    return static_cast<iterator &&>(*this);
+  }
+
+  /// One step in the range I. Behind its end it begins again, and the range in
+  /// front of it takes the step.
+  template <size_t I = sizeof...(V)> constexpr void go_on() {
+    auto &at = headstart::get<I>(places_);
+    ++at;
+    if constexpr (I > 0) {
+      if (at == ranges::end(base<I>())) {
+        at = ranges::begin(base<I>());
+        go_on<I - 1>();
+      }
+    }
+  }
+  template <size_t I = sizeof...(V)> constexpr void go_back() {
+    auto &at = headstart::get<I>(places_);
+    if constexpr (I > 0) {
+      if (at == ranges::begin(base<I>())) {
+        at = detail_product::end_of(base<I>());
+        go_back<I - 1>();
+      }
+    }
+    --at;
+  }
+  /// So many steps in the range I. Each round through it is one step in the
+  /// range in front of it.
+  template <size_t I = sizeof...(V)> constexpr void jump(distance n) {
+    auto &at = headstart::get<I>(places_);
+    using step = iter_difference_t<tuple_element_t<I, all_places>>;
+    if constexpr (I == 0) {
+      at += static_cast<step>(n);
+    } else if (n != 0) {
+      const auto begin = ranges::begin(base<I>());
+      const distance there = static_cast<distance>(at - begin) + n;
+      const distance rest = there % size<I>();
+      const distance round = rest < 0 ? rest + size<I>() : rest;
+      at = begin + static_cast<step>(round);
+      jump<I - 1>((there - round) / size<I>());
+    }
+  }
+  /// How many elements lie between two places that are so far from each other
+  /// in the first range.
+  template <size_t... I>
+  constexpr distance measure(distance n, const all_places &from,
+                             index_sequence<I...> /*others*/) const {
+    ((n = (n * size<I + 1>()) +
+          static_cast<distance>(headstart::get<I + 1>(places_) -
+                                headstart::get<I + 1>(from))),
+     ...);
+    return n;
+  }
+  constexpr distance measure(const iterator &from) const {
+    return measure(static_cast<distance>(headstart::get<0>(places_) -
+                                         headstart::get<0>(from.places_)),
+                   from.places_, others());
+  }
+  constexpr distance measure_end() const {
+    return measure(static_cast<distance>(headstart::get<0>(places_) -
+                                         ranges::end(base<0>())),
+                   iterator::begins(*parent_, all()), others());
+  }
+
+  template <size_t... I>
+  constexpr auto show(index_sequence<I...> /*all*/) const {
+    return tuple<iter_reference_t<tuple_element_t<I, all_places>>...>(
+        *headstart::get<I>(places_)...);
+  }
+  template <size_t... I>
+  constexpr auto move_all(index_sequence<I...> /*all*/) const {
+    return tuple<iter_rvalue_reference_t<tuple_element_t<I, all_places>>...>(
+        ranges::iter_move(headstart::get<I>(places_))...);
+  }
+  template <size_t... I>
+  constexpr void exchange(const iterator &other,
+                          index_sequence<I...> /*all*/) const {
+    (ranges::iter_swap(headstart::get<I>(places_),
+                       headstart::get<I>(other.places_)),
+     ...);
+  }
+
+public:
+  using value_type = tuple<range_value_t<first>,
+                           range_value_t<detail::maybe_const<Const, V>>...>;
+
+  iterator() = default;
+  constexpr iterator(iterator<!Const> other)
+    requires Const
+                 && detail_packs::turn_into<
+                        tuple<iterator_t<First>, iterator_t<V>...>, all_places>
+      : parent_(other.parent_),
+        places_(static_cast<tuple<iterator_t<First>, iterator_t<V>...> &&>(
+            other.places_)) {}
+
+  [[nodiscard]] constexpr auto operator*() const { return show(all()); }
+  [[nodiscard]] constexpr auto operator[](distance n) const
+    requires(strength == level::random_access)
+  {
+    return *(*this + n);
+  }
+
+  using iterator::stepping::operator++;
+  using iterator::stepping::operator--;
+  constexpr iterator &operator++() {
+    go_on();
+    return *this;
+  }
+  constexpr iterator &operator--()
+    requires(strength >= level::bidirectional)
+  {
+    go_back();
+    return *this;
+  }
+  constexpr iterator &operator+=(distance n)
+    requires(strength == level::random_access)
+  {
+    jump(n);
+    return *this;
+  }
+  constexpr iterator &operator-=(distance n)
+    requires(strength == level::random_access)
+  {
+    jump(-n);
+    return *this;
+  }
+
+  [[nodiscard]] friend constexpr bool operator==(const iterator &a,
+                                                 const iterator &b)
+    requires equality_comparable<iterator_t<first>>
+  {
+    return a.places_ == b.places_;
+  }
+  [[nodiscard]] friend constexpr bool operator==(const iterator &it,
+                                                 default_sentinel_t) {
+    return it.is_over(all());
+  }
+  [[nodiscard]] friend constexpr bool operator<(const iterator &a,
+                                                const iterator &b)
+    requires(strength == level::random_access)
+  {
+    return a.places_ < b.places_;
+  }
+#if HEADSTART_SPACESHIP
+  template <same_as<iterator> It>
+    requires(strength == level::random_access)
+  [[nodiscard]] friend constexpr auto operator<=>(const It &a, const It &b)
+      -> detail::three_way_of<iter_difference_t<It>, iter_difference_t<It>> {
+    return (a - b) <=> iter_difference_t<It>(0);
+  }
+#endif
+
+  [[nodiscard]] friend constexpr distance operator-(const iterator &a,
+                                                    const iterator &b)
+    requires detail_product::knows_distance<iterator_t<first>, first,
+                                            detail::maybe_const<Const, V>...>
+  {
+    return a.measure(b);
+  }
+  [[nodiscard]] friend constexpr distance operator-(const iterator &it,
+                                                    default_sentinel_t)
+    requires detail_product::knows_distance<sentinel_t<first>, first,
+                                            detail::maybe_const<Const, V>...>
+  {
+    return it.measure_end();
+  }
+  [[nodiscard]] friend constexpr distance operator-(default_sentinel_t,
+                                                    const iterator &it)
+    requires detail_product::knows_distance<sentinel_t<first>, first,
+                                            detail::maybe_const<Const, V>...>
+  {
+    return -it.measure_end();
+  }
+
+  [[nodiscard]] friend constexpr auto iter_move(const iterator &it) noexcept(
+      detail_packs::move_quietly<all_places>) {
+    return it.move_all(all());
+  }
+  friend constexpr void
+  iter_swap(const iterator &a,
+            const iterator &b) noexcept(detail_packs::swap_quietly<all_places>)
+    requires detail_packs::can_swap<all_places>
+  {
+    a.exchange(b, all());
+  }
+};
+
+namespace views {
+namespace detail_product {
+struct maker {
+  /// Of no range at all there is one combination, with nothing in it.
+  template <class None = tuple<>>
+  [[nodiscard]] constexpr single_view<None> operator()() const {
+    return single_view<None>(None());
+  }
+  template <class First, class... R>
+    requires detail_packs::become_input_views<First> &&
+             detail_packs::become_forward_views<R...>
+  [[nodiscard]] constexpr auto operator()(First &&first, R &&...others) const {
+    return cartesian_product_view<all_t<First>, all_t<R>...>(
+        views::all(static_cast<First &&>(first)),
+        views::all(static_cast<R &&>(others))...);
+  }
+};
+} // namespace detail_product
+/// Each element of the first range with each element of all others:
+///
+///     for (auto [x, y] : hs::views::cartesian_product(rows, columns)) { ... }
+inline constexpr detail_product::maker cartesian_product{};
+} // namespace views
+
+} // namespace ranges
+} // namespace HEADSTART_ABI
+} // namespace headstart
+#endif
+
+#endif

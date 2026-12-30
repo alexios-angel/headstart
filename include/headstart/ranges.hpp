@@ -11,6 +11,7 @@
 #include "detail/all_view.hpp"
 #include "detail/as_const_view.hpp"
 #include "detail/as_rvalue_view.hpp"
+#include "detail/cartesian_product_view.hpp"
 #include "detail/chunk_by_view.hpp"
 #include "detail/chunk_view.hpp"
 #include "detail/common_view.hpp"

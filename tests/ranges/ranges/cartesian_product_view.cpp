@@ -1,0 +1,187 @@
+// Each element of a range with each element of others.
+// needs: c++20
+#include "../../algorithms/kinds.hpp"
+#include "digits.hpp"
+#include "digits_of_tuples.hpp"
+#include "like_std.hpp"
+
+#include <headstart/ranges.hpp>
+#include <headstart/utility.hpp>
+
+namespace hs = headstart;
+namespace hr = headstart::ranges;
+namespace views = hs::views;
+using hs::same_as;
+using hs::detail::level;
+
+namespace {
+/// Three ranges of 1, 2 and so on have this combination at the place n, if the
+/// last two are so long.
+constexpr int combination(int n, int second, int third) {
+  return 111 + n / (second * third) * 100 + n / third % second * 10 + n % third;
+}
+/// Whether a product of three such ranges shows all of them.
+template <class Product>
+constexpr bool shows(Product &&product, int first, int second, int third) {
+  int n = 0;
+  for (auto &&one : product) {
+    if (digits_of_tuple(one) != combination(n, second, third)) {
+      return false;
+    }
+    ++n;
+  }
+  return n == first * second * third;
+}
+} // namespace
+
+CONSTEXPR_TEST(ranges, cartesian_product_shows_each_combination) {
+  int one[] = {1, 2};
+  int other[] = {3, 4};
+  CHECK_EQ(digits_of_tuples(views::cartesian_product(one, other)), 13142324);
+  CHECK_EQ(digits_of_tuples(views::cartesian_product(one)), 12);
+  CHECK(shows(views::cartesian_product(views::iota(1, 4), views::iota(1, 3),
+                                       views::iota(1, 5)),
+              3, 2, 4));
+  CHECK_EQ(views::cartesian_product(one, other, one).size(), 8U);
+  CHECK_EQ(views::cartesian_product().size(), 1U);
+  // This view has to look for its beginning, so it is no range if constant.
+  auto late = one | views::drop_while([](int n) { return n < 2; });
+  CHECK_EQ(views::cartesian_product(late, other).size(), 2U);
+  static_assert(same_as<hr::range_value_t<decltype(views::cartesian_product())>,
+                        hs::tuple<>>);
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_with_an_empty_range_is_empty) {
+  int one[] = {1, 2};
+  const auto none = views::empty<int>;
+  const auto check = [](auto product) {
+    CHECK(product.begin() == product.end() && product.empty());
+    CHECK_EQ(product.size(), 0U);
+    CHECK_EQ(product.end() - product.begin(), 0);
+    CHECK(product.begin() + 0 == product.end());
+  };
+  check(views::cartesian_product(none, one));
+  check(views::cartesian_product(one, none));
+  check(views::cartesian_product(one, none, one));
+  check(views::cartesian_product(one, one, none));
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_takes_ranges_of_each_kind) {
+  int numbers[] = {1, 2, 3};
+  kinds::each<level::input>([&](auto make) {
+    const auto first = hr::subrange(make(numbers), make(numbers + 2));
+    const auto open = views::counted(make(numbers), 2);
+    CHECK(shows(views::cartesian_product(first, numbers, numbers), 2, 3, 3));
+    CHECK(shows(views::cartesian_product(open, numbers, numbers), 2, 3, 3));
+  });
+  kinds::each<level::forward>([&](auto make) {
+    const auto all = hr::subrange(make(numbers), make(numbers + 2));
+    const auto open = views::counted(make(numbers), 2);
+    CHECK(shows(views::cartesian_product(numbers, all, open), 3, 2, 2));
+    CHECK(shows(views::cartesian_product(numbers, open, all), 3, 2, 2));
+  });
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_goes_back) {
+  int numbers[] = {1, 2, 3};
+  kinds::each<level::bidirectional>([&](auto make) {
+    const auto all = hr::subrange(make(numbers), make(numbers + 3));
+    const auto two = hr::subrange(make(numbers), make(numbers + 2));
+    const auto product = views::cartesian_product(two, all, two);
+    auto it = product.end();
+    for (int n = 12; n-- > 0;) {
+      CHECK_EQ(digits_of_tuple(*--it), combination(n, 3, 2));
+    }
+    CHECK(it == product.begin());
+  });
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_jumps) {
+  int numbers[] = {1, 2, 3};
+  const auto product =
+      views::cartesian_product(views::iota(1, 3), numbers, views::iota(1, 3));
+  CHECK_EQ(product.end() - product.begin(), 12);
+  for (int from = 0; from <= 12; ++from) {
+    for (int to = 0; to < 12; ++to) {
+      auto it = product.begin() + from;
+      CHECK_EQ(digits_of_tuple(it[to - from]), combination(to, 3, 2));
+      it -= from - to;
+      CHECK_EQ(it - (product.begin() + from), to - from);
+      CHECK_EQ(it < product.begin() + from, to < from);
+      CHECK_EQ(it == product.begin() + from, to == from);
+    }
+  }
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_can_be_without_an_end) {
+  int numbers[] = {1, 2, 3};
+  const auto product = views::cartesian_product(views::iota(1), numbers);
+  auto it = product.begin() + 7;
+  CHECK_EQ(digits_of_tuple(*it), 32);
+  CHECK(it != product.end());
+  static_assert(same_as<decltype(product.end()), hs::default_sentinel_t>);
+
+  const kinds::maker<hs::forward_iterator_tag> make;
+  const auto open =
+      views::cartesian_product(views::counted(make(numbers), 2), numbers);
+  CHECK_EQ(open.end() - open.begin(), 6);
+  CHECK_EQ(open.begin() - open.end(), -6);
+  CHECK_EQ(++open.begin() - open.end(), -5);
+  CHECK_EQ(++open.begin() - open.begin(), 1);
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_gives_the_elements_themselves) {
+  int one[] = {1, 2};
+  int other[] = {3, 4};
+  const auto product = views::cartesian_product(one, other);
+  hr::iter_swap(product.begin(), product.begin() + 3);
+  CHECK_EQ(digits(one), 21);
+  CHECK_EQ(digits(other), 43);
+  CHECK_EQ(digits_of_tuple(hr::iter_move(product.begin())), 24);
+  for (auto [a, b] : product) {
+    b += a;
+  }
+  CHECK_EQ(digits(other), 76);
+}
+
+CONSTEXPR_TEST(ranges, cartesian_product_can_be_constant) {
+  auto one = views::cartesian_product(views::single(7), views::iota(1, 3));
+  const auto &constant = one;
+  decltype(constant.begin()) it;
+  it = one.begin();
+  CHECK(it == constant.begin() && it != constant.end());
+  CHECK_EQ(digits_of_tuples(constant), 7172);
+}
+
+namespace {
+template <class... R>
+concept multiplies =
+    requires(R... ranges) { views::cartesian_product(ranges...); };
+template <class Tag> using walks = hr::subrange<kinds::walker<int, Tag>>;
+using numbers = hr::subrange<int *>;
+static_assert(multiplies<numbers, numbers> && !multiplies<numbers, int>);
+static_assert(multiplies<walks<std::input_iterator_tag>, numbers>);
+static_assert(!multiplies<numbers, walks<std::input_iterator_tag>>);
+static_assert(
+    same_as<hr::range_reference_t<hr::cartesian_product_view<numbers, numbers>>,
+            hs::tuple<int &, int &>>);
+
+using place = hr::iterator_t<hr::cartesian_product_view<numbers, numbers>>;
+static_assert(noexcept(hr::iter_move(hs::declval<place &>())));
+static_assert(noexcept(hr::iter_swap(hs::declval<place &>(),
+                                     hs::declval<place &>())));
+
+#if HEADSTART_ASKS_STD && __cpp_lib_ranges_cartesian_product
+template <class... It> consteval bool is_like_std() {
+  return like_std::have_alike_parts<
+      hr::cartesian_product_view<hr::subrange<It>...>,
+      std::ranges::cartesian_product_view<std::ranges::subrange<It>...>>();
+}
+template <class Tag> using step = kinds::walker<int, Tag>;
+static_assert(is_like_std<int *, int *>());
+static_assert(is_like_std<step<std::forward_iterator_tag>, int *>());
+static_assert(is_like_std<int *, step<std::forward_iterator_tag>>());
+static_assert(is_like_std<step<std::bidirectional_iterator_tag>, int *>());
+static_assert(is_like_std<int *, step<std::bidirectional_iterator_tag>>());
+#endif
+} // namespace
