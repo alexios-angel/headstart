@@ -16,18 +16,30 @@ constexpr int numbers[] = {1, 2, 3, 4, 5};
 struct point {
   int x;
 };
-/// A container with the least that these functions need.
-struct box {
+/// A container with the least that these functions need. Its own may promise
+/// that they don't throw.
+template <bool IsSure> struct any_box {
+  using back = hs::reverse_iterator<int *>;
+  using fixed_back = hs::reverse_iterator<const int *>;
   int values[3] = {7, 8, 9};
-  constexpr int *begin() { return values; }
-  constexpr const int *begin() const { return values; }
-  constexpr int *end() { return values + 3; }
-  constexpr const int *end() const { return values + 3; }
-  constexpr int *data() { return values; }
-  constexpr const int *data() const { return values; }
-  constexpr unsigned size() const { return 3; }
-  constexpr bool empty() const { return false; }
+  constexpr int *begin() noexcept(IsSure) { return values; }
+  constexpr const int *begin() const noexcept(IsSure) { return values; }
+  constexpr int *end() noexcept(IsSure) { return values + 3; }
+  constexpr const int *end() const noexcept(IsSure) { return values + 3; }
+  constexpr back rbegin() noexcept(IsSure) { return back(values + 3); }
+  constexpr fixed_back rbegin() const noexcept(IsSure) {
+    return fixed_back(values + 3);
+  }
+  constexpr back rend() noexcept(IsSure) { return back(values); }
+  constexpr fixed_back rend() const noexcept(IsSure) {
+    return fixed_back(values);
+  }
+  constexpr int *data() noexcept(IsSure) { return values; }
+  constexpr const int *data() const noexcept(IsSure) { return values; }
+  constexpr unsigned size() const noexcept(IsSure) { return 3; }
+  constexpr bool empty() const noexcept(IsSure) { return false; }
 };
+using box = any_box<false>;
 } // namespace
 
 CONSTEXPR_TEST(iterator, goes_from_back_to_front) {
@@ -93,6 +105,38 @@ CONSTEXPR_TEST(iterator, access_to_containers_and_arrays) {
   CHECK_EQ(*hs::crbegin(numbers), 5);
   CHECK_EQ(*(hs::crend(numbers) - 1), 1);
 }
+
+CONSTEXPR_TEST(iterator, access_from_the_back) {
+  box b;
+  const box &c = b;
+  CHECK_EQ(*hs::rbegin(b), 9);
+  CHECK_EQ(*hs::rbegin(c), 9);
+  CHECK_EQ(hs::rend(b) - hs::rbegin(b), 3);
+  CHECK_EQ(hs::rend(c) - hs::crbegin(b), 3);
+  CHECK(hs::crend(b) == hs::rend(c));
+}
+
+namespace {
+/// How many of the functions promise for a container that they don't throw.
+template <class C> constexpr int count_promises(C b) {
+  const C &c = b;
+  const bool promises[] = {
+      noexcept(hs::begin(b)),  noexcept(hs::begin(c)),   noexcept(hs::end(b)),
+      noexcept(hs::end(c)),    noexcept(hs::cbegin(c)),  noexcept(hs::cend(c)),
+      noexcept(hs::rbegin(b)), noexcept(hs::rbegin(c)),  noexcept(hs::rend(b)),
+      noexcept(hs::rend(c)),   noexcept(hs::crbegin(c)), noexcept(hs::crend(c)),
+      noexcept(hs::size(c)),   noexcept(hs::ssize(c)),   noexcept(hs::empty(c)),
+      noexcept(hs::data(b)),   noexcept(hs::data(c)),
+  };
+  int count = 0;
+  for (const bool is_sure : promises) {
+    count += is_sure ? 1 : 0;
+  }
+  return count;
+}
+} // namespace
+static_assert(count_promises(any_box<true>()) == 17);
+static_assert(count_promises(box()) == 0);
 
 CONSTEXPR_TEST(iterator, access_to_lists) {
   const std::initializer_list<int> list = {1, 2, 3};

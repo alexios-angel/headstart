@@ -16,12 +16,14 @@ inline namespace HEADSTART_ABI {
 
 /// Where a container or an array begins, and where it ends.
 template <class C, class... Never>
-[[nodiscard]] constexpr auto begin(C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+begin(C &c, detail::never<Never>...) noexcept(noexcept(c.begin()))
     -> decltype(c.begin()) {
   return c.begin();
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto begin(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+begin(const C &c, detail::never<Never>...) noexcept(noexcept(c.begin()))
     -> decltype(c.begin()) {
   return c.begin();
 }
@@ -31,12 +33,14 @@ template <class T, size_t N, class... Never>
   return array;
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto end(C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+end(C &c, detail::never<Never>...) noexcept(noexcept(c.end()))
     -> decltype(c.end()) {
   return c.end();
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto end(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+end(const C &c, detail::never<Never>...) noexcept(noexcept(c.end()))
     -> decltype(c.end()) {
   return c.end();
 }
@@ -47,24 +51,29 @@ template <class T, size_t N, class... Never>
 }
 /// The same for iterators that only read.
 template <class C, class... Never>
-[[nodiscard]] constexpr auto cbegin(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+cbegin(const C &c,
+       detail::never<Never>...) noexcept(noexcept(headstart::begin(c)))
     -> decltype(headstart::begin(c)) {
   return headstart::begin(c);
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto cend(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+cend(const C &c, detail::never<Never>...) noexcept(noexcept(headstart::end(c)))
     -> decltype(headstart::end(c)) {
   return headstart::end(c);
 }
 
 /// The same from the back to the front.
 template <class C, class... Never>
-[[nodiscard]] constexpr auto rbegin(C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+rbegin(C &c, detail::never<Never>...) noexcept(noexcept(c.rbegin()))
     -> decltype(c.rbegin()) {
   return c.rbegin();
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto rbegin(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+rbegin(const C &c, detail::never<Never>...) noexcept(noexcept(c.rbegin()))
     -> decltype(c.rbegin()) {
   return c.rbegin();
 }
@@ -79,12 +88,14 @@ rbegin(std::initializer_list<T> list, detail::never<Never>...) noexcept {
   return reverse_iterator<const T *>(list.end());
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto rend(C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+rend(C &c, detail::never<Never>...) noexcept(noexcept(c.rend()))
     -> decltype(c.rend()) {
   return c.rend();
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto rend(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+rend(const C &c, detail::never<Never>...) noexcept(noexcept(c.rend()))
     -> decltype(c.rend()) {
   return c.rend();
 }
@@ -99,19 +110,24 @@ rend(std::initializer_list<T> list, detail::never<Never>...) noexcept {
   return reverse_iterator<const T *>(list.begin());
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto crbegin(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+crbegin(const C &c,
+        detail::never<Never>...) noexcept(noexcept(headstart::rbegin(c)))
     -> decltype(headstart::rbegin(c)) {
   return headstart::rbegin(c);
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto crend(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+crend(const C &c,
+      detail::never<Never>...) noexcept(noexcept(headstart::rend(c)))
     -> decltype(headstart::rend(c)) {
   return headstart::rend(c);
 }
 
 /// How many elements a container or an array has.
 template <class C, class... Never>
-[[nodiscard]] constexpr auto size(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+size(const C &c, detail::never<Never>...) noexcept(noexcept(c.size()))
     -> decltype(c.size()) {
   return c.size();
 }
@@ -122,7 +138,8 @@ template <class T, size_t N, class... Never>
 }
 /// The same with a sign, so that it can be compared with an int.
 template <class C, class... Never>
-[[nodiscard]] constexpr auto ssize(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+ssize(const C &c, detail::never<Never>...) noexcept(noexcept(c.size()))
     -> conditional_t<(sizeof(c.size()) > sizeof(ptrdiff_t)), long long,
                      ptrdiff_t> {
   return static_cast<conditional_t<(sizeof(c.size()) > sizeof(ptrdiff_t)),
@@ -134,7 +151,8 @@ template <class T, size_t N, class... Never>
   return static_cast<ptrdiff_t>(N);
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto empty(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+empty(const C &c, detail::never<Never>...) noexcept(noexcept(c.empty()))
     -> decltype(c.empty()) {
   return c.empty();
 }
@@ -151,12 +169,14 @@ template <class T, class... Never>
 
 /// Where the elements are in memory, if they are side by side.
 template <class C, class... Never>
-[[nodiscard]] constexpr auto data(C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+data(C &c, detail::never<Never>...) noexcept(noexcept(c.data()))
     -> decltype(c.data()) {
   return c.data();
 }
 template <class C, class... Never>
-[[nodiscard]] constexpr auto data(const C &c, detail::never<Never>...)
+[[nodiscard]] constexpr auto
+data(const C &c, detail::never<Never>...) noexcept(noexcept(c.data()))
     -> decltype(c.data()) {
   return c.data();
 }
