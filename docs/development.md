@@ -46,6 +46,29 @@ names all areas and all jobs of CI, and `./check --job gcc-10` does what that jo
 7. Names are those of the standard, in lower case. What isn't for users is in the namespace
    `detail`. Macros begin with `HEADSTART_`.
 
+## Traps
+
+Each of these has cost somebody an hour. `./check` finds most of them, but not what to do.
+
+- `const bool now = is_constant_evaluated();` is true for ever, because a compiler works out the
+  value of a `const` variable while it compiles. Ask inside of an `if`.
+- A function that isn't a template makes everything that it calls as soon as the header is read. In
+  front of a function with a loop, `template <int = 0>` halves what it costs.
+- GCC refuses a builtin such as `__underlying_type(T)` in the type of a function. As the default of
+  a template parameter it works.
+- `member_()` for an empty member with `HEADSTART_NO_UNIQUE_ADDRESS` at the front of a class clears
+  the whole object in a constant of GCC 12. Leave it out, or put the member last.
+- In a constant, clang 11 ends a parameter that was handed over by value as it was at the start.
+  Take a `T &&` if the function moves something out of it.
+- clang 11 and GCC 11 can't read a `mutable` member in a constant.
+- In C++17, clang registers the end of each global whose destructor somebody has written, which
+  needs a C++ library. `[[clang::no_destroy]]` keeps it from doing so.
+- A placement `new` that says `noexcept` makes compilers test every result for null. Ours doesn't.
+- `headstart::swap(a, b)` doesn't find a `swap` that is only a friend in a class. Declare it outside
+  as well.
+- Two headers with the same name in `detail` only break a file that includes both. So `./check` has
+  one file that includes all of them.
+
 ## Tests
 
 They are written with GoogleTest, and most run twice: in a constant, while they compile, and again

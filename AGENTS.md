@@ -1,18 +1,33 @@
 # Instructions for AI assistants
 
-- Read `docs/development.md` first. It has the map, the rules for headers and how a test looks.
+- Read `docs/development.md` first. It has the map, the rules for headers, how a test looks, and
+  the traps of compilers that have cost others hours.
 - Run `./check` before you say that something works. CI runs the same script. While you work,
   `./check AREA` is quicker, and `./check --list` names the areas.
-- No header includes a header of the standard library, but for `<new>`, `<initializer_list>`,
-  `<compare>`, `<typeinfo>` and `<coroutine>`. Tests may.
-- A public name, its type, its `noexcept` and its `constexpr` are promises. Look them up in the
-  standard or on cppreference, not in memory.
-- Everything is constexpr, and is tested in a constant as well as at run time. What can't be
-  goes into `docs/not-constexpr.md`, with the rule or the fault of a compiler that is in the way.
 - Break new code on purpose, and see that a test notices.
 - Measure what a header costs with `tools/cost.py NAME` before you commit it.
 - Run `tools/status.py` when a header has got new names, and add a line to
   `docs/release-notes.md` when a user would notice the change.
+
+## What has to stay true
+
+- Everything works in C++17 and later, with GCC 10, clang 11, MSVC 14.28, Xcode 12.3 and everything
+  newer. The code and the types are the same in each C++, so files of different ones can be linked.
+- No header includes a header of the standard library, but for `<new>`, `<initializer_list>`,
+  `<compare>`, `<typeinfo>` and `<coroutine>`, and it works where these are missing, too. Tests may.
+- No public header includes another one. What two of them need is in `detail/`, and each name there
+  exists once in all headers.
+- Only `system/` and `arch/` ask for the system or the processor. A new one is one file there and
+  one line in the header that chooses.
+- A name of the standard means here what it means there. Its type, its `noexcept` and its
+  `constexpr` are promises: look them up in the standard or on cppreference, not in memory.
+- Everything is constexpr, and is tested in a constant as well as at run time. What can't be goes
+  into `docs/not-constexpr.md`, with the rule or the fault of a compiler that is in the way.
+- No program runs slower for that. `is_constant_evaluated()` chooses between the two ways.
+- A header costs the compiler at most half of what the one of the standard library costs, and
+  should cost a quarter.
+- An option that changes code changes the name of the inline namespace.
+- What is in `ctc/` belongs to compile-time-containers and stays as it is.
 
 ## Commits
 
