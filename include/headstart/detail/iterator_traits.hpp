@@ -375,8 +375,6 @@ inline constexpr level level_of<T *> =
 /// Keeps a template with this parameter out for all but iterators.
 template <class It>
 using if_reads = enable_if_t<(level_of<It> >= level::input), int>;
-template <class It>
-using if_forward = enable_if_t<(level_of<It> >= level::forward), int>;
 } // namespace detail
 
 #if HEADSTART_CONCEPTS
