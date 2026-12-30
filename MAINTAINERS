@@ -286,6 +286,12 @@ S:	Complete
 F:	include/headstart/shared_mutex.hpp
 T:	tests/threads/shared_mutex
 
+NOTICES BETWEEN THREADS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/condition_variable.hpp
+T:	tests/threads/condition_variable
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete

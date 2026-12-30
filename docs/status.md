@@ -17,6 +17,7 @@ from the code.
 | `<cmath>` | 189 of 189 | 1 of 1 |  |  |  |
 | `<compare>` |  | 16 of 16 |  |  |  |
 | `<concepts>` |  | 31 of 31 |  |  |  |
+| `<condition_variable>` | 3 of 4 |  |  |  | `notify_all_at_thread_exit` |
 | `<cstddef>` | 6 of 6 |  |  |  |  |
 | `<cstdint>` | 28 of 28 |  |  |  |  |
 | `<cstring>` | 23 of 23 |  |  |  |  |

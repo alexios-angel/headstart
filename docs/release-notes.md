@@ -32,6 +32,8 @@ The first version. [status.md](status.md) lists what it has.
   an error that names what it waits for.
 - `<mutex>` and `<shared_mutex>` work in a constant, too. There is only one thread there, so a wait
   that nobody can end is an error that names what it waits for.
+- `<mutex>`, `<shared_mutex>` and `<condition_variable>` work in a constant, too. There is only one
+  thread there, so a wait that nobody can end is an error that names what it waits for.
   - A wait with an end takes any duration and point in time that has the members of those in
     `<chrono>`, so also those of `std`.
   - As with `<atomic>`, only x86-64 was tried on a real processor.
