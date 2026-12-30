@@ -193,6 +193,25 @@ template <class... T> struct variant_storage {
           static_cast<type_at<index> &&>(detail::look_up<index>(other.room)));
     });
   }
+  /// Swaps two values of different types, or a value with none.
+  constexpr void exchange(variant_storage &other) {
+    if (other.which == none) {
+      other.make_from(static_cast<variant_storage &&>(*this));
+      reset();
+    } else {
+      other.with_index([&](auto at) {
+        // It isn't a variant, because GCC doesn't see which type that one has,
+        // and warns of the others.
+        using type = type_at<decltype(at)::value>;
+        type old(static_cast<type &&>(
+            detail::look_up<decltype(at)::value>(other.room)));
+        other.reset();
+        other.make_from(static_cast<variant_storage &&>(*this));
+        reset();
+        make<decltype(at)::value>(static_cast<type &&>(old));
+      });
+    }
+  }
   constexpr void assign_from(const variant_storage &other) {
     if (other.which == none) {
       reset();

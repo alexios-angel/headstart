@@ -64,7 +64,7 @@ template <hs::size_t I> constexpr bool finds() {
 } // namespace
 
 static_assert(sizeof(hs::variant<bool, char>) == 2);
-static_assert(sizeof(number) == 2 * sizeof(double));
+static_assert(sizeof(number) == sizeof(double) + alignof(double));
 static_assert(hs::is_trivially_copyable_v<number>);
 static_assert(hs::is_trivially_destructible_v<number>);
 static_assert(!hs::is_trivially_copyable_v<owner>);
@@ -213,5 +213,10 @@ TEST(variant, has_no_value_after_a_failure) {
   CHECK_EQ(hs::get<0>(v), 4);
   v = copy;
   CHECK(v.valueless_by_exception());
+  hs::variant<int, breaks> w = 5;
+  w.swap(v);
+  CHECK(w.valueless_by_exception() && hs::get<0>(v) == 5);
+  w.swap(v);
+  CHECK(v.valueless_by_exception() && hs::get<0>(w) == 5);
 }
 #endif

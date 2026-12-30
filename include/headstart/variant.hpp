@@ -238,11 +238,7 @@ public:
   constexpr void swap(variant &other) noexcept((
       (is_nothrow_constructible_v<T, T> && is_nothrow_swappable_v<T>) && ...)) {
     if (this->which != other.which) {
-      variant old(static_cast<variant &&>(other));
-      other.reset();
-      other.make_from(static_cast<variant &&>(*this));
-      this->reset();
-      this->make_from(static_cast<variant &&>(old));
+      this->exchange(other);
     } else if (!valueless_by_exception()) {
       detail::at_index<void, sizeof...(T)>(this->which, [&](auto at) {
         constexpr size_t index = decltype(at)::value;
