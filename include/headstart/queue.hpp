@@ -4,6 +4,7 @@
 #include "deque.hpp"
 #include "detail/adaptor.hpp"
 #include "detail/heap.hpp"
+#include "detail/operations.hpp"
 #include "vector.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
