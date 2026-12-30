@@ -231,6 +231,20 @@ template <class T> constexpr char *write_number(char *to, T value) noexcept {
   }
 }
 
+/// The value of each character as a digit. '$' is 36, and no digit of any base.
+inline constexpr char digit_values[] =
+    "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\0\1\2\3\4\5\6\7\10\11"
+    "$$$$$$$\12\13\14\15\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36"
+    "\37\40\41\42\43$$$$$$\12\13\14\15\16\17\20\21\22\23\24\25\26\27\30\31"
+    "\32\33\34\35\36\37\40\41\42\43$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
+    "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
+    "$$$$$$$$$$$$$$$$$$$$$$$";
+
+constexpr unsigned digit_value(char letter) noexcept {
+  return static_cast<unsigned>(
+      digit_values[static_cast<unsigned char>(letter)]);
+}
+
 /// What was read: the number, the place behind it, and whether it was too
 /// large for its type.
 template <class T> struct number_read {
@@ -254,6 +268,9 @@ constexpr bool append_digits(T &value, uint64 factor, uint64 more) noexcept {
   }
 }
 
+/// '0' in each byte of a word.
+inline constexpr uint64 zero_digits = 0x3030303030303030;
+
 /// Eight characters as one number, the first one in its lowest byte.
 constexpr uint64 load_word(const char *from) noexcept {
   uint64 word = 0;
@@ -265,6 +282,12 @@ constexpr uint64 load_word(const char *from) noexcept {
   }
   detail::copy_bytes(&word, from, 8);
   return HEADSTART_BIG_ENDIAN ? detail::swap_bytes(word) : word;
+}
+/// The opposite of load_word(), also for fewer characters.
+template <size_t Count = 8>
+inline void store_word(char *to, uint64 word) noexcept {
+  word = HEADSTART_BIG_ENDIAN ? detail::swap_bytes(word) : word;
+  detail::copy_bytes(to, &word, Count);
 }
 /// How many digits a word begins with, times 8. Each byte has the bits of '0'
 /// taken away, so that digits are below 10.
@@ -281,6 +304,19 @@ constexpr uint64 join_digits(uint64 word) noexcept {
   return (((word & mask) * (100 + (1000000ULL << 32U))) +
           (((word >> 16U) & mask) * (1 + (10000ULL << 32U)))) >>
          32U;
+}
+
+/// The opposite of join_digits(), for a value below 10^8. It becomes two
+/// numbers below 10^4, then four below 100, then the digits. Each time a
+/// multiplication divides, with a factor that is right for all values that
+/// there can be.
+constexpr uint64 spread_digits(uint64 value) noexcept {
+  const uint64 upper = (value * 109951163) >> 40U; // value / 10^4
+  value = (value << 32U) - (upper * ((10000ULL << 32U) - 1));
+  const uint64 hundreds = ((value * 10486) >> 20U) & 0x0000007f0000007fULL;
+  value = (value << 16U) - (hundreds * ((100U << 16U) - 1));
+  const uint64 tens = ((value * 103) >> 10U) & 0x000f000f000f000fULL;
+  return (value << 8U) - (tens * ((10U << 8U) - 1));
 }
 
 /// Reads digits as far as they go. There must be less than 20.
@@ -309,7 +345,7 @@ constexpr number_read<T> read_digits(const char *at, const char *end) noexcept {
   }
   number_read<T> all{at, 0, false};
   while (!__builtin_is_constant_evaluated() && end - all.end >= 8) {
-    const uint64 word = detail::load_word(all.end) ^ 0x3030303030303030;
+    const uint64 word = detail::load_word(all.end) ^ zero_digits;
     const int bits = detail::count_digit_bits(word);
     if (bits == 0) {
       return all;

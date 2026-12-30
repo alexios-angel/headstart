@@ -709,6 +709,65 @@ constexpr wide_number power_of_ten(int exponent) noexcept {
   return {detail::load_word(at + 8), low};
 }
 
+/// mantissa * 10^power, which is high * 2^exponent and 128 bits more below it.
+/// From 10^0 to 10^55 it is exact. Otherwise it may be too large, but by less
+/// than 1 in `low`, because the power is less than 1 too large.
+struct power_product {
+  uint64 high;
+  uint64 low;
+  uint64 lowest;
+  int exponent;
+  bool exact;
+};
+/// The mantissa has to have its first bit, so that `high` has its first or its
+/// second one.
+constexpr power_product multiply_by_power(uint64 mantissa, int power) noexcept {
+  const wide_number ten = detail::power_of_ten(power);
+  const wide_number upper = detail::multiply_wide(mantissa, ten.high);
+  const wide_number lower = detail::multiply_wide(mantissa, ten.low);
+  const uint64 low = upper.low + lower.high;
+  const uint64 high = upper.high + (low < upper.low ? 1 : 0);
+  const int exponent = detail::log2_of_power(power) + 1;
+  return {high, low, lower.low, exponent, power >= 0 && power <= 55};
+}
+
+/// How to round a number when its last 1 to 64 bits are cut off, and what is
+/// missing below them adds less than 2: 0 down, 1 up, and -1 if that isn't
+/// certain.
+constexpr int round_roughly(uint64 number, int places) noexcept {
+  const uint64 half = uint64{1} << static_cast<unsigned>(places - 1);
+  const uint64 rest = number & (half + half - 1);
+  if (rest - half + 1 <= 1) {
+    return -1; // it is `half` or one less
+  }
+  return rest > half ? 1 : 0;
+}
+
+/// How to round a product when 1 to 64 bits of `high` are cut off, and
+/// everything below them: 0 down, 1 up, and -1 if the product isn't exact
+/// enough to say it. In the middle the last bit that stays becomes even. `high`
+/// may be too small, but by less than `slack`.
+constexpr int round_product(const power_product &product, int places,
+                            uint64 slack) noexcept {
+  const auto last = static_cast<unsigned>(places - 1);
+  const uint64 half = uint64{1} << last;
+  const uint64 rest = product.high & (half + half - 1);
+  if (rest <= half && slack != 0 && rest + slack > half) {
+    return -1;
+  }
+  if (rest != half) {
+    return rest > half ? 1 : 0;
+  }
+  if (product.low != 0) {
+    return 1;
+  }
+  if (!product.exact) {
+    return -1;
+  }
+  const bool odd = ((product.high >> last) >> 1U) % 2 != 0;
+  return product.lowest != 0 || odd ? 1 : 0;
+}
+
 } // namespace detail
 } // namespace HEADSTART_ABI
 } // namespace headstart

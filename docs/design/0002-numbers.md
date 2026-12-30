@@ -23,12 +23,26 @@ long multiplication for each number, and is less exact.
 
 ## Writing
 
-- **The shortest text that reads back as the same number:** Schubfach. It needs three products of 64
-  and 128 bits, and is proven for all of `double`. `float` takes the same way with other limits.
-- **A given number of digits:** the number times a power of ten. For 10^0 to 10^55 the table is
-  exact, so ties are, too. Otherwise the product has an error that is known, and only when the
-  digits depend on it, the exact way decides.
-- **Base 16:** the bits themselves.
+- **The shortest text that reads back as the same number.** All decimal numbers between the middles to
+  both neighbours read back as it. From one middle to the other it is 0.1 to 1 of a power of ten. So
+  one whole multiple of that power is between them, and is the answer, or none is: then the answer
+  has one digit more, and is the nearest. One product with 128 bits of the power decides both.
+- **A given number of digits.** The number times a power of ten, with 64 bits of the power, and with
+  128 if that is too close to the middle between two digits. Both products say when they can't
+  decide. Then, and for more than 17 digits, the exact way does.
+- **Base 16.** The bits themselves.
+
+The one product leaves out less than 2^-64 of a unit. That is only enough because no number comes
+that close to a limit without lying on it. A search with exact whole numbers, through all exponents,
+finds the 23,041 numbers of `double` that are within 8,192 times 2^-64 of a middle:
+
+- The nearest middle to a neighbour is 2.157 times 2^-64 away. If a number lies exactly on one, both
+  sides of the comparison are rounded down alike, and an even mantissa decides.
+- For the last digit two numbers are closer to the middle between two digits than the product can
+  see: 1.3588129002659584e-245 and 1.3076622631878654e+65. The code takes the even digit there, and
+  that is right for both.
+
+The tests have these numbers. `float` takes the same way, and there every number was compared.
 
 A plain `to_chars(x)` takes the shorter one of `1e+20` and `100000000000000000000`, and the second
 one if they are equally long. That is what all libraries do and what C++17 to C++26 ask for. A newer
@@ -41,6 +55,10 @@ The first 19 digits make a number of 64 bits, which is multiplied by the power o
 (Eisel and Lemire). If the rest of the product is too close to the middle between two numbers, or if
 there are more digits and they matter, the text is compared with the digits of that middle, one by
 one. No step uses floating point, so the rounding mode doesn't matter.
+
+At run time a quick way comes first. It takes eight characters at a time, and 64 bits of the power.
+What it isn't sure about, it leaves to the way above: more than 19 digits, a product near a middle,
+the smallest and the largest numbers, words and base 16.
 
 ## The exact way
 

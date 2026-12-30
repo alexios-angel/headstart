@@ -5,6 +5,7 @@
 #include "detail/digits.hpp"
 #include "detail/errc.hpp"
 #include "detail/raise.hpp"
+#include "detail/write_float.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -200,20 +201,6 @@ constexpr to_chars_result write_whole(char *first, char *last, T value,
   }
 }
 
-/// The value of each character as a digit. '$' is 36, and no digit of any base.
-inline constexpr char digit_values[] =
-    "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$\0\1\2\3\4\5\6\7\10\11"
-    "$$$$$$$\12\13\14\15\16\17\20\21\22\23\24\25\26\27\30\31\32\33\34\35\36"
-    "\37\40\41\42\43$$$$$$\12\13\14\15\16\17\20\21\22\23\24\25\26\27\30\31"
-    "\32\33\34\35\36\37\40\41\42\43$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
-    "$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$"
-    "$$$$$$$$$$$$$$$$$$$$$$$";
-
-constexpr unsigned digit_value(char letter) noexcept {
-  return static_cast<unsigned>(
-      digit_values[static_cast<unsigned char>(letter)]);
-}
-
 /// How many digits of a base always fit into 64 bits, from base 2 on.
 inline constexpr char sure_digits[] =
     "\100\50\40\33\30\26\25\24\23\22\21\21\20\20\20\17\17\17\16\16\16\16\15\15"
@@ -279,6 +266,70 @@ constexpr to_chars_result to_chars(char *first, char *last, T value,
   return detail::write_whole(first, last, size, negative, base);
 }
 to_chars_result to_chars(char *, char *, bool, int = 10) = delete;
+
+namespace detail {
+template <class T>
+HEADSTART_ALWAYS_INLINE constexpr to_chars_result
+to_float_chars(char *first, char *last, T value, chars_format format,
+               int precision) noexcept {
+  char *const end = detail::write_float(first, last, value, format, precision);
+  if (end == nullptr) {
+    return {last, errc::value_too_large};
+  }
+  return {end, no_error};
+}
+/// The type T, but a compiler doesn't know it before the template is used. So
+/// it doesn't make the functions for it either.
+template <int Never, class T> using when_used = enable_if_t<Never == 0, T>;
+/// A negative precision is as none for printf(): 6 digits, and in base 16 as
+/// many as there are.
+constexpr int real_precision(chars_format format, int precision) noexcept {
+  return precision < 0 && static_cast<int>(format) != 4 ? 6 : precision;
+}
+} // namespace detail
+
+/// Writes a floating-point number with the fewest digits from which
+/// from_chars() makes the same number again: with an exponent if that is
+/// shorter, and without one otherwise.
+template <int Never = 0>
+constexpr to_chars_result to_chars(char *first, char *last, float value) {
+  return detail::to_float_chars<detail::when_used<Never, float>>(
+      first, last, value, detail::no_format, -1);
+}
+template <int Never = 0>
+constexpr to_chars_result to_chars(char *first, char *last, double value) {
+  return detail::to_float_chars<detail::when_used<Never, double>>(
+      first, last, value, detail::no_format, -1);
+}
+/// The same in one form. The general one has an exponent if the number is below
+/// 0.0001 or from a million on.
+template <int Never = 0>
+constexpr to_chars_result to_chars(char *first, char *last, float value,
+                                   chars_format format) {
+  return detail::to_float_chars<detail::when_used<Never, float>>(
+      first, last, value, format, -1);
+}
+template <int Never = 0>
+constexpr to_chars_result to_chars(char *first, char *last, double value,
+                                   chars_format format) {
+  return detail::to_float_chars<detail::when_used<Never, double>>(
+      first, last, value, format, -1);
+}
+/// Writes a floating-point number as printf() does it with this precision: the
+/// nearest number with so many digits, and to an even last one in the middle.
+/// A negative precision counts as 6, and in base 16 as none.
+template <int Never = 0>
+constexpr to_chars_result to_chars(char *first, char *last, float value,
+                                   chars_format format, int precision) {
+  return detail::to_float_chars<detail::when_used<Never, float>>(
+      first, last, value, format, detail::real_precision(format, precision));
+}
+template <int Never = 0>
+constexpr to_chars_result to_chars(char *first, char *last, double value,
+                                   chars_format format, int precision) {
+  return detail::to_float_chars<detail::when_used<Never, double>>(
+      first, last, value, format, detail::real_precision(format, precision));
+}
 
 namespace detail {
 /// Turns what was read into the answer of from_chars().

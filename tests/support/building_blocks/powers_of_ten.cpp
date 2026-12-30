@@ -1,4 +1,5 @@
-// The table of the powers of ten, entry by entry, against exact numbers.
+// The table of the powers of ten, entry by entry, against exact numbers, and
+// how a product with one of them is rounded.
 #include "check.hpp"
 
 #include <headstart/detail/powers_of_ten.hpp>
@@ -76,4 +77,34 @@ CONSTEXPR_TEST(powers_of_ten, some_in_a_constant) {
   CHECK(is_right(23));
   CHECK_EQ(power_of_ten(-342).high >> 32U, 0xeef453d6ULL);
   CHECK_EQ(power_of_ten(324).high >> 32U, 0x9e19db92ULL);
+}
+
+// Four bits go. What stays of 0x4 is even, and what stays of 0x5 is odd.
+CONSTEXPR_TEST(powers_of_ten, rounds_a_product) {
+  using headstart::detail::round_product;
+  CHECK_EQ(round_product({0x47, 9, 9, 0, false}, 4, 0), 0);
+  CHECK_EQ(round_product({0x49, 0, 0, 0, false}, 4, 0), 1);
+  CHECK_EQ(round_product({0x48, 1, 0, 0, false}, 4, 0), 1);
+  // In the middle: exactly there, a little above it, or nobody knows.
+  CHECK_EQ(round_product({0x48, 0, 0, 0, true}, 4, 0), 0);
+  CHECK_EQ(round_product({0x58, 0, 0, 0, true}, 4, 0), 1);
+  CHECK_EQ(round_product({0x48, 0, 1, 0, true}, 4, 0), 1);
+  CHECK_EQ(round_product({0x48, 0, 1, 0, false}, 4, 0), -1);
+  // `high` can be 1 or 2 larger.
+  CHECK_EQ(round_product({0x47, 0, 0, 0, true}, 4, 1), 0);
+  CHECK_EQ(round_product({0x47, 0, 0, 0, true}, 4, 2), -1);
+  // All 64 bits go.
+  constexpr auto half = 0x8000000000000000;
+  CHECK_EQ(round_product({half, 0, 0, 0, true}, 64, 0), 0);
+  CHECK_EQ(round_product({half, 0, 1, 0, true}, 64, 0), 1);
+}
+
+CONSTEXPR_TEST(powers_of_ten, rounds_roughly) {
+  using headstart::detail::round_roughly;
+  CHECK_EQ(round_roughly(0x46, 4), 0);
+  CHECK_EQ(round_roughly(0x47, 4), -1);
+  CHECK_EQ(round_roughly(0x48, 4), -1);
+  CHECK_EQ(round_roughly(0x49, 4), 1);
+  CHECK_EQ(round_roughly(0x7ffffffffffffffe, 64), 0);
+  CHECK_EQ(round_roughly(0x8000000000000001, 64), 1);
 }
