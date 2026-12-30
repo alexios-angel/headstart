@@ -26,6 +26,7 @@
 #include "deque.hpp"
 #include "exception.hpp"
 #include "expected.hpp"
+#include "flat_map.hpp"
 #include "flat_set.hpp"
 #include "forward_list.hpp"
 #include "functional.hpp"

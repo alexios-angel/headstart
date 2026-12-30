@@ -232,6 +232,36 @@ int main() {
 0 1 3 
 ```
 
+A `flat_map` is a `map` that has its keys side by side in one vector and its values in another one.
+Such a container is small and quick to search, and slow to add to. So it is for what is made once and
+then looked up again and again. A `flat_set` has only the keys.
+
+```cpp
+#include <cstdio>
+#include <headstart/flat_map.hpp>
+#include <headstart/flat_set.hpp>
+
+namespace hs = headstart;
+
+int main() {
+  const hs::flat_map<int, const char *> answers = {{404, "not found"}, {200, "fine"}};
+  std::printf("404 means %s\n", answers.at(404));
+  for (const auto [number, text] : answers) {
+    std::printf("%d: %s\n", number, text);
+  }
+
+  const hs::flat_set<int> primes = {5, 2, 3, 2};
+  std::printf("%zu primes, from %d on\n", primes.size(), *primes.begin());
+}
+```
+
+```text
+404 means not found
+200: fine
+404: not found
+3 primes, from 2 on
+```
+
 ## Search and sort
 
 An algorithm takes the first element and the end of what it works on. That way each of them works

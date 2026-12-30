@@ -7,6 +7,7 @@
 #include "sorted.hpp"
 
 #include <headstart/compare.hpp>
+#include <headstart/flat_map.hpp>
 #include <headstart/flat_set.hpp>
 
 #include <memory> // Rows of what can't be made of nothing need it in a constant.
@@ -24,8 +25,10 @@
 template <class Test> HEADSTART_CONSTEXPR20 void with_each_flat(Test test) {
   headstart::flat_set<int> set;
   headstart::flat_multiset<int> multiset;
+  headstart::flat_map<int, int> map;
   test(set);
   test(multiset);
+  test(map);
 }
 
 /// What says to a container that elements are sorted.

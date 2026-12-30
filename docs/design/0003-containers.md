@@ -90,25 +90,29 @@ zeros at once, where we have to clear four pages, and needs 259 cycles instead o
 
 ## Flat containers
 
-A flat container keeps its elements in another one, sorted by their keys. It has nothing but this row,
-and all that it does is in two places:
+The flat containers keep their elements in others, sorted by their keys. A set has one row of keys, and
+a map has a second one with the values, so a search reads nothing but keys. Such a container has
+nothing but its rows, and all that it does is in two places:
 
 | File | What it has |
 |---|---|
 | `detail/flat.hpp` | everything that all of them have in common, and at its top what it asks of a class of rows |
-| `flat_set.hpp` | `key_row`, the class of rows of a set, and what only sets have |
+| `flat_set.hpp`, `flat_map.hpp` | `key_row` and `pair_rows`, the two classes of rows, and what only sets or only maps have |
 
-Above that is the layer `keyed_functions`, which trees and tables have, too. So `find` and `insert` exist
-once for all containers with keys.
+Above that are the layers `keyed_functions` and `map_functions`, which trees and tables have, too. So
+`find`, `insert` and `try_emplace` exist once for all containers with keys.
 
-- **A place is a number.** It still counts after the row got new memory. Only the functions that others
-  call take and give iterators.
+- **A place is a number.** It is the same in both rows, and it still counts after a row got new
+  memory. Only the functions that others call take and give iterators.
 - **An element is made before another one moves.** What it is made of may be a part of one that
   moves. And if it can't be made, nothing has happened yet.
 - **Up to eight new elements are put in their places one by one.** More are sorted first and then
-  merged with the old ones.
+  merged with the old ones from the back, so each one moves once. A map sorts its new elements as
+  pairs in memory of its own. If there is none, they go one by one, too.
+- **A map has no pairs in memory.** Its iterator gives a pair of two references, and `it->second`
+  needs an object that holds this pair for a moment: `detail/pair_iterator.hpp`.
 
-An exception could leave keys out of order. If only one element was to be added to a `vector` or a
-`deque`, and moves can't fail, it is taken back, and all is as before. In all other cases the container is
-empty then, which std allows, too, as nobody knows what a container of somebody else does when it fails.
-`order_guard` sees to both.
+An exception could leave a value without its key, or keys out of order. If only one element was to be
+added to a `vector` or a `deque`, and moves can't fail, it is taken back, and all is as before. In all
+other cases the container is empty then, which std allows, too, as nobody knows what a container of
+somebody else does when it fails. `order_guard` sees to both.

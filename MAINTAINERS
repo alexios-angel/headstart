@@ -417,3 +417,10 @@ F:	include/headstart/flat_set.hpp
 F:	tests/containers/flats.hpp
 T:	tests/containers/flat_set
 D:	docs/design/0003-containers.md
+
+FLAT_MAP
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/flat_map.hpp
+T:	tests/containers/flat_map
+D:	docs/design/0003-containers.md
