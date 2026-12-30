@@ -109,15 +109,19 @@ struct clock {
   };
   static inline long long put_forward = 0;
   static inline long long next_step = 0;
+  static inline int looks_until_then = 0;
 
   static time_point now() {
-    const long long step = __atomic_exchange_n(&next_step, 0, __ATOMIC_RELAXED);
+    const bool then =
+        __atomic_fetch_sub(&looks_until_then, 1, __ATOMIC_ACQUIRE) == 1;
     return {static_cast<long long>(seconds() * 1e9) +
-            __atomic_fetch_add(&put_forward, step, __ATOMIC_RELAXED)};
+            __atomic_fetch_add(&put_forward, then ? next_step : 0,
+                               __ATOMIC_RELAXED)};
   }
-  /// Somebody sets the clock right after the next one has looked at it.
-  static void set_after_a_look(int thousandths) {
-    __atomic_store_n(&next_step, thousandths * 1000000LL, __ATOMIC_RELAXED);
+  /// Somebody sets the clock right after the next look at it, or a later one.
+  static void set_after_a_look(int thousandths, int look = 1) {
+    next_step = thousandths * 1000000LL;
+    __atomic_store_n(&looks_until_then, look, __ATOMIC_RELEASE);
   }
   /// The moment that comes after so many milliseconds.
   static time_point in(int thousandths) {

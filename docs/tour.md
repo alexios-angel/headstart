@@ -654,14 +654,15 @@ done
 ```
 
 What is larger than that gets a `mutex`, which only one thread at a time can lock. With a
-`condition_variable` a thread sleeps until another one has something for it.
+`condition_variable` a thread sleeps until another one has something for it. A constant has only one
+thread, so a new one does all of its work at once there.
 
 ```cpp
 #include <cstdio>
 #include <headstart/condition_variable.hpp>
 #include <headstart/deque.hpp>
 #include <headstart/mutex.hpp>
-#include <thread> // threads of any library will do
+#include <headstart/thread.hpp>
 
 namespace hs = headstart;
 
@@ -686,27 +687,23 @@ private:
   hs::deque<int> letters_;
 };
 
-constexpr int post_and_take() {
+constexpr int send(int letters) {
   mailbox box;
-  box.post(7);
-  return box.take();
-}
-static_assert(post_and_take() == 7); // with its locks, while compiling
-
-int main() {
-  mailbox box;
-  std::thread writer([&box] {
-    for (int letter = 1; letter <= 100; ++letter) {
+  hs::thread writer([&box, letters] {
+    for (int letter = 1; letter <= letters; ++letter) {
       box.post(letter);
     }
   });
   int sum = 0;
-  for (int i = 0; i < 100; ++i) {
+  for (int i = 0; i < letters; ++i) {
     sum += box.take();
   }
   writer.join();
-  std::printf("%d\n", sum);
+  return sum;
 }
+static_assert(send(3) == 6); // with its locks, while compiling
+
+int main() { std::printf("%d\n", send(100)); }
 ```
 
 ```text

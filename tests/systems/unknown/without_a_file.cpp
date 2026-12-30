@@ -22,6 +22,7 @@ namespace detail = headstart::detail;
 TEST(unknown_system, has_no_memory_and_no_output) {
   CHECK(detail::system::get_pages(4096) == nullptr);
   CHECK(!detail::start::write_line(detail::system::standard_file(1), "text"));
+  CHECK_EQ(detail::system::count_processors(), 0);
 }
 
 TEST(unknown_system, two_threads_take_turns) {

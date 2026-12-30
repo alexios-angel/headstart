@@ -153,7 +153,7 @@ with nothing but its libSystem. The [release notes](docs/release-notes.md) have 
 
 This is a first version, and it isn't released. [Which names exist](docs/status.md) is counted by a
 program, header by header. The same page says which goals it misses and which faults are known. These
-are missing altogether: streams, `format`, `print`, `chrono`, `thread`, `future`, `complex`,
+are missing altogether: streams, `format`, `print`, `chrono`, `future`, `complex`,
 `filesystem`, `mdspan`, `regex` and `locale`. Of the special functions in `<cmath>`, such as `beta`
 and `riemann_zeta`, only `hermite` is there.
 

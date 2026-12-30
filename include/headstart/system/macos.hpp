@@ -29,6 +29,7 @@ void *map(void *, size_t, int, int, int, long long) HEADSTART_FROM_C(mmap);
 int unmap(void *, size_t) HEADSTART_FROM_C(munmap);
 int read_clock(int clock, long *to) HEADSTART_FROM_C(clock_gettime);
 int yield() HEADSTART_FROM_C(sched_yield);
+long number_of(int what) HEADSTART_FROM_C(sysconf);
 int get_chance(void *to, size_t) HEADSTART_FROM_C(getentropy);
 // These two aren't in the manual, but <sys/ulock.h> of its kernel describes
 // them, and libc++ uses them for the same.
@@ -74,6 +75,10 @@ inline void wake(const int *place, bool everybody) {
                   0);
 }
 inline void give_way() { system::yield(); }
+inline int count_processors() {
+  const long all = system::number_of(58);
+  return all < 0 ? 0 : static_cast<int>(all);
+}
 
 } // namespace detail::system
 } // namespace HEADSTART_ABI

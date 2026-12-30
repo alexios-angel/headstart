@@ -72,6 +72,12 @@ The first version. [status.md](status.md) lists what it has.
   callback and the source that has asked. If another thread ends the callback meanwhile, it waits as
   the locks above do, with the same limits. A `condition_variable_any` can wait until somebody asks
   a token to stop.
+- `<thread>` begins threads of the system. A constant has only one thread, so a new one does its work
+  at once there. One that waits for something that comes later is an error.
+  - Threads were tried only on Linux so far, and for real only on x86-64. What macOS is asked for was
+    only linked. On Windows no thread can begin yet: the constructor throws a `system_error`. A
+    program without a C library can't begin one either, it doesn't link.
+  - The numbers of threads have no `formatter`, because there is no `<format>` yet.
 - `<system_error>` works in a constant since C++20.
 - `ranges::fold_left_first`, `fold_left_first_with_iter` and `fold_right_last` need C++23, as in
   std. In C++20 a compiler says that `ranges` has no member `fold_left_first`; for a range that

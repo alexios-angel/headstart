@@ -116,6 +116,20 @@ inline void wake(const int *place, bool everybody) {
 }
 inline void give_way() { system::yield(); }
 
+/// What Windows says about the computer.
+struct computer {
+  unsigned kind, page;
+  void *least, *most;
+  size_t mask;
+  unsigned processors, type, step, version;
+};
+void look_at(computer *) HEADSTART_FROM_C(GetSystemInfo);
+inline int count_processors() {
+  computer facts{};
+  system::look_at(&facts);
+  return static_cast<int>(facts.processors);
+}
+
 } // namespace detail::system
 } // namespace HEADSTART_ABI
 } // namespace headstart

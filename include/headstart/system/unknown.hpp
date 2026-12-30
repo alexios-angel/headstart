@@ -36,6 +36,7 @@ inline file standard_file(int number) { return number; }
 /// Fails with POSIX's error of input and output.
 inline answer write_some(file, const void *, size_t) { return -5; }
 [[noreturn]] inline void end_program(int) { HEADSTART_ABORT("the end"); }
+inline int count_processors() { return 0; } // Nobody knows.
 
 } // namespace detail::system
 } // namespace HEADSTART_ABI
