@@ -592,7 +592,6 @@ HEADSTART_OPTIONAL_RELATION(<)
 HEADSTART_OPTIONAL_RELATION(>)
 HEADSTART_OPTIONAL_RELATION(<=)
 HEADSTART_OPTIONAL_RELATION(>=)
-// NOLINTEND(bugprone-macro-parentheses)
 
 template <class T>
 [[nodiscard]] constexpr bool operator==(const optional<T> &a,
@@ -615,12 +614,12 @@ template <class T, class U>
   return a.has_value() ? *a <=> b : decltype(*a <=> b)::less;
 }
 template <class T>
+  requires detail::knows_orders<T>
 [[nodiscard]] constexpr auto operator<=>(const optional<T> &a,
-                                         nullopt_t) noexcept ->
-    typename detail::later<std::strong_ordering, T>::type {
+                                         nullopt_t) noexcept {
   return a.has_value() <=> false;
 }
-#else
+#endif
 #define HEADSTART_NULLOPT_RELATION(sign)                                       \
   template <class T>                                                           \
   [[nodiscard]] constexpr bool operator sign(const optional<T> &a,             \
@@ -637,12 +636,12 @@ HEADSTART_NULLOPT_RELATION(<)
 HEADSTART_NULLOPT_RELATION(>)
 HEADSTART_NULLOPT_RELATION(<=)
 HEADSTART_NULLOPT_RELATION(>=)
+// NOLINTEND(bugprone-macro-parentheses)
 template <class T>
 [[nodiscard]] constexpr bool operator==(nullopt_t,
                                         const optional<T> &a) noexcept {
   return !a.has_value();
 }
-#endif
 
 namespace detail {
 template <class T, bool = __is_constructible(hash<remove_cv_t<T>>)>

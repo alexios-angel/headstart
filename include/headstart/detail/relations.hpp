@@ -33,14 +33,23 @@ concept three_way = requires(const T &a, const U &b) {
   a <=> b;
   b <=> a;
 };
+/// Whether the program has read <compare>. Without it no type of ours has a
+/// <=>, and the other comparisons are there all the same.
+template <class... T>
+concept knows_orders =
+    requires { later<std::strong_ordering, T...>::type::less; };
+
 /// a <=> b, or the same made of two uses of < for types that have no more.
-template <class T, class U> constexpr auto compare(const T &a, const U &b) {
-  if constexpr (three_way<T, U>) {
-    return a <=> b;
-  } else {
-    using order = typename later<std::weak_ordering, T, U>::type;
-    return a < b ? order::less : b < a ? order::greater : order::equivalent;
-  }
+template <class T, class U>
+  requires three_way<T, U>
+constexpr auto compare(const T &a, const U &b) {
+  return a <=> b;
+}
+template <class T, class U>
+  requires(!three_way<T, U>) && knows_orders<T, U>
+constexpr auto compare(const T &a, const U &b) {
+  using order = typename later<std::weak_ordering, T, U>::type;
+  return a < b ? order::less : b < a ? order::greater : order::equivalent;
 }
 #endif
 
@@ -62,7 +71,6 @@ struct weakest<Order, Other, Rest...>
 template <class... Orders>
 using common_order = typename weakest<Orders...>::type;
 #endif
-
 } // namespace detail
 
 /// HEADSTART_RELATIONS(name) defines !=, >, <= and >= for a class template that

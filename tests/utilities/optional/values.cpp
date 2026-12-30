@@ -232,3 +232,25 @@ CONSTEXPR_TEST(optional, changes_a_constant_value) {
   CHECK_EQ(o.emplace(4), 4);
   CHECK_EQ(o.emplace(5), 5);
 }
+
+CONSTEXPR_TEST(optional, a_constant_one_is_a_range_too) {
+  const hs::optional<int> none;
+  const hs::optional<int> five = 5;
+  int sum = 0;
+  for (const int x : none) {
+    sum += x + 100;
+  }
+  for (const int x : five) {
+    sum += x;
+  }
+  CHECK_EQ(sum, 5);
+}
+
+CONSTEXPR_TEST(optional, value_or_has_an_answer_for_both) {
+  hs::optional<int> none;
+  hs::optional<int> five = 5;
+  CHECK_EQ(none.value_or(3), 3);
+  CHECK_EQ(five.value_or(3), 5);
+  CHECK_EQ(hs::move(none).value_or(3), 3);
+  CHECK_EQ(hs::move(five).value_or(3), 5);
+}

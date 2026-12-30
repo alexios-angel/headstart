@@ -99,3 +99,17 @@ TEST(functional, empty_function_throws) {
   CHECK(caught);
 }
 #endif
+
+CONSTEXPR_20_TEST(functional, function_can_be_given_to_itself) {
+  int alive = 0;
+  {
+    hs::function<int(int)> f = counted(&alive);
+    hs::function<int(int)> &same = f;
+    f = same;
+    CHECK_EQ(f(1), 2);
+    f = hs::move(same);
+    CHECK_EQ(f(1), 2);
+    CHECK_EQ(alive, 1);
+  }
+  CHECK_EQ(alive, 0);
+}

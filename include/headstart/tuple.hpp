@@ -8,6 +8,7 @@
 #include "detail/swap.hpp"
 #include "detail/tuple_protocol.hpp"
 #include "detail/uses_allocator.hpp"
+#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -482,7 +483,7 @@ template <class... T, class... U>
       a, b, index_sequence_for<T...>());
 }
 template <class... None>
-  requires(sizeof...(None) == 0)
+  requires(sizeof...(None) == 0) && detail::knows_orders<None...>
 [[nodiscard]] constexpr auto operator<=>(const tuple<None...> &,
                                          const tuple<None...> &) noexcept ->
     typename detail::later<std::strong_ordering, None...>::type {

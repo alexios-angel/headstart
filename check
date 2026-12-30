@@ -179,6 +179,8 @@ def check_all(standard):
     run("tools/docs_code.py")
     sanitizers = "-fsanitize=address,undefined -fno-sanitize-recover=all"
     test("sanitizers", standard, options=[f"-DCMAKE_CXX_FLAGS={sanitizers}"])
+    # GoogleTest reads most of std. A header of ours that needs some of it shows only here.
+    test("alone", standard, options=["-DHEADSTART_GOOGLETEST=OFF"])
 
 
 def msvc_environment(toolset):

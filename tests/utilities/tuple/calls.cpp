@@ -68,3 +68,24 @@ CONSTEXPR_TEST(tuple, parts_take_an_allocator) {
   CHECK_EQ(hs::get<0>(t), 1);
   CHECK_EQ(hs::get<1>(t).from, 2);
 }
+
+namespace {
+struct only_once {
+  constexpr int operator()(int x) && { return x; }
+  constexpr int operator()(int) & { return -1; }
+};
+} // namespace
+CONSTEXPR_TEST(tuple, apply_passes_on_that_the_function_is_temporary) {
+  CHECK_EQ(hs::apply(only_once(), hs::make_tuple(7)), 7);
+  only_once kept;
+  CHECK_EQ(hs::apply(kept, hs::make_tuple(7)), -1);
+}
+
+CONSTEXPR_TEST(tuple, a_part_is_found_by_its_type) {
+  hs::tuple<int, long, char> parts(1, 2L, 'c');
+  CHECK_EQ(hs::get<long>(parts), 2L);
+  CHECK_EQ(hs::get<char>(hs::move(parts)), 'c');
+  const hs::tuple<int, char> fixed(1, 'd');
+  CHECK_EQ(hs::get<char>(fixed), 'd');
+  CHECK_EQ(hs::get<char>(hs::move(fixed)), 'd');
+}
