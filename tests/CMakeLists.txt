@@ -170,6 +170,9 @@ function(add_alone area file)
     $<${measures}:-fno-profile-instr-generate -fno-coverage-mapping>)
   target_link_options(${name} PRIVATE -nostdlib -static -fno-sanitize=all
     $<${measures}:-noprofilelib>)
+  if(CMAKE_SIZEOF_VOID_P EQUAL 4) # Compilers call libgcc there to divide 64 bits.
+    target_link_libraries(${name} PRIVATE gcc)
+  endif()
   add_test(NAME ${name} COMMAND ${name})
   add_dependencies(test-${area} ${name})
 endfunction()

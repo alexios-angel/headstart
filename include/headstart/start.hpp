@@ -2,6 +2,7 @@
 #define HEADSTART_START_HPP
 
 #include "arch/arm64_atomics.hpp"
+#include "arch/i386_start.hpp"
 #include "cstdio.hpp"
 #include "detail/scratch.hpp"
 #include "detail/start_blocks.hpp"

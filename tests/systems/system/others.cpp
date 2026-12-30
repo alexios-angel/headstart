@@ -16,7 +16,7 @@ TEST(system, memory_is_full_of_zeros) {
   CHECK(memory[0] == 0 && std::memcmp(memory, memory + 1, size - 1) == 0);
   std::memset(memory, 7, size);
   sys::give_pages_back(memory, size);
-  CHECK(sys::get_pages(~headstart::size_t{} / 2) == nullptr);
+  CHECK(sys::get_pages(~headstart::size_t{} - 0xffff) == nullptr);
 }
 
 TEST(system, clocks) {

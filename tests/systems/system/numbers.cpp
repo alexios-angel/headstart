@@ -24,7 +24,8 @@
 #undef __NR__llseek
 #define __NR__llseek __NR_lseek
 #endif
-#ifndef __NR_mmap2
+#if defined(__i386__) || !defined(__NR_mmap2)
+#undef __NR_mmap2
 #define __NR_mmap2 __NR_mmap
 #endif
 
@@ -56,6 +57,9 @@ TEST(system, numbers_of_calls) {
 #ifdef __x86_64__
   CHECK_EQ(158, __NR_arch_prctl);
   CHECK_EQ(0x1002, ARCH_SET_FS);
+#elif defined(__i386__)
+  CHECK_EQ(90, __NR_mmap);
+  CHECK_EQ(243, __NR_set_thread_area);
 #endif
 }
 

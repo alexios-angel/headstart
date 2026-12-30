@@ -11,7 +11,7 @@ piece, and there is a test for each. You don't need such a machine, only a compi
 | A program without a C library | isn't possible | includes `headstart/start.hpp` |
 
 The examples are for 64-bit RISC-V. Write the names of your processor instead. This shows the whole
-commits for RISC-V, IBM Z and PowerPC:
+commits for RISC-V, IBM Z, PowerPC and x86 with 32 bits:
 
 ```sh
 git log -p --grep 'arch: ask Linux on'
@@ -149,6 +149,14 @@ for file in tests/systems/start/alone/*.cpp; do
   timeout 60 qemu-riscv64 ./program; echo "$file: $?"
 done
 ```
+
+A processor with 32 bits has no instruction that divides numbers of 64 bits. Compilers call a
+function for that, which is in a library of their own. So add `-lgcc` behind `$file` there, as GCC's
+manual recommends for `-nostdlib`.
+
+Does the linker still miss a function? Then compilers for your processor expect more of a C library
+than others do. Write it into a second file, which `start.hpp` includes, as `arch/i386_start.hpp`
+does for 32-bit x86.
 
 ## When something fails
 
