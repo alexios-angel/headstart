@@ -114,6 +114,8 @@ constexpr known<double> precise_texts[] = {
     {99.95, fixed, 1, "100.0"},
     {99.95, general, 3, "100"},
     {99.95, general, 0, "1e+02"},
+    {2.5e20, general, 0, "2e+20"},
+    {3.5e20, general, 0, "4e+20"},
     {999999.5, general, -1, "1e+06"},
     {999999.5, general, 13, "999999.5"},
     {0.0001, fixed, 3, "0.000"},
@@ -177,6 +179,27 @@ CONSTEXPR_TEST(write_float, with_a_precision) { write_all(precise_texts); }
 CONSTEXPR_TEST(write_float, in_base_16) { write_all(hex_texts); }
 CONSTEXPR_TEST(write_float, words) { write_all(words); }
 CONSTEXPR_TEST(write_float, of_type_float) { write_all(float_texts); }
+
+CONSTEXPR_TEST(write_float, without_any_room) {
+  char text[2]{'x', 'x'};
+  for (const chars_format format : {plain, scientific, fixed, general, hex}) {
+    for (const int precision : {none, 0, 20}) {
+      const hs::to_chars_result result =
+          write(text + 1, text + 1, -1.5, format, precision);
+      CHECK(result.ec == hs::errc::value_too_large && result.ptr == text + 1);
+      CHECK(text[0] == 'x' && text[1] == 'x');
+    }
+  }
+}
+CONSTEXPR_TEST(write_float, with_the_largest_precision) {
+  constexpr int most = (std::numeric_limits<int>::max)();
+  char text[40]{};
+  for (const chars_format format : {scientific, fixed, hex}) {
+    CHECK(write(text, text + 40, 1.5, format, most).ec ==
+          hs::errc::value_too_large);
+  }
+  CHECK(write(text, text + 40, 1.5, general, most).ptr == text + 3);
+}
 
 namespace {
 /// How a row is written: in each format, first without a precision and then

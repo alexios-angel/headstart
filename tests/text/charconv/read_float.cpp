@@ -100,6 +100,7 @@ constexpr known<double> edges[] = {
     {"1e-400", general, 6, range, 7},
     {"1e99999999999999999999", general, 22, range, 7},
     {"1e-99999999999999999999", general, 23, range, 7},
+    {"1e308", general, 5, good, 1e308},
     {"1.7976931348623157e308", general, 22, good, most},
     {"1.7976931348623158e308", general, 22, good, most},
     {"1.7976931348623159e308", general, 22, range, 7},
@@ -113,6 +114,13 @@ constexpr known<double> edges[] = {
      9007199254740994},
     {"9007199254740992.99999999999999999999999999999", general, 46, good,
      9007199254740992},
+    // The first digits of a middle, which has more, and is above an odd number.
+    {"1.00000000000000033306690738754696212708950042724609", general, 52, good,
+     0x1.0000000000001p0},
+    // 10^23 is a middle, and a little less has one digit less.
+    {"1e23", general, 4, good, 9.999999999999999e22},
+    {"99999999999999999999999.999", general, 27, good, 9.999999999999999e22},
+    {"100000000000000000000000.001", general, 28, good, 1.0000000000000001e23},
 };
 constexpr known<double> hex_texts[] = {
     {"p1", hex, 0, invalid, 7},
