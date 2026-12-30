@@ -57,6 +57,9 @@ template <bool Condition, class T = void>
 using enable_if_t = typename enable_if<Condition, T>::type;
 
 namespace detail {
+/// The answer of a comparison, whose type has to turn into bool by itself.
+constexpr bool truth(bool answer) noexcept { return answer; }
+
 template <bool> struct choose {
   template <class T, class> using type = T;
 };

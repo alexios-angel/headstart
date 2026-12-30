@@ -36,7 +36,7 @@ template <class E, class... Args>
 [[noreturn]] HEADSTART_COLD HEADSTART_CONSTEXPR_THROW void
 raise([[maybe_unused]] Args... args) {
 #if HEADSTART_EXCEPTIONS
-  throw E(args...);
+  throw E(static_cast<Args &&>(args)...);
 #else
   detail::fail("an exception in a program without exceptions");
 #endif

@@ -23,15 +23,16 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
+// Say to a constructor that there is no content yet, or that a function gives
+// it.
 struct unmade {};
+struct from_call {};
 
-template <class T>
-inline constexpr bool ends_as_bytes =
-#if HEADSTART_HAS_BUILTIN(__is_trivially_destructible) || HEADSTART_MSVC
-    __is_trivially_destructible(T);
-#else
-    is_destructible_v<T> && __has_trivial_destructor(T);
-#endif
+/// Whether a union is changed by writing all of it, which is possible in
+/// constants of C++17, too.
+template <class Union>
+inline constexpr bool is_written_whole =
+    __is_trivially_copyable(Union) && __is_assignable(Union &, Union);
 
 /// How something is done: as its bytes are, by a function, or not at all.
 enum class way { bytes, by_hand, never };
@@ -110,6 +111,15 @@ template <class Base, way> struct move_assigning : Base {
   }
 };
 
+// A move falls back to the copy, if there is one.
+template <class Base> struct move_assigning<Base, way::never> : Base {
+  using Base::Base;
+  move_assigning() = default;
+  move_assigning(const move_assigning &) = default;
+  move_assigning(move_assigning &&) = default;
+  move_assigning &operator=(const move_assigning &) = default;
+};
+
 /// Adds a layer to a Base only where something is done by hand.
 template <way> struct add_layer {
   template <template <class, way> class Layer, class Base, way Way>
@@ -147,28 +157,24 @@ template <class Base, class Members> struct with_members<Base, Members, false> {
   using ends = ends_by_hand<Base>;
 };
 // A type that can't be copied or moved is so without a layer, but its
-// assignment has to be taken away where the bytes alone would allow it. A move
-// that isn't there falls back to the copy.
+// assignment has to be taken away where the bytes alone would allow it.
 template <class Base, class Members>
-using special_members = typename add_layer<
-    Members::move_assign == way::never ? way::bytes : Members::move_assign>::
-    template to<
-        move_assigning,
-        typename add_layer<Members::copy_assign>::template to<
-            copy_assigning,
-            typename add_layer<Members::move == way::never ? way::bytes
-                                                           : Members::move>::
-                template to<
-                    moving,
-                    typename add_layer<Members::copy == way::never
-                                           ? way::bytes
-                                           : Members::copy>::
-                        template to<copying,
-                                    typename with_members<Base, Members>::ends,
-                                    Members::copy>,
-                    Members::move>,
-            Members::copy_assign>,
-        Members::move_assign>;
+using special_members = typename add_layer<Members::move_assign>::template to<
+    move_assigning,
+    typename add_layer<Members::copy_assign>::template to<
+        copy_assigning,
+        typename add_layer<Members::move == way::never ? way::bytes
+                                                       : Members::move>::
+            template to<
+                moving,
+                typename add_layer<
+                    Members::copy == way::never ? way::bytes : Members::copy>::
+                    template to<copying,
+                                typename with_members<Base, Members>::ends,
+                                Members::copy>,
+                Members::move>,
+        Members::copy_assign>,
+    Members::move_assign>;
 
 } // namespace detail
 } // namespace HEADSTART_ABI

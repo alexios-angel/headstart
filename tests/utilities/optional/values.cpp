@@ -165,3 +165,70 @@ TEST(optional, value_throws_when_there_is_none) {
   CHECK(caught);
 }
 #endif
+
+namespace {
+/// Is made of everything, which must not be asked of the optional around it.
+struct takes_all {
+  constexpr takes_all() = default;
+  constexpr takes_all(const takes_all &) = default;
+  constexpr takes_all &operator=(const takes_all &) = default;
+  template <class T,
+            hs::enable_if_t<!hs::is_same_v<takes_all, hs::decay_t<T>> &&
+                                hs::is_copy_constructible_v<hs::decay_t<T>>,
+                            int> = 0>
+  constexpr takes_all(T &&) {}
+};
+/// Can be assigned from a temporary, but not made of one.
+struct only_assigned {
+  only_assigned() = default;
+  only_assigned(only_assigned &&) = delete;
+  only_assigned &operator=(only_assigned &&) = default;
+};
+/// Turns into a reference to one of its members.
+struct holder {
+  int number;
+  constexpr operator int &() & { return number; }
+  constexpr operator int &() && noexcept { return number; }
+};
+/// Has a member whose class is only complete at the end.
+struct outer {
+  struct inner {
+    int number = 7;
+  };
+  hs::optional<inner> member;
+};
+constexpr int function(int x) { return x + 1; }
+} // namespace
+
+static_assert(hs::is_copy_constructible_v<hs::optional<takes_all>>);
+static_assert(hs::is_constructible_v<hs::optional<takes_all>, double>);
+static_assert(!hs::is_move_assignable_v<hs::optional<only_assigned>>);
+static_assert(!hs::is_constructible_v<hs::optional<const int &>, long &>);
+static_assert(hs::is_constructible_v<hs::optional<const int &>, int &>);
+static_assert(hs::is_constructible_v<hs::optional<int &>, holder>);
+static_assert(hs::is_nothrow_constructible_v<hs::optional<int &>, holder>);
+static_assert(!hs::is_nothrow_constructible_v<hs::optional<int &>, holder &>);
+
+CONSTEXPR_TEST(optional, holds_what_is_complete_later) {
+  outer o;
+  o.member.emplace();
+  CHECK_EQ(o.member->number, 7);
+}
+
+CONSTEXPR_TEST(optional, refers_through_a_conversion_and_to_functions) {
+  holder h{3};
+  hs::optional<int &> o(h);
+  CHECK(&*o == &h.number);
+  hs::optional<int (&)(int)> f(function);
+  CHECK_EQ((*f)(1), 2);
+  int i = 5;
+  auto made = hs::make_optional<int &>(i);
+  static_assert(hs::is_same_v<decltype(made), hs::optional<int &>>);
+  CHECK(&*made == &i);
+}
+
+CONSTEXPR_TEST(optional, changes_a_constant_value) {
+  hs::optional<const int> o;
+  CHECK_EQ(o.emplace(4), 4);
+  CHECK_EQ(o.emplace(5), 5);
+}

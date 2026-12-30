@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_CONSTRUCT_HPP
 #define HEADSTART_DETAIL_CONSTRUCT_HPP
 
-#include "core.hpp"
+#include "destructible.hpp"
 #include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
@@ -59,7 +59,8 @@ inline void operator delete(void *, headstart::detail::placement,
 namespace std {
 template <class T, class... Args>
 constexpr T *construct_at(headstart::detail::here<T> to, Args &&...args) {
-  HEADSTART_MSVC_CONSTEXPR return ::new (static_cast<void *>(to.place))
+  HEADSTART_MSVC_CONSTEXPR return ::new (
+      const_cast<void *>(static_cast<const volatile void *>(to.place)))
       T(static_cast<Args &&>(args)...);
 }
 } // namespace std
@@ -85,10 +86,17 @@ make(T *place,
 }
 
 /// Ends an object, or each one of an array.
-template <class T> constexpr void unmake(T &object) noexcept { object.~T(); }
-template <class T, size_t N> constexpr void unmake(T (&objects)[N]) noexcept {
-  for (T &object : objects) {
-    detail::unmake(object);
+template <class T> constexpr void unmake([[maybe_unused]] T &object) noexcept {
+  if constexpr (!ends_as_bytes<T>) {
+    object.~T();
+  }
+}
+template <class T, size_t N>
+constexpr void unmake([[maybe_unused]] T (&objects)[N]) noexcept {
+  if constexpr (!ends_as_bytes<T>) {
+    for (T &object : objects) {
+      detail::unmake(object);
+    }
   }
 }
 

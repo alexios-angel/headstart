@@ -40,6 +40,17 @@ inline constexpr bool is_nothrow_destructible_v =
     is_reference_v<T> || detail::destroys<remove_reference_t<T>>::nothrow;
 #endif
 
+namespace detail {
+/// Whether nothing has to be done when a T ends.
+template <class T>
+inline constexpr bool ends_as_bytes =
+#if HEADSTART_HAS_BUILTIN(__is_trivially_destructible) || HEADSTART_MSVC
+    __is_trivially_destructible(T);
+#else
+    is_destructible_v<T> && __has_trivial_destructor(T);
+#endif
+} // namespace detail
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 

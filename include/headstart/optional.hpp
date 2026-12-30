@@ -46,8 +46,6 @@ public:
 template <class T> class optional;
 
 namespace detail {
-struct from_call {};
-
 /// Room for a T. The one with a destructor of its own is for a T that has to be
 /// ended, which the optional does.
 template <class T, bool = ends_as_bytes<T>> union maybe {
@@ -91,8 +89,7 @@ template <class T> struct optional_storage {
         full(true) {}
 
   template <class... Args> constexpr void make(Args &&...args) {
-    if constexpr (__is_trivially_copyable(maybe<T>)) {
-      // The whole room is written, which constants of C++17 allow, too.
+    if constexpr (is_written_whole<maybe<T>>) {
       room = maybe<T>(in_place, static_cast<Args &&>(args)...);
     } else {
       detail::make(__builtin_addressof(room.value),
@@ -101,10 +98,8 @@ template <class T> struct optional_storage {
     full = true;
   }
   constexpr void reset() noexcept {
-    if constexpr (!ends_as_bytes<T>) {
-      if (full) {
-        detail::unmake(room.value);
-      }
+    if (full) {
+      detail::unmake(room.value);
     }
     full = false;
   }
@@ -141,8 +136,11 @@ template <class T> struct optional_storage {
   }
 };
 
+// A constant value is kept as one that can be changed, so that another one can
+// take its place.
 template <class T>
-using optional_base = special_members<optional_storage<T>, members_of<T>>;
+using optional_base =
+    special_members<optional_storage<remove_cv_t<T>>, members_of<T>>;
 
 template <class T> inline constexpr bool is_optional = false;
 template <class T> inline constexpr bool is_optional<optional<T>> = true;
@@ -160,11 +158,16 @@ inline constexpr bool assigns_any =
     __is_assignable(T &, From &) || __is_assignable(T &, const From &) ||
     __is_assignable(T &, From) || __is_assignable(T &, const From);
 
-/// Whether an optional<T> takes a From as its value.
-template <class T, class From, class Plain = remove_cvref_t<From>>
+/// Whether an Optional may take a From as its value. This is asked before the
+/// next one, which would ask a type that takes everything whether it takes the
+/// optional, and so whether that can be copied.
+template <class Optional, class From>
+inline constexpr bool may_be_value =
+    !is_same_v<remove_cvref_t<From>, in_place_t> &&
+    !is_same_v<remove_cvref_t<From>, Optional>;
+template <class T, class From>
 inline constexpr bool optional_takes =
-    !is_same_v<Plain, in_place_t> && !is_same_v<Plain, optional<T>> &&
-    !(is_same_v<remove_cv_t<T>, bool> && is_optional<Plain>) &&
+    !(is_same_v<remove_cv_t<T>, bool> && is_optional<remove_cvref_t<From>>) &&
     __is_constructible(T, From);
 /// Whether an optional<T> takes the value of another optional.
 template <class T, class U, class From, bool = is_same_v<T, U>>
@@ -209,9 +212,13 @@ public:
   optional(const optional &) = default;
   optional(optional &&) = default;
 
-  template <class... Args, enable_if_t<is_constructible_v<T, Args...>, int> = 0>
-  constexpr explicit optional(in_place_t, Args &&...args)
-      : base(in_place, static_cast<Args &&>(args)...) {}
+  // Whether a T can be made is asked only after the first argument has fitted,
+  // since T may be a class that isn't complete yet.
+  template <class Tag, class... Args,
+            enable_if_t<is_same_v<Tag, in_place_t>, int> = 0,
+            enable_if_t<is_constructible_v<T, Args...>, int> = 0>
+  constexpr explicit optional(Tag tag, Args &&...args)
+      : base(tag, static_cast<Args &&>(args)...) {}
   template <
       class U, class... Args,
       enable_if_t<is_constructible_v<T, std::initializer_list<U> &, Args...>,
@@ -221,6 +228,7 @@ public:
       : base(in_place, list, static_cast<Args &&>(args)...) {}
 
   template <class U = remove_cv_t<T>,
+            enable_if_t<detail::may_be_value<optional, U>, int> = 0,
             enable_if_t<detail::optional_takes<T, U>, int> = 0>
   constexpr explicit(!is_convertible_v<U, T>) optional(U &&from)
       : base(in_place, static_cast<U &&>(from)) {}
@@ -240,10 +248,10 @@ public:
     }
   }
   /// With what a function gives, which is never copied.
-  template <class F, class... Args>
-  constexpr optional(detail::from_call, F &&f, Args &&...args)
-      : base(detail::from_call{}, static_cast<F &&>(f),
-             static_cast<Args &&>(args)...) {}
+  template <class Tag, class F, class... Args,
+            enable_if_t<is_same_v<Tag, detail::from_call>, int> = 0>
+  constexpr optional(Tag tag, F &&f, Args &&...args)
+      : base(tag, static_cast<F &&>(f), static_cast<Args &&>(args)...) {}
 
   constexpr optional &operator=(nullopt_t) noexcept {
     this->base::reset();
@@ -402,6 +410,27 @@ private:
 };
 template <class T> optional(T) -> optional<T>;
 
+namespace detail {
+/// Whether a T & is made of a From and still refers to something afterwards.
+template <class T, class From>
+inline constexpr bool refers =
+#if HEADSTART_HAS_BUILTIN(__reference_constructs_from_temporary)
+    is_constructible_v<T &, From> &&
+    !__reference_constructs_from_temporary(T &, From);
+#else
+    // Only a const reference takes a temporary, and a class may convert itself.
+    is_constructible_v<T &, From> &&
+    (!is_const_v<T> || __is_class(remove_cvref_t<From>) ||
+     (is_lvalue_reference_v<From> &&
+      is_convertible_v<remove_reference_t<From> *, T *>));
+#endif
+/// The same for the value of another optional.
+template <class T, class U, class From>
+inline constexpr bool refers_to_other =
+    !is_same_v<U, T &> && !is_same_v<remove_cv_t<T>, optional<U>> &&
+    refers<T, From>;
+} // namespace detail
+
 /// A reference or nothing. Assigning makes it refer to something else.
 template <class T> class optional<T &> {
 public:
@@ -410,30 +439,36 @@ public:
 
   constexpr optional() noexcept = default;
   constexpr optional(nullopt_t) noexcept {}
-  template <class U, enable_if_t<__is_constructible(T &, U), int> = 0>
-  constexpr explicit optional(in_place_t, U &&from) noexcept
+  template <class U, enable_if_t<detail::refers<T, U>, int> = 0>
+  constexpr explicit optional(in_place_t, U &&from) noexcept(
+      is_nothrow_constructible_v<T &, U>)
       : place_(address(static_cast<U &&>(from))) {}
-  template <
-      class U,
-      enable_if_t<!detail::is_optional<remove_cvref_t<U>> &&
-                      !is_same_v<remove_cvref_t<U>, in_place_t> &&
-                      is_lvalue_reference_v<U &&> && __is_constructible(T &, U),
-                  int> = 0>
-  constexpr explicit(!is_convertible_v<U, T &>) optional(U &&from) noexcept
+  template <class U, enable_if_t<detail::may_be_value<optional, U>, int> = 0,
+            enable_if_t<detail::refers<T, U>, int> = 0>
+  constexpr explicit(!is_convertible_v<U, T &>)
+      optional(U &&from) noexcept(is_nothrow_constructible_v<T &, U>)
       : place_(address(static_cast<U &&>(from))) {}
-  template <
-      class U,
-      enable_if_t<!is_same_v<U, T &> && __is_constructible(T &, U &), int> = 0>
-  constexpr explicit(!is_convertible_v<U &, T &>)
-      optional(const optional<U> &other) noexcept
-      : place_(other.has_value() ? address(*other) : nullptr) {}
-  template <class F, class... Args>
-  constexpr optional(detail::from_call, F &&f, Args &&...args)
+// NOLINTBEGIN(bugprone-macro-parentheses)
+#define HEADSTART_OPTIONAL_REFERENCE(given, passed)                            \
+  template <class U,                                                           \
+            enable_if_t<detail::refers_to_other<T, U, passed>, int> = 0>       \
+  constexpr explicit(!is_convertible_v<passed, T &>)                           \
+      optional(given other) noexcept(is_nothrow_constructible_v<T &, passed>)  \
+      : place_(other.has_value() ? address(static_cast<passed>(*other))        \
+                                 : nullptr) {}
+  HEADSTART_OPTIONAL_REFERENCE(optional<U> &, U &)
+  HEADSTART_OPTIONAL_REFERENCE(const optional<U> &, const U &)
+  HEADSTART_OPTIONAL_REFERENCE(optional<U> &&, U &&)
+  HEADSTART_OPTIONAL_REFERENCE(const optional<U> &&, const U &&)
+  // NOLINTEND(bugprone-macro-parentheses)
+  template <class Tag, class F, class... Args,
+            enable_if_t<is_same_v<Tag, detail::from_call>, int> = 0>
+  constexpr optional(Tag, F &&f, Args &&...args)
       : place_(address(detail::invoke(static_cast<F &&>(f),
                                       static_cast<Args &&>(args)...))) {}
 
-  template <class U, enable_if_t<__is_constructible(T &, U), int> = 0>
-  constexpr T &emplace(U &&from) noexcept {
+  template <class U, enable_if_t<detail::refers<T, U>, int> = 0>
+  constexpr T &emplace(U &&from) noexcept(is_nothrow_constructible_v<T &, U>) {
     place_ = address(static_cast<U &&>(from));
     return *place_;
   }
@@ -468,11 +503,11 @@ public:
     }
     return *place_;
   }
-  template <class U = remove_cv_t<T>>
-  [[nodiscard]] constexpr remove_cv_t<T> value_or(U &&other) const {
-    return place_ != nullptr
-               ? static_cast<remove_cv_t<T>>(*place_)
-               : static_cast<remove_cv_t<T>>(static_cast<U &&>(other));
+  /// There is none for an array or a function, which can't be given back.
+  template <class U = remove_cv_t<T>, class Value = remove_cv_t<T>>
+  [[nodiscard]] constexpr Value value_or(U &&other) const {
+    return place_ != nullptr ? static_cast<Value>(*place_)
+                             : static_cast<Value>(static_cast<U &&>(other));
   }
   template <class F> constexpr auto and_then(F &&f) const {
     using result = remove_cvref_t<invoke_result_t<F, T &>>;
@@ -507,14 +542,17 @@ constexpr auto swap(optional<T> &a,
   a.swap(b);
 }
 
-/// An optional with a copy of this value.
-template <class T, enable_if_t<__is_constructible(decay_t<T>, T), int> = 0>
+/// An optional with a copy of this value. The number keeps it out of
+/// make_optional<int &>(i), which means the next one.
+template <int = 0, class T,
+          enable_if_t<__is_constructible(decay_t<T>, T), int> = 0>
 [[nodiscard]] constexpr optional<decay_t<T>> make_optional(T &&value) {
   return optional<decay_t<T>>(in_place, static_cast<T &&>(value));
 }
 /// An optional with a T that is made of these arguments.
-template <class T, class... Args,
-          enable_if_t<is_constructible_v<T, Args...>, int> = 0>
+template <
+    class T, class... Args,
+    enable_if_t<is_constructible_v<optional<T>, in_place_t, Args...>, int> = 0>
 [[nodiscard]] constexpr optional<T> make_optional(Args &&...args) {
   return optional<T>(in_place, static_cast<Args &&>(args)...);
 }
@@ -534,19 +572,19 @@ template <
   template <class T, class U>                                                  \
   [[nodiscard]] constexpr auto operator sign(const optional<T> &a,             \
                                              const optional<U> &b)             \
-      ->decltype(static_cast<bool>(*a sign * b)) {                             \
-    return a.has_value() && b.has_value() ? static_cast<bool>(*a sign * b)     \
+      ->decltype(detail::truth(*a sign * b)) {                                 \
+    return a.has_value() && b.has_value() ? detail::truth(*a sign * b)         \
                                           : a.has_value() sign b.has_value();  \
   }                                                                            \
   template <class T, class U, enable_if_t<!detail::is_optional<U>, int> = 0>   \
   [[nodiscard]] constexpr auto operator sign(const optional<T> &a, const U &b) \
-      ->decltype(static_cast<bool>(*a sign b)) {                               \
-    return a.has_value() ? static_cast<bool>(*a sign b) : false sign true;     \
+      ->decltype(detail::truth(*a sign b)) {                                   \
+    return a.has_value() ? detail::truth(*a sign b) : false sign true;         \
   }                                                                            \
   template <class T, class U, enable_if_t<!detail::is_optional<T>, int> = 0>   \
   [[nodiscard]] constexpr auto operator sign(const T &a, const optional<U> &b) \
-      ->decltype(static_cast<bool>(a sign * b)) {                              \
-    return b.has_value() ? static_cast<bool>(a sign * b) : true sign false;    \
+      ->decltype(detail::truth(a sign * b)) {                                  \
+    return b.has_value() ? detail::truth(a sign * b) : true sign false;        \
   }
 HEADSTART_OPTIONAL_RELATION(==)
 HEADSTART_OPTIONAL_RELATION(!=)
