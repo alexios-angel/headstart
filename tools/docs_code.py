@@ -8,6 +8,7 @@ A program has to print what the text block behind it says, where spaces and line
 A block without main() only has to compile. One that begins with "// C++17" is compiled as that, and
 one that begins with "// c++ -std=..." with these flags."""
 
+import argparse
 import os
 import re
 import subprocess
@@ -37,14 +38,14 @@ def flags_of(code):
     return ["-std=c++17" if first.startswith("// C++17") else "-std=c++20"]
 
 
-def problem_of(block):
+def problem_of(block, compiler):
     """What is wrong with a block, or nothing."""
     place, code, says = block
     whole = "int main(" in code
     with tempfile.TemporaryDirectory() as folder:
         source, program = Path(folder, "docs.cpp"), Path(folder, "docs")
         source.write_text(code, encoding="utf-8")
-        command = [*os.environ.get("CXX", "c++").split(), *flags_of(code),
+        command = [*compiler.split(), *flags_of(code),
                    f"-I{ROOT / 'include'}", f"-I{ROOT / 'tests'}", str(source)]
         command += ["-o", str(program)] if whole else ["-fsyntax-only"]
         done = subprocess.run(command, check=False, capture_output=True, text=True)
@@ -60,8 +61,12 @@ def problem_of(block):
 
 def main():
     """Try all blocks at once."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compiler", default=os.environ.get("CXX", "c++"),
+                        help="with its own flags, if it needs any (default: $CXX, or c++)")
+    compiler = parser.parse_args().compiler
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        results = list(pool.map(problem_of, blocks()))
+        results = list(pool.map(lambda block: problem_of(block, compiler), blocks()))
     problems = [result for result in results if result]
     good = len(results) - len(problems)
     print("\n".join([*problems, f"{good} of {len(results)} blocks of C++ in the docs work"]))
