@@ -32,7 +32,7 @@ TEST(system, wake_wakes_everybody) {
       sys::wake(&value, true);
     }
     while (__atomic_load_n(&value, __ATOMIC_ACQUIRE) == 0) {
-      sys::wait_while(&value, 0);
+      sys::wait_while(&value, 0, -1);
     }
   });
 }
@@ -40,7 +40,7 @@ TEST(system, wake_wakes_everybody) {
 static void wait_for(const int &turn, int round) {
   int now = __atomic_load_n(&turn, __ATOMIC_ACQUIRE);
   while (now != round) {
-    sys::wait_while(&turn, now);
+    sys::wait_while(&turn, now, -1);
     now = __atomic_load_n(&turn, __ATOMIC_ACQUIRE);
   }
 }
