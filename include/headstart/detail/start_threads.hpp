@@ -17,6 +17,10 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail::start {
 
+/// Where compilers look for the number that guards the stack, in words from the
+/// pointer of a thread. On arm64 and RISC-V they take `stack_guard` instead.
+inline constexpr ptrdiff_t guard_place = arch::thread_gap < 0 ? 5 : -2;
+
 /// How the thread-local variables of a program begin, and how far from the
 /// pointer of a thread they are.
 class thread_image {
@@ -54,18 +58,18 @@ public:
     return distance_ + size_ + (2 * alignment_);
   }
   /// Makes them in memory that is full of zeros, and gives the pointer of the
-  /// thread. If they are below, it points to itself, and the number that guards
-  /// the stack is five words behind.
+  /// thread. If they are below, it points to itself.
   void *make(void *memory, size_t guard) const {
-    auto *pointer = static_cast<char *>(memory) + (below ? distance_ : 0);
+    auto *pointer =
+        static_cast<char *>(memory) + (below ? distance_ : alignment_);
     pointer += (0 - reinterpret_cast<size_t>(pointer)) & (alignment_ - 1);
     detail::copy_bytes(below ? pointer - distance_ : pointer + distance_,
                        bytes_, filled_);
+    auto *const words = reinterpret_cast<size_t *>(pointer);
     if (below) {
-      auto *const words = reinterpret_cast<size_t *>(pointer);
       words[0] = reinterpret_cast<size_t>(pointer);
-      words[5] = guard;
     }
+    words[guard_place] = guard;
     return pointer;
   }
 

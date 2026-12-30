@@ -115,8 +115,8 @@ HEADSTART_KEPT void begin(long *stack) {
     if (facts[25] != nullptr) {
       stack_guard = *reinterpret_cast<const size_t *>(facts[25]);
     }
-    first_area[5] = stack_guard;
-    arch::set_thread_pointer(first_area);
+    first_area[2 + guard_place] = stack_guard;
+    arch::set_thread_pointer(first_area + 2);
     start::begin_threads(facts);
   }
   start::run_program(static_cast<int>(*stack), arguments);

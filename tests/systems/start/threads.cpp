@@ -30,6 +30,18 @@ struct header {
 };
 constexpr unsigned headers_themselves = 6;
 constexpr unsigned thread_local_variables = 7;
+constexpr bool below = headstart::detail::arch::thread_gap < 0;
+
+/// Says whether the number that guards the stack is where compilers look for
+/// it: behind the pointer on x86-64 and IBM Z, in front of it on PowerPC.
+void check_guard(const char *pointer, size_t number, const char *memory,
+                 size_t size) {
+  const auto *const guard =
+      reinterpret_cast<const size_t *>(pointer) + (below ? 5 : -2);
+  CHECK(reinterpret_cast<const char *>(guard) >= memory);
+  CHECK(reinterpret_cast<const char *>(guard + 1) <= memory + size);
+  CHECK_EQ(*guard, number);
+}
 
 /// Makes the variables of a program where they begin with "begin" and have so
 /// many bytes, and says whether they are where they have to be.
@@ -47,11 +59,10 @@ void check_image(size_t address, size_t size, size_t alignment) {
   start::thread_image image;
   image.find(reinterpret_cast<const char *>(headers), sizeof(header), 3);
 
-  void *const memory = std::calloc(1, image.size() + 1);
+  auto *const memory = static_cast<char *>(std::calloc(1, image.size() + 1));
   auto *const pointer = static_cast<char *>(image.make(memory, 1234));
   // What a linker says about the first variable.
   const size_t gap = headstart::detail::arch::thread_gap;
-  const bool below = headstart::detail::arch::thread_gap < 0;
   const size_t distance =
       below ? 0 - ((size + address + alignment - 1) / alignment * alignment -
                    address)
@@ -62,12 +73,11 @@ void check_image(size_t address, size_t size, size_t alignment) {
   CHECK_EQ(reinterpret_cast<size_t>(variables) % alignment,
            address % alignment);
   CHECK(variables >= memory);
-  CHECK(variables + size <= static_cast<char *>(memory) + image.size());
+  CHECK(variables + size <= memory + image.size());
+  check_guard(pointer, 1234, memory, image.size());
   if (below) {
     CHECK_EQ(reinterpret_cast<size_t *>(pointer)[0],
              reinterpret_cast<size_t>(pointer));
-    CHECK_EQ(reinterpret_cast<size_t *>(pointer)[5], 1234U);
-    CHECK(pointer + 64 <= static_cast<char *>(memory) + image.size());
   }
   std::free(memory);
 }
@@ -87,10 +97,9 @@ TEST(start, thread_local_variables) {
 TEST(start, a_program_without_thread_local_variables) {
   start::thread_image image;
   image.find(nullptr, sizeof(header), 0);
-  void *const memory = std::calloc(1, image.size());
-  auto *const pointer = static_cast<char *>(image.make(memory, 1));
-  CHECK(pointer >= memory);
-  CHECK(pointer + 48 <= static_cast<char *>(memory) + image.size());
+  auto *const memory = static_cast<char *>(std::calloc(1, image.size()));
+  check_guard(static_cast<char *>(image.make(memory, 1)), 1, memory,
+              image.size());
   std::free(memory);
 }
 #endif
