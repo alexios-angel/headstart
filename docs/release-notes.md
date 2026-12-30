@@ -70,7 +70,8 @@ The first version. [status.md](status.md) lists what it has.
   - `native_handle()` is missing. The locks are Headstart's own and not those of a C library.
 - `<stop_token>` works in a constant since C++20. The function of a `stop_callback` may end that
   callback and the source that has asked. If another thread ends the callback meanwhile, it waits as
-  the locks above do, with the same limits.
+  the locks above do, with the same limits. A `condition_variable_any` can wait until somebody asks
+  a token to stop.
 - `<system_error>` works in a constant since C++20.
 - `ranges::fold_left_first`, `fold_left_first_with_iter` and `fold_right_last` need C++23, as in
   std. In C++20 a compiler says that `ranges` has no member `fold_left_first`; for a range that

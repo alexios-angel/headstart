@@ -27,3 +27,29 @@ CONSTEXPR_20_TEST(condition_variable, does_not_wait_for_what_is_there) {
   CHECK(looks_first<hs::condition_variable>());
   CHECK(looks_first<hs::condition_variable_any>());
 }
+
+// In a constant only the function itself can ask to stop.
+CONSTEXPR_20_TEST(condition_variable_any, a_request_to_stop_ends_a_wait) {
+  hs::mutex door;
+  hs::unique_lock guard(door);
+  hs::condition_variable_any changed;
+  hs::stop_source source;
+  const auto yes = [] { return true; };
+  const auto no = [] { return false; };
+  constexpr check::milliseconds one{1};
+  constexpr check::clock::time_point past{1};
+  CHECK(changed.wait(guard, source.get_token(), yes));
+  CHECK(changed.wait(guard, {}, yes));
+  CHECK(!changed.wait_for(guard, source.get_token(), one, no));
+  CHECK(!changed.wait_until(guard, source.get_token(), past, no));
+  int looks = 0;
+  CHECK(!changed.wait(guard, source.get_token(), [&] {
+    ++looks;
+    source.request_stop();
+    return false;
+  }));
+  CHECK_EQ(looks, 2);
+  CHECK(!changed.wait(guard, source.get_token(), no));
+  CHECK(changed.wait_for(guard, source.get_token(), one, yes));
+  CHECK(guard.owns_lock());
+}

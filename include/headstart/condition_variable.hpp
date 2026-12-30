@@ -2,6 +2,7 @@
 #define HEADSTART_CONDITION_VARIABLE_HPP
 
 #include "mutex.hpp"
+#include "stop_token.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -51,6 +52,15 @@ public:
       atoms::fetch<atoms::change::plus>(notices_, 1, memory_order::relaxed);
       atoms::notify(notices_, everybody);
     }
+  }
+  /// Wakes all threads after a request to stop, which nobody makes under the
+  /// lock. A thread that wants to sleep counts itself and looks at the request
+  /// then. Both have a fence in between, as in atoms::real_notify().
+  constexpr void notify_of_stop() noexcept {
+    if (!is_constant_evaluated()) {
+      __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    }
+    notify(true);
   }
 
   /// Unlocks, waits for a notice, and locks again. Says false if none came
@@ -134,6 +144,19 @@ private:
   int inside_ = 0;
 };
 
+/// The end of a wait that a request to stop ends as well.
+template <class End> struct end_or_stop {
+  [[nodiscard]] long long left() const noexcept {
+    return token.stop_requested() ? 0 : end.left();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 bool comes() const noexcept {
+    return end.comes() || token.stop_requested();
+  }
+  End end;
+  const stop_token &token;
+};
+template <class End> end_or_stop(End, const stop_token &) -> end_or_stop<End>;
+
 /// A condition variable for locks that can be used as an `Allowed`, or for all
 /// if that is void.
 template <class Allowed> class condition_of {
@@ -143,13 +166,13 @@ template <class Allowed> class condition_of {
 
 public:
   /// Wakes one of the threads that wait.
-  constexpr void notify_one() noexcept { room_.notify(false); }
-  constexpr void notify_all() noexcept { room_.notify(true); }
+  constexpr void notify_one() noexcept { room.notify(false); }
+  constexpr void notify_all() noexcept { room.notify(true); }
 
   /// Unlocks, waits for a notice, and locks again. It may also return without a
   /// notice, so the caller has to look whether there is what it waits for.
   template <class Lock, allowed<Lock> = 0> constexpr void wait(Lock &lock) {
-    room_.wait(lock, atoms::no_end{});
+    room.wait(lock, atoms::no_end{});
   }
   /// Waits until `ready` says true.
   template <class Lock, class Ready, allowed<Lock> = 0>
@@ -162,8 +185,8 @@ public:
   template <class Lock, class Duration, allowed<Lock> = 0,
             duration_only<Duration> = 0>
   constexpr cv_status wait_for(Lock &lock, const Duration &longest) {
-    return room_.wait(lock, deadline(longest)) ? cv_status::no_timeout
-                                               : cv_status::timeout;
+    return room.wait(lock, deadline(longest)) ? cv_status::no_timeout
+                                              : cv_status::timeout;
   }
   /// Gives what `ready` says at the end.
   template <class Lock, class Duration, class Ready, allowed<Lock> = 0,
@@ -171,7 +194,7 @@ public:
   constexpr bool wait_for(Lock &lock, const Duration &longest, Ready ready) {
     const deadline end(longest);
     while (!ready()) {
-      if (!room_.wait(lock, end)) {
+      if (!room.wait(lock, end)) {
         return ready();
       }
     }
@@ -183,7 +206,7 @@ public:
   template <class Lock, class Moment, allowed<Lock> = 0,
             moment_only<Moment> = 0>
   constexpr cv_status wait_until(Lock &lock, const Moment &when) {
-    return room_.wait(lock, detail::deadline_at(when)) || !detail::is_over(when)
+    return room.wait(lock, detail::deadline_at(when)) || !detail::is_over(when)
                ? cv_status::no_timeout
                : cv_status::timeout;
   }
@@ -198,8 +221,8 @@ public:
     return true;
   }
 
-private:
-  waiting_room room_;
+protected:
+  waiting_room room;
 };
 
 } // namespace detail
@@ -208,7 +231,54 @@ private:
 class condition_variable : public detail::condition_of<unique_lock<mutex>> {};
 /// Threads wait here with any lock that has a lock() and an unlock(). This one
 /// isn't slower than the other.
-class condition_variable_any : public detail::condition_of<void> {};
+///
+/// Its waits can also end when somebody asks a token to stop. Those give what
+/// `ready` says at the end.
+class condition_variable_any : public detail::condition_of<void> {
+public:
+  using condition_of::wait;
+  using condition_of::wait_for;
+  using condition_of::wait_until;
+
+  template <class Lock, class Ready>
+  HEADSTART_CONSTEXPR20 bool wait(Lock &lock, stop_token token, Ready ready) {
+    const detail::end_or_stop end{detail::atoms::no_end{}, token};
+    return wait_or_stop(token, ready, [&] { return room.wait(lock, end); });
+  }
+  template <class Lock, class Duration, class Ready,
+            detail::duration_only<Duration> = 0>
+  HEADSTART_CONSTEXPR20 bool wait_for(Lock &lock, stop_token token,
+                                      const Duration &longest, Ready ready) {
+    const detail::end_or_stop end{detail::deadline(longest), token};
+    return wait_or_stop(token, ready, [&] { return room.wait(lock, end); });
+  }
+  template <class Lock, class Moment, class Ready,
+            detail::moment_only<Moment> = 0>
+  HEADSTART_CONSTEXPR20 bool wait_until(Lock &lock, stop_token token,
+                                        const Moment &when, Ready ready) {
+    return wait_or_stop(token, ready, [&] {
+      const detail::end_or_stop end{detail::deadline_at(when), token};
+      return room.wait(lock, end) || !detail::is_over(when);
+    });
+  }
+
+private:
+  /// `wait_once` says false when there is no reason to wait again.
+  template <class Ready, class WaitOnce>
+  HEADSTART_CONSTEXPR20 bool wait_or_stop(const stop_token &token, Ready &ready,
+                                          const WaitOnce &wait_once) {
+    stop_callback wake(token, [this] { room.notify_of_stop(); });
+    while (!token.stop_requested()) {
+      if (ready()) {
+        return true;
+      }
+      if (!wait_once()) {
+        break;
+      }
+    }
+    return ready();
+  }
+};
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
