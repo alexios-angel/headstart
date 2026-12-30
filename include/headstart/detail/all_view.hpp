@@ -17,6 +17,15 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace ranges {
 
+namespace detail_view {
+/// Whether a view has the same iterators when it is constant, so that one
+/// begin() is enough for both.
+template <class V>
+concept simple =
+    range<const V> && same_as<iterator_t<V>, iterator_t<const V>> &&
+    same_as<sentinel_t<V>, sentinel_t<const V>>;
+} // namespace detail_view
+
 /// Looks at a range that lives somewhere else.
 template <range R>
   requires detail::is_object<R>

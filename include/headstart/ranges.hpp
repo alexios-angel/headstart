@@ -8,6 +8,7 @@
 #if HEADSTART_CONCEPTS
 #include "detail/all_view.hpp"
 #include "detail/dangling.hpp"
+#include "detail/drop_view.hpp"
 #include "detail/empty_view.hpp"
 #include "detail/filter_view.hpp"
 #include "detail/range_adaptor.hpp"
@@ -16,6 +17,7 @@
 #include "detail/range_rbegin.hpp"
 #include "detail/single_view.hpp"
 #include "detail/subrange.hpp"
+#include "detail/take_view.hpp"
 #include "detail/transform_view.hpp"
 #include "detail/view_interface.hpp"
 #endif
