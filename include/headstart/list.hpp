@@ -64,7 +64,9 @@ public:
     }
   }
   /// This many copies of one value.
-  HEADSTART_CONSTEXPR20 list(size_type count, const T &value,
+  // It isn't a size_type, because a compiler that finds T for two pointers and
+  // an allocator would ask a list of pointers for it, which can't be.
+  HEADSTART_CONSTEXPR20 list(size_t count, const T &value,
                              const Alloc &alloc = Alloc())
       : list(alloc) {
     for (; count != 0; --count) {

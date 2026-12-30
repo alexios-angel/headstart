@@ -80,6 +80,8 @@ CONSTEXPR_20_TEST(list, finds_its_type) {
   static_assert(hs::is_same_v<decltype(from_list), const hs::list<int>>);
   const hs::list from_pointers(numbers, numbers + 2);
   static_assert(hs::is_same_v<decltype(from_pointers), const hs::list<short>>);
+  const hs::list with_allocator(numbers, numbers + 2, hs::allocator<short>());
+  static_assert(hs::is_same_v<decltype(with_allocator), const hs::list<short>>);
   const hs::list from_range(hs::from_range, from_list);
   static_assert(hs::is_same_v<decltype(from_range), const hs::list<int>>);
   const hs::list of_size(hs::size_t{2}, 'a');
@@ -87,6 +89,7 @@ CONSTEXPR_20_TEST(list, finds_its_type) {
   const hs::list copy(from_list);
   static_assert(hs::is_same_v<decltype(copy), const hs::list<int>>);
   CHECK_EQ(from_pointers.size() + of_size.size() + copy.size(), 7U);
+  CHECK(with_allocator == from_pointers);
 }
 
 // It only runs, because a stream does.
