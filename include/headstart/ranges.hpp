@@ -21,6 +21,7 @@
 #include "detail/range_rbegin.hpp"
 #include "detail/reverse_view.hpp"
 #include "detail/single_view.hpp"
+#include "detail/split_view.hpp"
 #include "detail/subrange.hpp"
 #include "detail/take_view.hpp"
 #include "detail/transform_view.hpp"
