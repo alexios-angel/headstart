@@ -21,6 +21,7 @@
 #include "condition_variable.hpp"
 #include "cstddef.hpp"
 #include "cstdint.hpp"
+#include "cstdio.hpp"
 #include "cstring.hpp"
 #include "exception.hpp"
 #include "expected.hpp"

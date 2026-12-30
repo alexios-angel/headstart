@@ -2,8 +2,10 @@
 #define HEADSTART_START_HPP
 
 #include "arch/arm64_atomics.hpp"
+#include "cstdio.hpp"
 #include "detail/start_blocks.hpp"
 #include "detail/start_memory.hpp"
+#include "detail/start_output.hpp"
 #include "detail/start_steps.hpp"
 #include "system/linux_start.hpp"
 
@@ -98,6 +100,12 @@ HEADSTART_KEPT int count_ones(unsigned long long bits) {
 }
 
 } // namespace detail::start
+
+HEADSTART_ONCE int puts(const char *text) {
+  const detail::system::file output = detail::system::standard_file(1);
+  return detail::start::write_line(output, text) ? 0 : -1;
+}
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 #undef HEADSTART_ONCE

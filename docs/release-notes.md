@@ -20,6 +20,9 @@ The first version. [status.md](status.md) lists what it has.
     block has a size of a power of two, and the system gets nothing back before the program ends.
   - Exceptions don't work there. Compile with `-fno-exceptions`, and what would throw one ends the
     program instead.
+- `<cstdio>` has only `puts` so far. It is the function of the C library, so what both write comes
+  out in the right order. In a program without that library it is one of `start.hpp`, which writes
+  each line at once.
 - `<atomic>` works for every type whose bytes can be copied, and no program has to be linked with
   libatomic.
   - Only x86-64 was tried on a real processor. On arm64 and all others it has only run in QEMU so

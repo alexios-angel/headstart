@@ -21,6 +21,7 @@ from the code.
 | `<condition_variable>` | 3 of 4 |  |  |  | `notify_all_at_thread_exit` |
 | `<cstddef>` | 6 of 6 |  |  |  |  |
 | `<cstdint>` | 28 of 28 |  |  |  |  |
+| `<cstdio>` | 2 of 48 |  |  |  | `FILE`, `clearerr`, `fclose`, `feof`, `ferror`, `fflush`, `fgetc`, `fgetpos`, `fgets`, `fopen`, `fpos_t`, `fprintf`, `fputc`, `fputs`, `fread`, `freopen`, `fscanf`, `fseek`, `fsetpos`, `ftell`, `fwrite`, `getc`, `getchar`, `perror`, `printf`, `putc`, `putchar`, `remove`, `rename`, `rewind`, `scanf`, `setbuf`, `setvbuf`, `snprintf`, `sprintf`, `sscanf`, `tmpfile`, `tmpnam`, `ungetc`, `vfprintf`, `vfscanf`, `vprintf`, `vscanf`, `vsnprintf`, `vsprintf`, `vsscanf` |
 | `<cstring>` | 23 of 23 |  |  |  |  |
 | `<exception>` | 14 of 15 |  |  |  | `swap` |
 | `<expected>` |  |  | 5 of 5 |  |  |

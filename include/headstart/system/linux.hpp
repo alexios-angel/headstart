@@ -28,6 +28,8 @@ int read_clock(int clock, long long *to) __asm__("clock_gettime");
 
 using file = int;
 inline constexpr file here = -100; // the folder in which the program runs
+/// 0 for the standard input, 1 for the output and 2 for errors.
+inline file standard_file(int number) { return number; }
 
 inline answer open_file(path name, purpose what, opened how) {
   constexpr unsigned flags[] = {0x80000, 0x80240, 0x80440, 0x800c0};

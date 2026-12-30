@@ -310,6 +310,12 @@ S:	Complete
 F:	include/headstart/barrier.hpp
 T:	tests/threads/barrier
 
+INPUT AND OUTPUT AS IN C
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/cstdio.hpp
+T:	tests/input_output/cstdio
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete
