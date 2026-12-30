@@ -66,11 +66,20 @@ inline constexpr bool joins_in_any_order =
     level_of<It> >= level::random_access &&
     is_lvalue_reference_v<iter_reference<It>>;
 
+/// Whether both are numbers whose sum is a T.
+template <class T, class U,
+          bool =
+              (is_integer<T> || is_float<T>) && (is_integer<U> || is_float<U>)>
+inline constexpr bool takes_sum = false;
+template <class T, class U>
+inline constexpr bool takes_sum<T, U, true> = is_same_v<decltype(T() + U()), T>;
+
 /// Joins two elements. The sum of two ints may be too large for an int, but not
-/// for a long.
+/// for a long. What isn't a number stays as it is, because only the function
+/// knows how it becomes one.
 template <class T, class Join, class A, class B>
 constexpr T join_two(Join &join, A &&a, B &&b) {
-  if constexpr (is_integer<T> || is_float<T>) {
+  if constexpr (takes_sum<T, remove_cvref_t<A>>) {
     return static_cast<T>(join(static_cast<T>(a), static_cast<B &&>(b)));
   } else {
     return static_cast<T>(join(static_cast<A &&>(a), static_cast<B &&>(b)));

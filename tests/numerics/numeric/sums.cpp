@@ -90,6 +90,34 @@ CONSTEXPR_TEST(numeric, reduces_in_any_order) {
 }
 
 namespace {
+/// Something that only a function can turn into a number.
+struct item {
+  int price;
+};
+struct add_prices {
+  static constexpr long price_of(long x) { return x; }
+  static constexpr long price_of(const item &x) { return x.price; }
+  template <class A, class B>
+  constexpr long operator()(const A &a, const B &b) const {
+    return price_of(a) + price_of(b);
+  }
+};
+} // namespace
+
+CONSTEXPR_TEST(numeric, reduces_objects_to_a_number) {
+  const item row[] = {{3}, {1}, {4}, {1}, {5}, {9}, {2}, {6}, {5}, {3}, {5}};
+  CHECK_EQ(hs::reduce(row, row + 11, 100, add_prices()), 144);
+  CHECK_EQ(hs::reduce(row, row + 11, 100L, add_prices()), 144);
+  const auto twice = [](const item &x) { return item{2 * x.price}; };
+  CHECK_EQ(hs::transform_reduce(row, row + 11, 100, add_prices(), twice), 188);
+  const auto both = [](const item &a, const item &b) {
+    return item{a.price * b.price};
+  };
+  CHECK_EQ(hs::transform_reduce(row, row + 11, row, 100, add_prices(), both),
+           332);
+}
+
+namespace {
 /// An iterator that makes its elements when it is asked, so none of them lives
 /// longer than the question.
 struct made_texts {
