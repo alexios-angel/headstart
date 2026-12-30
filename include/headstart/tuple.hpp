@@ -429,9 +429,14 @@ constexpr auto swap(const tuple<T...> &a,
 }
 
 namespace detail {
-template <class T, class U, size_t... I>
-constexpr bool equal_parts(const T &a, const U &b, index_sequence<I...>) {
-  return (static_cast<bool>(get<I>(a) == get<I>(b)) && ...);
+// These take the parts from the base class, side by side. With get<I>() a
+// compiler looks at the types of all parts again for each of them.
+template <size_t... I, class... T, class... U>
+constexpr bool equal_parts(const tuple_parts<index_sequence<I...>, T...> &a,
+                           const tuple_parts<index_sequence<I...>, U...> &b) {
+  return (static_cast<bool>(static_cast<const tuple_leaf<I, T> &>(a).value ==
+                            static_cast<const tuple_leaf<I, U> &>(b).value) &&
+          ...);
 }
 /// Looks at one part of each and says whether the order is known now.
 template <class T, class U>
@@ -439,10 +444,15 @@ constexpr bool decides(const T &a, const U &b, bool &is_less) {
   is_less = static_cast<bool>(a < b);
   return is_less || static_cast<bool>(b < a);
 }
-template <class T, class U, size_t... I>
-constexpr bool less_parts(const T &a, const U &b, index_sequence<I...>) {
+template <size_t... I, class... T, class... U>
+constexpr bool less_parts(const tuple_parts<index_sequence<I...>, T...> &a,
+                          const tuple_parts<index_sequence<I...>, U...> &b) {
   bool is_less = false;
-  static_cast<void>((detail::decides(get<I>(a), get<I>(b), is_less) || ...));
+  static_cast<void>(
+      (detail::decides(static_cast<const tuple_leaf<I, T> &>(a).value,
+                       static_cast<const tuple_leaf<I, U> &>(b).value,
+                       is_less) ||
+       ...));
   return is_less;
 }
 } // namespace detail
@@ -454,23 +464,36 @@ template <class... T, class... U,
     -> decltype((static_cast<bool>(declval<const T &>() ==
                                    declval<const U &>()) &&
                  ... && true)) {
-  return detail::equal_parts(a, b, index_sequence_for<T...>());
+  if constexpr (sizeof...(T) == 0) {
+    return true;
+  } else {
+    return detail::equal_parts(a, b);
+  }
 }
 /// The first parts that differ decide.
 template <class... T, class... U,
           enable_if_t<sizeof...(T) == sizeof...(U), int> = 0>
 [[nodiscard]] constexpr bool operator<([[maybe_unused]] const tuple<T...> &a,
                                        [[maybe_unused]] const tuple<U...> &b) {
-  return detail::less_parts(a, b, index_sequence_for<T...>());
+  if constexpr (sizeof...(T) == 0) {
+    return false;
+  } else {
+    return detail::less_parts(a, b);
+  }
 }
 HEADSTART_MIXED_RELATIONS(tuple);
 #if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
 namespace detail {
-template <class Order, class T, class U, size_t... I>
-constexpr Order compare_parts(const T &a, const U &b, index_sequence<I...>) {
+template <class Order, size_t... I, class... T, class... U>
+constexpr Order
+compare_parts(const tuple_parts<index_sequence<I...>, T...> &a,
+              const tuple_parts<index_sequence<I...>, U...> &b) {
   Order order = Order::equivalent;
   static_cast<void>(
-      (((order = detail::compare(get<I>(a), get<I>(b), 0)) != 0) || ...));
+      (((order = detail::compare(static_cast<const tuple_leaf<I, T> &>(a).value,
+                                 static_cast<const tuple_leaf<I, U> &>(b).value,
+                                 0)) != 0) ||
+       ...));
   return order;
 }
 } // namespace detail
@@ -480,7 +503,7 @@ template <class... T, class... U>
                                          const tuple<U...> &b)
     -> detail::common_order<detail::order_of<T, U>...> {
   return detail::compare_parts<detail::common_order<detail::order_of<T, U>...>>(
-      a, b, index_sequence_for<T...>());
+      a, b);
 }
 template <class... None>
   requires(sizeof...(None) == 0)
@@ -497,6 +520,10 @@ template <class... T> inline constexpr bool is_tuple<tuple<T...>> = true;
 template <class T>
 concept other_tuple = !is_same_v<tuple_of<T>, void> && !is_tuple<tuple_of<T>>;
 template <class Tuple, class Indices> struct compare_with;
+template <class T, class U, size_t... I>
+constexpr bool equal_to_other(const T &a, const U &b, index_sequence<I...>) {
+  return (static_cast<bool>(get<I>(a) == get<I>(b)) && ...);
+}
 template <class... T, size_t... I>
 struct compare_with<tuple<T...>, index_sequence<I...>> {
   template <class Other>
@@ -507,7 +534,7 @@ struct compare_with<tuple<T...>, index_sequence<I...>> {
 template <class... T, detail::other_tuple Other>
   requires(tuple_size_v<detail::tuple_of<Other>> == sizeof...(T))
 [[nodiscard]] constexpr bool operator==(const tuple<T...> &a, const Other &b) {
-  return detail::equal_parts(a, b, index_sequence_for<T...>());
+  return detail::equal_to_other(a, b, index_sequence_for<T...>());
 }
 template <class... T, detail::other_tuple Other>
   requires(tuple_size_v<detail::tuple_of<Other>> == sizeof...(T))
