@@ -177,6 +177,7 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/start.hpp
 T:	tests/systems/start
+T:	tests/systems/unknown
 
 TEXTS THAT BELONG TO SOMEBODY ELSE
 M:	Alexios Angel
