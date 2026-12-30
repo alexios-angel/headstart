@@ -24,6 +24,12 @@ S:	Complete
 F:	include/headstart/type_traits.hpp
 T:	tests/utilities/type_traits
 
+CONCEPTS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/concepts.hpp
+T:	tests/concepts/concepts
+
 SIZES AND BYTES
 M:	Alexios Angel
 S:	Complete
