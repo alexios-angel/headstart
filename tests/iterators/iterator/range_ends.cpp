@@ -136,6 +136,15 @@ struct look {
   constexpr const int *end() const { return from->end(); }
   constexpr int size() const { return 99; }
 };
+/// A text that ends at a zero, so nobody knows how long it is.
+struct text {
+  struct zero {
+    friend constexpr bool operator==(const char *it, zero) { return *it == 0; }
+  };
+  const char *first;
+  constexpr const char *begin() const { return first; }
+  constexpr zero end() const { return {}; }
+};
 /// Goes to the back with functions of its own.
 struct knows_both_ways : row {
   constexpr const int *rbegin() const { return values + 1; }
@@ -168,6 +177,7 @@ CONSTEXPR_TEST(iterator, ranges_ends_of_arrays_and_classes) {
   CHECK(hs::ranges::crend(r).base() == r.values);
   CHECK(hs::ranges::cdata(r) == r.values);
   static_assert(std::is_same_v<decltype(hs::ranges::cdata(r)), const int *>);
+  CHECK(hs::ranges::empty(text{""}) && !hs::ranges::empty(text{"a"}));
 }
 
 CONSTEXPR_TEST(iterator, ranges_ends_ask_the_type_first) {

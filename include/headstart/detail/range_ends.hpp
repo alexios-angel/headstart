@@ -276,7 +276,7 @@ template <class T>
 using read_only = conditional_t<is_lvalue_reference_v<T>,
                                 const remove_reference_t<T> &, const T &&>;
 #define HEADSTART_CONST_RANGE_ACCESS(name, inner)                              \
-  struct getter_of_##name {                                                    \
+  struct name {                                                                \
     template <class T>                                                         \
     [[nodiscard]] constexpr auto operator()(T &&t) const                       \
         noexcept(noexcept(ranges::inner(static_cast<read_only<T>>(t))))        \
@@ -291,11 +291,11 @@ HEADSTART_CONST_RANGE_ACCESS(crend, rend);
 HEADSTART_CONST_RANGE_ACCESS(cdata, data);
 } // namespace detail_ends
 inline namespace functions {
-inline constexpr detail_ends::getter_of_cbegin cbegin{};
-inline constexpr detail_ends::getter_of_cend cend{};
-inline constexpr detail_ends::getter_of_crbegin crbegin{};
-inline constexpr detail_ends::getter_of_crend crend{};
-inline constexpr detail_ends::getter_of_cdata cdata{};
+inline constexpr detail_ends::cbegin cbegin{};
+inline constexpr detail_ends::cend cend{};
+inline constexpr detail_ends::crbegin crbegin{};
+inline constexpr detail_ends::crend crend{};
+inline constexpr detail_ends::cdata cdata{};
 } // namespace functions
 #undef HEADSTART_RANGE_ACCESS
 #undef HEADSTART_RANGE_CALLS

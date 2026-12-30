@@ -5,6 +5,7 @@
 #include <headstart/type_traits.hpp>
 
 #include <algorithm>
+#include <initializer_list>
 #include <iterator>
 #include <vector>
 
@@ -83,6 +84,7 @@ CONSTEXPR_TEST(iterator, access_to_containers_and_arrays) {
   *hs::data(b) = 1;
   CHECK_EQ(*hs::cbegin(b), 1);
   static_assert(hs::is_same_v<decltype(hs::cend(b)), const int *>);
+  CHECK(hs::cend(b) == hs::end(c));
   CHECK_EQ(hs::size(numbers), 5U);
   CHECK_EQ(hs::ssize(numbers), 5);
   CHECK(!hs::empty(numbers));
@@ -90,6 +92,13 @@ CONSTEXPR_TEST(iterator, access_to_containers_and_arrays) {
   CHECK_EQ(hs::end(numbers) - hs::begin(numbers), 5);
   CHECK_EQ(*hs::crbegin(numbers), 5);
   CHECK_EQ(*(hs::crend(numbers) - 1), 1);
+}
+
+CONSTEXPR_TEST(iterator, access_to_lists) {
+  const std::initializer_list<int> list = {1, 2, 3};
+  CHECK_EQ(*hs::rbegin(list), 3);
+  CHECK_EQ(*(hs::rend(list) - 1), 1);
+  CHECK_EQ(hs::data(list)[1], 2);
 }
 
 // At run time only, as the algorithms of std aren't constexpr in C++17.

@@ -123,6 +123,7 @@ CONSTEXPR_TEST(iterator, iter_move_gives_what_can_be_taken) {
   static_assert(
       std::is_same_v<decltype(hs::ranges::iter_move(&number)), int &&>);
   CHECK_EQ(hs::ranges::iter_move(&number), 3);
+  CHECK_EQ(hs::ranges::iter_move(hs::make_move_iterator(&number)), 3);
   unsigned word = 2;
   bits it{&word};
   static_assert(std::is_same_v<decltype(hs::ranges::iter_move(it)), bit>);
