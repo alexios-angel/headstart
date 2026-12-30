@@ -29,7 +29,7 @@ CLANG_TIDY = "clang-tidy@23.1.8"
 # What no library can write for itself: the compiler looks for it in std. The last one is the
 # smallest file of libc++, and says how its namespace is called.
 FROM_THE_COMPILER = {"new", "initializer_list", "compare", "typeinfo", "coroutine",
-                     "__config_site"}
+                     "__config_site", "vcruntime_string.h"}
 NEEDS_ITS_OWN = re.compile(r'^\s*#\s*include\s*<([^>]*)>', re.MULTILINE)
 
 

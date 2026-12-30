@@ -25,7 +25,7 @@
 /// What the failure handler does. It must not return.
 #ifndef HEADSTART_ABORT
 #if defined(_MSC_VER) && !defined(__clang__)
-#define HEADSTART_ABORT(text) __fastfail(5)
+#define HEADSTART_ABORT(text) __fastfail(7) // as abort() does
 #else
 #define HEADSTART_ABORT(text) __builtin_trap()
 #endif
@@ -110,9 +110,12 @@
     __cpp_constexpr_dynamic_alloc >= 201907L
 #define HEADSTART_CONSTEXPR20 constexpr
 #define HEADSTART_CONSTANT_MEMORY 1
+/// Whether a function with HEADSTART_CONSTEXPR20 runs in a constant now.
+#define HEADSTART_IN_CONSTANT20 __builtin_is_constant_evaluated()
 #else
 #define HEADSTART_CONSTEXPR20 inline
 #define HEADSTART_CONSTANT_MEMORY 0
+#define HEADSTART_IN_CONSTANT20 false
 #endif
 
 // Since C++26 a constant can throw and catch.
