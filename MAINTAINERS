@@ -217,6 +217,12 @@ S:	Complete
 F:	include/headstart/cstring.hpp
 T:	tests/text/cstring
 
+A VALUE OF ONE OF SEVERAL TYPES
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/variant.hpp
+T:	tests/utilities/variant
+
 LIST AND THE NODES OF ALL CONTAINERS
 M:	Alexios Angel
 S:	Growing

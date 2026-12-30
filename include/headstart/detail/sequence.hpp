@@ -48,6 +48,14 @@ template <size_t Index> struct in_place_index_t {
 template <size_t Index>
 inline constexpr in_place_index_t<Index> in_place_index{};
 
+namespace detail {
+/// Whether an argument only says which type or part to make.
+template <class T> inline constexpr bool is_in_place = false;
+template <class T> inline constexpr bool is_in_place<in_place_type_t<T>> = true;
+template <size_t Index>
+inline constexpr bool is_in_place<in_place_index_t<Index>> = true;
+} // namespace detail
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 
