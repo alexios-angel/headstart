@@ -113,3 +113,9 @@ M:	Alexios Angel
 S:	Complete
 F:	include/headstart/optional.hpp
 T:	tests/utilities/optional
+
+A VALUE OR AN ERROR
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/expected.hpp
+T:	tests/utilities/expected
