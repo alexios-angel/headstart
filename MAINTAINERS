@@ -134,3 +134,9 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/iterator.hpp
 T:	tests/iterators/iterator
+
+CHARCONV
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/charconv.hpp
+T:	tests/text/charconv
