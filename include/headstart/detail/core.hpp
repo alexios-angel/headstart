@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_CORE_HPP
 #define HEADSTART_DETAIL_CORE_HPP
 
-#include "../config.hpp"
+#include "size.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -14,11 +14,6 @@
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
-
-using size_t = decltype(sizeof(0));
-using ptrdiff_t =
-    decltype(static_cast<int *>(nullptr) - static_cast<int *>(nullptr));
-using nullptr_t = decltype(nullptr);
 
 #ifdef __SIZEOF_INT128__
 namespace detail {

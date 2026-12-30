@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_BLOCKS_HPP
 #define HEADSTART_DETAIL_BLOCKS_HPP
 
-#include "core.hpp"
+#include "shift.hpp"
 
 #if HEADSTART_MSVC
 // It belongs to the compiler, not to its standard library, and declares the
@@ -75,31 +75,13 @@ constexpr void move_elements(T *to, const T *from, size_t count) noexcept {
 #endif
 }
 
-/// Whether two places are one. In a constant, GCC before 12 can't compare
-/// places of different objects, and then they aren't.
-template <class T>
-constexpr bool is_same_place(const T *a, const T *b) noexcept {
-#if HEADSTART_GCC && HEADSTART_GCC < 12
-  return __builtin_constant_p(a == b) && a == b;
-#else
-  return a == b;
-#endif
-}
 /// Moves elements to a place that may overlap, also in a constant.
 template <class T>
 constexpr void shift_elements(T *to, const T *from, size_t count) noexcept {
   if (detail::can_move_elements()) {
     detail::move_elements(to, from, count);
-    return;
-  }
-  // In a constant < can't compare places of two rows, but == can.
-  size_t before = 0;
-  while (before != count && !detail::is_same_place<T>(from + before, to)) {
-    ++before;
-  }
-  for (size_t i = 0; i < count; ++i) {
-    const size_t at = before == count ? i : count - 1 - i;
-    to[at] = from[at];
+  } else {
+    detail::shift_in_constant(to, from, count);
   }
 }
 
