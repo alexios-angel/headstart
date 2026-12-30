@@ -13,11 +13,13 @@
 
 // In a constant GCC and clang make an object at a given place only in a
 // function that is called std::construct_at, and only with the placement new of
-// std. <new> has it, but takes long to read, and with libstdc++ the declaration
-// is enough. It is constexpr there since C++26.
+// std. <new> has it, but takes long to read. With libstdc++ the declaration is
+// enough. It is constexpr there since C++26. libc++ has a small part of <new>.
 #if defined(__GLIBCXX__) && HEADSTART_STANDARD <= 202302L
 // NOLINTNEXTLINE(readability-redundant-declaration)
 [[nodiscard]] void *operator new(decltype(sizeof(0)), void *) noexcept;
+#elif __has_include(<__new/placement_new_delete.h>)
+#include <__new/placement_new_delete.h>
 #elif __has_include(<new>)
 #include <new>
 #else
