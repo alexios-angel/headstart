@@ -71,10 +71,22 @@ template <class T> union immortal {
   HEADSTART_CONSTEXPR20 ~immortal() {}
   T value;
 };
+// Before C++20 clang still has each of them ended when the program ends, and
+// that takes functions of a C++ library.
+#if __has_cpp_attribute(clang::no_destroy)
+#define HEADSTART_NEVER_ENDED [[clang::no_destroy]]
+#else
+#define HEADSTART_NEVER_ENDED
+#endif
 struct HEADSTART_ONE_PER_PROGRAM categories {
-  static HEADSTART_CONSTEXPR20 const immortal<posix_category> posix{};
-  static HEADSTART_CONSTEXPR20 const immortal<native_category> native{};
+  HEADSTART_NEVER_ENDED static HEADSTART_CONSTEXPR20 const
+      immortal<posix_category>
+          posix{};
+  HEADSTART_NEVER_ENDED static HEADSTART_CONSTEXPR20 const
+      immortal<native_category>
+          native{};
 };
+#undef HEADSTART_NEVER_ENDED
 } // namespace detail
 
 /// The category of POSIX's errors, whose names are in errc.
