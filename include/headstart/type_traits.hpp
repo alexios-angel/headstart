@@ -25,10 +25,39 @@ inline namespace HEADSTART_ABI {
   template <class T> struct name : bool_constant<name##_v<T>> {}
 #define HEADSTART_TRAIT(name, ...)                                             \
   template <class T> inline constexpr bool name##_v = __VA_ARGS__;             \
-  HEADSTART_STRUCT(name)
+  template <class T> struct name : bool_constant<__VA_ARGS__> {}
 
 // What kind of type it is.
 
+HEADSTART_TRAIT(is_void, is_same_v<remove_cv_t<T>, void>);
+HEADSTART_TRAIT(is_null_pointer, is_same_v<remove_cv_t<T>, nullptr_t>);
+/// All types of whole numbers, also bool, characters and __int128.
+HEADSTART_TRAIT(is_integral, detail::is_integer<remove_cv_t<T>>);
+HEADSTART_TRAIT(is_floating_point, detail::is_float<remove_cv_t<T>>);
+HEADSTART_TRAIT(is_enum, __is_enum(T));
+HEADSTART_TRAIT(is_union, __is_union(T));
+HEADSTART_TRAIT(is_class, __is_class(T));
+HEADSTART_STRUCT(is_function);
+HEADSTART_STRUCT(is_const);
+HEADSTART_STRUCT(is_volatile);
+HEADSTART_STRUCT(is_reference);
+HEADSTART_STRUCT(is_lvalue_reference);
+
+HEADSTART_TRAIT(is_rvalue_reference,
+                is_reference_v<T> && !is_lvalue_reference_v<T>);
+
+#if HEADSTART_KIND_BUILTINS
+HEADSTART_TRAIT(is_pointer, __is_pointer(T));
+HEADSTART_TRAIT(is_member_pointer, __is_member_pointer(T));
+HEADSTART_TRAIT(is_member_function_pointer, __is_member_function_pointer(T));
+HEADSTART_TRAIT(is_member_object_pointer, __is_member_object_pointer(T));
+HEADSTART_TRAIT(is_array, __is_array(T));
+/// An array whose length is known, such as int[3].
+HEADSTART_TRAIT(is_bounded_array, __is_bounded_array(T));
+HEADSTART_TRAIT(is_unbounded_array, __is_unbounded_array(T));
+HEADSTART_TRAIT(is_scoped_enum, __is_scoped_enum(T));
+HEADSTART_TRAIT(is_object, __is_object(T));
+#else
 namespace detail {
 template <class T> inline constexpr bool is_plain_pointer = false;
 template <class T> inline constexpr bool is_plain_pointer<T *> = true;
@@ -38,33 +67,18 @@ inline constexpr bool is_plain_member_pointer<T Class::*> = true;
 template <class T> inline constexpr bool is_plain_member_function = false;
 template <class T, class Class>
 inline constexpr bool is_plain_member_function<T Class::*> = is_function_v<T>;
+template <class T, bool = __is_enum(T)>
+inline constexpr bool is_enum_class =
+    !is_convertible_v<T, __underlying_type(T)>;
+template <class T> inline constexpr bool is_enum_class<T, false> = false;
 } // namespace detail
-
-HEADSTART_TRAIT(is_void, is_same_v<remove_cv_t<T>, void>);
-HEADSTART_TRAIT(is_null_pointer, is_same_v<remove_cv_t<T>, nullptr_t>);
-/// All types of whole numbers, also bool, characters and __int128.
-HEADSTART_TRAIT(is_integral, detail::is_integer<remove_cv_t<T>>);
-HEADSTART_TRAIT(is_floating_point, detail::is_float<remove_cv_t<T>>);
-HEADSTART_STRUCT(is_function);
-HEADSTART_STRUCT(is_const);
-HEADSTART_STRUCT(is_lvalue_reference);
-HEADSTART_STRUCT(is_reference);
 HEADSTART_TRAIT(is_pointer, detail::is_plain_pointer<remove_cv_t<T>>);
-HEADSTART_TRAIT(is_enum, __is_enum(T));
-HEADSTART_TRAIT(is_union, __is_union(T));
-HEADSTART_TRAIT(is_class, __is_class(T));
 HEADSTART_TRAIT(is_member_pointer,
                 detail::is_plain_member_pointer<remove_cv_t<T>>);
 HEADSTART_TRAIT(is_member_function_pointer,
                 detail::is_plain_member_function<remove_cv_t<T>>);
 HEADSTART_TRAIT(is_member_object_pointer,
                 is_member_pointer_v<T> && !is_member_function_pointer_v<T>);
-
-template <class T> inline constexpr bool is_array_v = false;
-template <class T> inline constexpr bool is_array_v<T[]> = true;
-template <class T, size_t N> inline constexpr bool is_array_v<T[N]> = true;
-HEADSTART_STRUCT(is_array);
-/// An array whose length is known, such as int[3].
 template <class T> inline constexpr bool is_bounded_array_v = false;
 template <class T, size_t N>
 inline constexpr bool is_bounded_array_v<T[N]> = true;
@@ -72,42 +86,53 @@ HEADSTART_STRUCT(is_bounded_array);
 template <class T> inline constexpr bool is_unbounded_array_v = false;
 template <class T> inline constexpr bool is_unbounded_array_v<T[]> = true;
 HEADSTART_STRUCT(is_unbounded_array);
-template <class T> inline constexpr bool is_rvalue_reference_v = false;
-template <class T> inline constexpr bool is_rvalue_reference_v<T &&> = true;
-HEADSTART_STRUCT(is_rvalue_reference);
-template <class T> inline constexpr bool is_volatile_v = false;
-template <class T> inline constexpr bool is_volatile_v<volatile T> = true;
-HEADSTART_STRUCT(is_volatile);
+HEADSTART_TRAIT(is_array, is_bounded_array_v<T> || is_unbounded_array_v<T>);
+HEADSTART_TRAIT(is_scoped_enum, detail::is_enum_class<T>);
+HEADSTART_TRAIT(is_object, !is_function_v<T> && !is_reference_v<T> &&
+                               !is_same_v<remove_cv_t<T>, void>);
+#endif
 
 // Kinds of types, several at once.
 
 HEADSTART_TRAIT(is_arithmetic, is_integral_v<T> || is_floating_point_v<T>);
-HEADSTART_TRAIT(is_fundamental,
-                is_arithmetic_v<T> || is_void_v<T> || is_null_pointer_v<T>);
+template <class T>
+inline constexpr bool is_fundamental_v =
+    is_arithmetic_v<T> || is_void_v<T> || is_null_pointer_v<T>;
+HEADSTART_STRUCT(is_fundamental);
 HEADSTART_TRAIT(is_compound, !is_fundamental_v<T>);
-HEADSTART_TRAIT(is_scalar, is_arithmetic_v<T> || __is_enum(T) ||
-                               is_pointer_v<T> || is_member_pointer_v<T> ||
-                               is_null_pointer_v<T>);
-HEADSTART_TRAIT(is_object,
-                !is_function_v<T> && !is_reference_v<T> && !is_void_v<T>);
+template <class T>
+inline constexpr bool is_scalar_v =
+    is_arithmetic_v<T> || __is_enum(T) || is_pointer_v<T> ||
+    is_member_pointer_v<T> || is_null_pointer_v<T>;
+HEADSTART_STRUCT(is_scalar);
 
-namespace detail {
-template <class T> struct element_of {
+template <class T> struct remove_extent {
   using type = T;
 };
-template <class T> struct element_of<T[]> : element_of<T> {};
-template <class T, size_t N> struct element_of<T[N]> : element_of<T> {};
-} // namespace detail
+template <class T> struct remove_extent<T[]> {
+  using type = T;
+};
+template <class T, size_t N> struct remove_extent<T[N]> {
+  using type = T;
+};
+template <class T> using remove_extent_t = typename remove_extent<T>::type;
 /// The type of a single element, also if the array has arrays in it.
-template <class T> struct remove_all_extents : detail::element_of<T> {};
+template <class T> struct remove_all_extents {
+  using type = T;
+};
+template <class T> struct remove_all_extents<T[]> : remove_all_extents<T> {};
+template <class T, size_t N>
+struct remove_all_extents<T[N]> : remove_all_extents<T> {};
 template <class T>
-using remove_all_extents_t = typename detail::element_of<T>::type;
+using remove_all_extents_t = typename remove_all_extents<T>::type;
 
 // What a type can do.
 
-HEADSTART_TRAIT(is_trivial,
-                __is_trivially_copyable(T) &&
-                    __is_trivially_constructible(remove_all_extents_t<T>));
+template <class T>
+inline constexpr bool is_trivial_v =
+    __is_trivially_copyable(T) &&
+    __is_trivially_constructible(remove_all_extents_t<T>);
+HEADSTART_STRUCT(is_trivial);
 HEADSTART_TRAIT(is_trivially_copyable, __is_trivially_copyable(T));
 HEADSTART_TRAIT(is_standard_layout, __is_standard_layout(T));
 HEADSTART_TRAIT(is_pod, is_trivial_v<T> &&__is_standard_layout(T));
@@ -126,25 +151,13 @@ namespace detail {
 template <class T, bool = is_arithmetic_v<T>>
 inline constexpr bool is_below_zero = static_cast<T>(-1) < static_cast<T>(0);
 template <class T> inline constexpr bool is_below_zero<T, false> = false;
+template <class T> using lvalue = typename add_reference<T>::lvalue;
+template <class T> using rvalue = typename add_reference<T>::rvalue;
 } // namespace detail
 HEADSTART_TRAIT(is_signed, detail::is_below_zero<remove_cv_t<T>>);
 HEADSTART_TRAIT(is_unsigned, is_arithmetic_v<T> && !is_signed_v<T>);
 
-namespace detail {
-template <class T, bool = __is_enum(T)>
-inline constexpr bool is_enum_class =
-    !is_convertible_v<T, __underlying_type(T)>;
-template <class T> inline constexpr bool is_enum_class<T, false> = false;
-} // namespace detail
-HEADSTART_TRAIT(is_scoped_enum, detail::is_enum_class<T>);
-
-// How it is made, assigned and destroyed. HEADSTART_MADE defines the questions
-// about a type and any arguments, and those about copies and moves.
-
-namespace detail {
-template <class T> using lvalue = typename add_reference<T>::lvalue;
-template <class T> using rvalue = typename add_reference<T>::rvalue;
-} // namespace detail
+// How it is made, assigned and destroyed.
 
 template <class T, class... Args>
 struct is_constructible : bool_constant<is_constructible_v<T, Args...>> {};
@@ -233,6 +246,11 @@ struct is_base_of : bool_constant<is_base_of_v<Base, Derived>> {};
 template <class From, class To>
 struct is_convertible : bool_constant<is_convertible_v<From, To>> {};
 
+#if HEADSTART_HAS_BUILTIN(__is_nothrow_convertible)
+template <class From, class To>
+inline constexpr bool is_nothrow_convertible_v =
+    __is_nothrow_convertible(From, To);
+#else
 namespace detail {
 template <class From, class To, bool = is_convertible_v<From, To>>
 inline constexpr bool converts_quietly =
@@ -245,6 +263,7 @@ inline constexpr bool is_nothrow_convertible_v =
     detail::converts_quietly<From, To,
                              is_convertible_v<From, To> && !is_void_v<To>> ||
     (is_void_v<From> && is_void_v<To>);
+#endif
 template <class From, class To>
 struct is_nothrow_convertible
     : bool_constant<is_nothrow_convertible_v<From, To>> {};
@@ -345,13 +364,10 @@ template <class T, size_t N>
 inline constexpr size_t rank_v<T[N]> = rank_v<T> + 1;
 template <class T> struct rank : integral_constant<size_t, rank_v<T>> {};
 /// The number in one of these brackets, 0 if there is none.
-template <class T, unsigned Bracket = 0> inline constexpr size_t extent_v = 0;
+template <class T, unsigned Bracket = 0>
+inline constexpr size_t extent_v = extent_v<remove_extent_t<T>, Bracket - 1>;
+template <class T> inline constexpr size_t extent_v<T, 0> = 0;
 template <class T, size_t N> inline constexpr size_t extent_v<T[N], 0> = N;
-template <class T, unsigned Bracket, size_t N>
-inline constexpr size_t extent_v<T[N], Bracket> = extent_v<T, Bracket - 1>;
-template <class T, unsigned Bracket>
-inline constexpr size_t extent_v<T[], Bracket> = extent_v<T, Bracket - 1>;
-template <class T> inline constexpr size_t extent_v<T[], 0> = 0;
 template <class T, unsigned Bracket = 0>
 struct extent : integral_constant<size_t, extent_v<T, Bracket>> {};
 
@@ -384,16 +400,6 @@ template <class T> struct remove_volatile<volatile T> {
   using type = T;
 };
 template <class T> using remove_volatile_t = typename remove_volatile<T>::type;
-template <class T> struct remove_extent {
-  using type = T;
-};
-template <class T> struct remove_extent<T[]> {
-  using type = T;
-};
-template <class T, size_t N> struct remove_extent<T[N]> {
-  using type = T;
-};
-template <class T> using remove_extent_t = typename remove_extent<T>::type;
 
 namespace detail {
 template <class T> struct target {};
@@ -431,42 +437,42 @@ inline constexpr bool has_sign_pair =
 template <class T> struct make_signed {
   static_assert(detail::has_sign_pair<T>,
                 "make_signed is for whole numbers, not for bool");
-  using type = typename detail::like<T>::template cv<
-      typename detail::sign_pair<remove_cv_t<T>>::with_sign>;
+  using type =
+      detail::copy_cv<T, typename detail::sign_pair<remove_cv_t<T>>::with_sign>;
 };
 template <class T> using make_signed_t = typename make_signed<T>::type;
 /// The whole number of the same size that can't be negative.
 template <class T> struct make_unsigned {
   static_assert(detail::has_sign_pair<T>,
                 "make_unsigned is for whole numbers, not for bool");
-  using type = typename detail::like<T>::template cv<
-      typename detail::sign_pair<remove_cv_t<T>>::without_sign>;
+  using type =
+      detail::copy_cv<T,
+                      typename detail::sign_pair<remove_cv_t<T>>::without_sign>;
 };
 template <class T> using make_unsigned_t = typename make_unsigned<T>::type;
 
 namespace detail {
-constexpr size_t default_alignment(size_t size) {
-  size_t alignment = 1;
-  while (alignment * 2 <= size && alignment < alignof(long double)) {
-    alignment *= 2;
-  }
-  return alignment;
-}
-constexpr size_t largest(size_t first) { return first; }
-template <class... Rest>
-constexpr size_t largest(size_t first, size_t second, Rest... rest) {
-  return detail::largest(first < second ? second : first, rest...);
+/// The largest power of two up to the size, but not above that of long double.
+template <size_t Size>
+inline constexpr size_t default_alignment =
+    Size >= alignof(long double)
+        ? alignof(long double)
+        : (Size >= 8 ? 8 : (Size >= 4 ? 4 : (Size >= 2 ? 2 : 1)));
+template <class... Sizes>
+constexpr size_t largest(size_t first, Sizes... rest) {
+  ((first = first < rest ? rest : first), ...);
+  return first;
 }
 } // namespace detail
 /// Bytes for an object that is made later. Since C++23 an array of bytes with
 /// `alignas` is the better way.
-template <size_t Size, size_t Alignment = detail::default_alignment(Size)>
+template <size_t Size, size_t Alignment = detail::default_alignment<Size>>
 struct aligned_storage {
   struct type {
     alignas(Alignment) unsigned char data[Size];
   };
 };
-template <size_t Size, size_t Alignment = detail::default_alignment(Size)>
+template <size_t Size, size_t Alignment = detail::default_alignment<Size>>
 using aligned_storage_t = typename aligned_storage<Size, Alignment>::type;
 template <size_t Size, class... T> struct aligned_union {
   static constexpr size_t alignment_value = detail::largest(alignof(T)...);

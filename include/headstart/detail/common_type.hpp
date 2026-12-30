@@ -13,15 +13,24 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 
-/// The type to which all of these can be converted, as with `a ? b : c`.
-/// Specialise it for your own types.
-template <class... T> struct common_type {};
-template <class... T> using common_type_t = typename common_type<T...>::type;
-
 namespace detail {
 template <class T, class U>
 using ternary = decltype(false ? declval<T (&)()>()() : declval<U (&)()>()());
+struct nothing {};
+} // namespace detail
 
+/// The type to which all of these can be converted, as with `a ? b : c`.
+/// Specialise it for your own types.
+template <class... T> struct common_type;
+template <class... T> using common_type_t = typename common_type<T...>::type;
+
+#if HEADSTART_HAS_BUILTIN(__builtin_common_type)
+template <class... T>
+struct common_type : __builtin_common_type<common_type_t, type_identity,
+                                           detail::nothing, T...> {};
+#else
+template <class... T> struct common_type {};
+namespace detail {
 template <class T, class U, class = void> struct common_by_const_reference {};
 template <class T, class U>
 struct common_by_const_reference<T, U, void_t<ternary<const T &, const U &>>> {
@@ -52,6 +61,7 @@ struct common_type<T, U> : detail::common_of_two<T, U> {};
 template <class T, class U, class V, class... Rest>
 struct common_type<T, U, V, Rest...>
     : detail::common_of_many<void, T, U, V, Rest...> {};
+#endif
 
 /// Specialise it to say which reference your types have in common.
 template <class T, class U, template <class> class, template <class> class>
@@ -61,32 +71,19 @@ template <class... T>
 using common_reference_t = typename common_reference<T...>::type;
 
 namespace detail {
+/// `type<T>` is T with the reference, const and volatile of From.
 template <class From> struct like {
-  template <class T> using cv = T;
-  template <class T> using type = T;
-};
-template <class From> struct like<const From> {
-  template <class T> using cv = const T;
-  template <class T> using type = const T;
-};
-template <class From> struct like<volatile From> {
-  template <class T> using cv = volatile T;
-  template <class T> using type = volatile T;
-};
-template <class From> struct like<const volatile From> {
-  template <class T> using cv = const volatile T;
-  template <class T> using type = const volatile T;
+  template <class T> using type = copy_cv<From, T>;
 };
 template <class From> struct like<From &> {
-  template <class T> using type = typename like<From>::template cv<T> &;
+  template <class T> using type = copy_cv<From, T> &;
 };
 template <class From> struct like<From &&> {
-  template <class T> using type = typename like<From>::template cv<T> &&;
+  template <class T> using type = copy_cv<From, T> &&;
 };
 
 template <class T, class U>
-using both_lvalues = ternary<typename like<T>::template cv<U> &,
-                             typename like<U>::template cv<T> &>;
+using both_lvalues = ternary<copy_cv<T, U> &, copy_cv<U, T> &>;
 template <class T, class U, class = void> struct reference_of {};
 template <class T, class U>
 struct reference_of<T &, U &, enable_if_t<is_reference_v<both_lvalues<T, U>>>> {

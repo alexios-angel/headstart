@@ -237,7 +237,7 @@ concept regular = semiregular<T> && equality_comparable<T>;
 
 template <class F, class... Args>
 concept invocable = requires(F &&function, Args &&...args) {
-  detail::invoke(static_cast<F &&>(function), static_cast<Args &&>(args)...);
+  HEADSTART_INVOKE(static_cast<F &&>(function), static_cast<Args &&>(args)...);
 };
 /// An invocable that gives the same result for the same arguments.
 template <class F, class... Args>

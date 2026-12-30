@@ -42,6 +42,15 @@
 #define HEADSTART_HAS_BUILTIN(name) 0
 #endif
 
+// GCC 15 and clang 19 have a builtin for every kind of type. An older clang
+// gives some of their names up when libstdc++ uses these for something else.
+#if HEADSTART_HAS_BUILTIN(__is_unbounded_array) &&                             \
+    HEADSTART_HAS_BUILTIN(__is_layout_compatible)
+#define HEADSTART_KIND_BUILTINS 1
+#else
+#define HEADSTART_KIND_BUILTINS 0
+#endif
+
 #if defined(_MSC_VER) && !defined(__clang__)
 #define HEADSTART_MSVC _MSC_VER
 #define HEADSTART_GCC 0

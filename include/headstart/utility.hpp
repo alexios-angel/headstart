@@ -41,20 +41,17 @@ move_if_noexcept(T &value) noexcept {
   return static_cast<T &&>(value);
 }
 
-namespace detail {
-template <class T, class U>
-using copy_const = conditional_t<is_const_v<remove_reference_t<T>>, const U, U>;
-} // namespace detail
 /// A member with the reference and const of the object to which it belongs.
 template <class T, class U>
-[[nodiscard]] constexpr auto forward_like(U &&member) noexcept
-    -> conditional_t<is_lvalue_reference_v<T &&>,
-                     detail::copy_const<T, remove_reference_t<U>> &,
-                     detail::copy_const<T, remove_reference_t<U>> &&> {
-  return static_cast<
-      conditional_t<is_lvalue_reference_v<T &&>,
-                    detail::copy_const<T, remove_reference_t<U>> &,
-                    detail::copy_const<T, remove_reference_t<U>> &&>>(member);
+[[nodiscard]] constexpr auto forward_like(U &&member) noexcept -> conditional_t<
+    is_lvalue_reference_v<T &&>,
+    detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &,
+    detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &&> {
+  return static_cast<conditional_t<
+      is_lvalue_reference_v<T &&>,
+      detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &,
+      detail::copy_const<remove_reference_t<T>, remove_reference_t<U>> &&>>(
+      member);
 }
 
 /// The number behind an enum.
