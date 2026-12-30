@@ -28,11 +28,21 @@ CONSTEXPR_20_TEST(any, begins_with_nothing) {
   CHECK(hs::any_cast<int>(static_cast<const hs::any *>(nullptr)) == nullptr);
 }
 
+// GCC 11 can't say in a constant that two different tables aren't the same.
+#if HEADSTART_GCC == 11
+TEST(any, gives_nothing_for_another_type) {
+#else
+CONSTEXPR_20_TEST(any, gives_nothing_for_another_type) {
+#endif
+  const hs::any a = 5;
+  CHECK(hs::any_cast<char>(&a) == nullptr);
+  CHECK(hs::any_cast<const int>(&a) != nullptr);
+}
+
 CONSTEXPR_20_TEST(any, keeps_values_of_any_type) {
   hs::any a = 5;
   CHECK(a.has_value());
   CHECK_EQ(hs::any_cast<int>(a), 5);
-  CHECK(hs::any_cast<char>(&a) == nullptr);
   hs::any_cast<int &>(a) = 6;
   CHECK_EQ(*hs::any_cast<int>(&a), 6);
   a = hs::string(long_text);

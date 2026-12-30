@@ -71,6 +71,7 @@ CONSTEXPR_20_TEST(functional, target_has_to_be_of_the_right_type) {
 #endif
   hs::function<int(int)> f = twice;
   CHECK(f.target<int (*)(int)>() != nullptr);
+  CHECK(f.target<int (*const)(int)>() != nullptr);
   CHECK(f.target<counted>() == nullptr);
   f = nullptr;
   CHECK(f.target<int (*)(int)>() == nullptr);

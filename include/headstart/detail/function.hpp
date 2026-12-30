@@ -184,17 +184,17 @@ public:
     return const_cast<T *>(static_cast<const function *>(this)->target<T>());
   }
   template <class T> [[nodiscard]] constexpr const T *target() const noexcept {
-    if constexpr (is_invocable_r_v<R, T &, Args...> &&
-                  !detail::callable<T>::is_nothing) {
-      if (facts_ == &detail::callable<T>::facts) {
-        return __builtin_addressof(detail::callable<T>::at(space_));
-      }
-    } else if constexpr (is_invocable_r_v<R, T &, Args...>) {
-      if (facts_ == &detail::callable<T>::facts) {
-        return &nothing<T>;
-      }
+    using type = remove_cv_t<T>;
+    if constexpr (!is_invocable_r_v<R, type &, Args...>) {
+      return nullptr;
+    } else if constexpr (detail::callable<type>::is_nothing) {
+      return facts_ == &detail::callable<type>::facts ? &nothing<type>
+                                                      : nullptr;
+    } else {
+      return facts_ == &detail::callable<type>::facts
+                 ? __builtin_addressof(detail::callable<type>::at(space_))
+                 : nullptr;
     }
-    return nullptr;
   }
 
 private:

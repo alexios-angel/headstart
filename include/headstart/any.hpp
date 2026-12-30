@@ -158,11 +158,11 @@ private:
 #ifdef __cpp_rtti
     // Another library of the same program may have facts of its own about T.
     if (!__builtin_is_constant_evaluated()) {
-      return facts_ == &kept<T>::facts ||
+      return facts_ == &kept<remove_cv_t<T>>::facts ||
              (facts_ != nullptr && *facts_->type == typeid(T));
     }
 #endif
-    return facts_ == &kept<T>::facts;
+    return facts_ == &kept<remove_cv_t<T>>::facts;
   }
 
   detail::kept_space space_{};
@@ -173,9 +173,10 @@ constexpr void swap(any &a, any &b) noexcept { a.swap(b); }
 
 template <class T> constexpr const T *any_cast(const any *from) noexcept {
   static_assert(!is_same_v<remove_cv_t<T>, void>, "an any never has a void");
-  if constexpr (is_same_v<decay_t<T>, T> && is_constructible_v<T, const T &>) {
+  if constexpr (is_same_v<decay_t<T>, remove_cv_t<T>> &&
+                is_constructible_v<T, const T &>) {
     if (from != nullptr && from->has<T>()) {
-      return __builtin_addressof(any::kept<T>::at(from->space_));
+      return __builtin_addressof(any::kept<remove_cv_t<T>>::at(from->space_));
     }
   }
   return nullptr;
