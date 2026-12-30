@@ -192,14 +192,10 @@ concept reads = steps<It> && requires(const It &a) {
   static_cast<bool>(a != a);
 };
 template <class It>
-concept steps_twice =
-    is_constructible_v<It> && is_reference_v<iter_reference<It>> &&
-    is_same_v<remove_cvref_t<iter_reference<It>>,
-              typename indirectly_readable_traits<It>::value_type> &&
-    requires(It it) {
-      requires is_convertible_v<decltype(it++), const It &>;
-      { *it++ } -> is_the_same<iter_reference<It>>;
-    };
+concept steps_twice = is_constructible_v<It> && requires(It it) {
+  requires is_convertible_v<decltype(it++), const It &>;
+  { *it++ } -> is_the_same<iter_reference<It>>;
+};
 template <class It>
 concept steps_back = requires(It it) {
   { --it } -> is_the_same<It &>;
@@ -219,18 +215,30 @@ concept jumps = requires(It it, const It &a, const Difference n) {
   requires is_convertible_v<decltype(a[n]), iter_reference<It>>;
 };
 
-template <class It> constexpr auto find_category() {
+/// What the operators of an iterator can do.
+template <reads It> constexpr level find_ability() {
   using difference = typename incrementable_traits<It>::difference_type;
+  if constexpr (!steps_twice<It>) {
+    return level::input;
+  } else if constexpr (!steps_back<It>) {
+    return level::forward;
+  } else {
+    return jumps<It, difference> ? level::random_access : level::bidirectional;
+  }
+}
+/// Whether there is an object behind an iterator, and not only a value.
+template <class It>
+concept gives_objects =
+    is_reference_v<iter_reference<It>> &&
+    is_same_v<remove_cvref_t<iter_reference<It>>,
+              typename indirectly_readable_traits<It>::value_type>;
+template <class It> constexpr auto find_category() {
   if constexpr (requires { typename It::iterator_category; }) {
     return own_tag<typename It::iterator_category>();
-  } else if constexpr (!steps_twice<It>) {
-    return own_tag<input_iterator_tag>();
-  } else if constexpr (!steps_back<It>) {
-    return own_tag<forward_iterator_tag>();
-  } else if constexpr (!jumps<It, difference>) {
-    return own_tag<bidirectional_iterator_tag>();
+  } else if constexpr (gives_objects<It>) {
+    return own_tag<std_tag<detail::find_ability<It>()>>();
   } else {
-    return own_tag<random_access_iterator_tag>();
+    return own_tag<input_iterator_tag>();
   }
 }
 template <class It> constexpr auto find_pointer() {
@@ -328,10 +336,31 @@ struct find_level : integral_constant<level, level::none> {};
 template <class It>
 struct find_level<It, void_t<typename iterator_traits<It>::iterator_category>>
     : level_from<typename iterator_traits<It>::iterator_category> {};
+
+/// Whether iterator_traits is ours for this type, and not a specialisation of a
+/// user or the one for pointers.
+template <class It>
+inline constexpr bool has_plain_traits =
+    __is_base_of(traits_of_class<It>, iterator_traits<It>);
 template <class It, class = void> struct find_concept : find_level<It> {};
 template <class It>
 struct find_concept<It, void_t<typename It::iterator_concept>>
     : level_from<typename It::iterator_concept> {};
+#if HEADSTART_CONCEPTS
+template <class It>
+concept says_nothing = has_plain_traits<It> && !requires {
+  typename It::iterator_concept;
+} && !requires { typename It::iterator_category; };
+// An iterator that names no tag and makes its elements has the weakest
+// category, but the concepts ask its operators. If it can go back, its elements
+// can be read twice, so its operators are believed here, too. If it can't, they
+// may be there only once, and it stays as weak as its category.
+template <class It>
+  requires says_nothing<It> && reads<It> &&
+           (detail::find_ability<It>() > level::forward)
+struct find_concept<It, void>
+    : integral_constant<level, detail::find_ability<It>()> {};
+#endif
 
 /// What an iterator can do. `none` is for a type that isn't an iterator.
 template <class It> inline constexpr level level_of = find_concept<It>::value;
@@ -347,14 +376,6 @@ using if_forward = enable_if_t<(level_of<It> >= level::forward), int>;
 } // namespace detail
 
 #if HEADSTART_CONCEPTS
-namespace detail {
-/// Whether iterator_traits is ours for this type, and not a specialisation of a
-/// user or the one for pointers.
-template <class It>
-inline constexpr bool has_plain_traits =
-    __is_base_of(traits_of_class<It>, iterator_traits<It>);
-} // namespace detail
-
 /// The types that belong to an iterator, also if only C++20 knows it as one.
 template <class It>
 using iter_difference_t = typename conditional_t<

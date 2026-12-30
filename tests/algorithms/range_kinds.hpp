@@ -208,6 +208,53 @@ template <class A, class B> struct twins {
   constexpr iterator end() const { return {a + count, b + count}; }
 };
 
+/// Counts up where there is no array. It names no tag, so only its operators
+/// tell what it can do. Somebody may want to know how often it moves.
+struct counter {
+  using value_type = int;
+  using difference_type = hs::ptrdiff_t;
+
+  int now = 0;
+  int *moves = nullptr;
+
+  constexpr int operator*() const { return now; }
+  constexpr int operator[](difference_type n) const { return *(*this + n); }
+  constexpr counter &operator+=(difference_type n) {
+    now += static_cast<int>(n);
+    if (moves != nullptr) {
+      ++*moves;
+    }
+    return *this;
+  }
+  constexpr counter &operator-=(difference_type n) { return *this += -n; }
+  constexpr counter &operator++() { return *this += 1; }
+  constexpr counter &operator--() { return *this += -1; }
+  constexpr counter operator++(int) {
+    const counter old = *this;
+    *this += 1;
+    return old;
+  }
+  constexpr counter operator--(int) {
+    const counter old = *this;
+    *this += -1;
+    return old;
+  }
+  friend constexpr counter operator+(counter it, difference_type n) {
+    return it += n;
+  }
+  friend constexpr counter operator+(difference_type n, counter it) {
+    return it += n;
+  }
+  friend constexpr counter operator-(counter it, difference_type n) {
+    return it -= n;
+  }
+  friend constexpr difference_type operator-(const counter &x,
+                                             const counter &y) {
+    return x.now - y.now;
+  }
+  constexpr auto operator<=>(const counter &) const = default;
+};
+
 /// A number whose iterators move and exchange it in their own way, which
 /// leaves a trace. A pointer to it has no such way.
 struct traced {

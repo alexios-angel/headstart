@@ -1,6 +1,6 @@
 // The iterators of Headstart have to fulfil the same concepts as those of std.
 // needs: c++20
-#include "../../algorithms/kinds.hpp"
+#include "../../algorithms/range_kinds.hpp"
 #include "../concepts_of.hpp"
 
 #include <headstart/iterator.hpp>
@@ -43,12 +43,25 @@ template <class... Others> struct counts {
   std::strong_ordering operator<=>(const Other &) const;
 };
 
+/// The concept that an iterator names itself, or void.
+template <class It> struct named_concept {
+  using type = void;
+};
+template <class It>
+  requires requires { typename It::iterator_concept; }
+struct named_concept<It> {
+  using type = typename It::iterator_concept;
+};
 template <class Ours, class Theirs>
 inline constexpr bool alike =
-    concepts_of::ours<Ours>() == concepts_of::theirs<Theirs>();
+    concepts_of::ours<Ours>() == concepts_of::theirs<Theirs>() &&
+    std::is_same_v<typename named_concept<Ours>::type,
+                   typename named_concept<Theirs>::type>;
 static_assert(alike<hs::reverse_iterator<int *>, std::reverse_iterator<int *>>);
 static_assert(alike<hs::reverse_iterator<std::list<int>::iterator>,
                     std::reverse_iterator<std::list<int>::iterator>>);
+static_assert(alike<hs::reverse_iterator<kinds::counter>,
+                    std::reverse_iterator<kinds::counter>>);
 static_assert(alike<hs::counted_iterator<int *>, std::counted_iterator<int *>>);
 static_assert(alike<hs::counted_iterator<const int *>,
                     std::counted_iterator<const int *>>);

@@ -2,7 +2,9 @@
 #include "algorithms/range_kinds.hpp"
 
 #include <headstart/algorithm.hpp>
+#include <headstart/bit.hpp>
 #include <headstart/functional.hpp>
+#include <headstart/utility.hpp>
 
 namespace hs = headstart;
 namespace ranges = headstart::ranges;
@@ -47,6 +49,30 @@ CONSTEXPR_TEST(ranges_bounds, numbers) {
                               ranges::dangling>);
   static_assert(
       hs::is_same_v<decltype(ranges::binary_search(gone{}, 1)), bool>);
+}
+// The answer is the same if it goes to one number after the other, so this
+// counts how often it moves: twice for each time that it halves the range.
+CONSTEXPR_TEST(ranges_bounds, jumps_where_no_tag_says_that_it_can) {
+  for (const unsigned count : {1U, 2U, 3U, 1000U, 1024U, 1'000'000'000U}) {
+    const int most = 2 * hs::bit_width(count);
+    int moves = 0;
+    const kinds::counter first{0, &moves};
+    const kinds::counter last{static_cast<int>(count), &moves};
+    const int x = static_cast<int>(count / 3 * 2);
+    CHECK_EQ(*ranges::lower_bound(first, last, x), x);
+    CHECK(hs::exchange(moves, 0) <= most);
+    CHECK_EQ(*ranges::upper_bound(first, last, x), x + 1);
+    CHECK(hs::exchange(moves, 0) <= most);
+    CHECK(ranges::binary_search(first, last, x));
+    CHECK(hs::exchange(moves, 0) <= most);
+    const auto is_low = [&](int y) { return y < x; };
+    CHECK_EQ(*ranges::partition_point(first, last, is_low), x);
+    CHECK(hs::exchange(moves, 0) <= most);
+    // This one searches on both sides of the first number that is equal.
+    const auto same = ranges::equal_range(first, last, x);
+    CHECK(*same.begin() == x && same.end() - same.begin() == 1);
+    CHECK(moves <= 2 * most);
+  }
 }
 CONSTEXPR_TEST(ranges_bounds, comparisons_and_projections) {
   const int down[] = {8, 5, 3, 3, 1};
