@@ -1,4 +1,4 @@
-# 6. Nodes, trees and tables
+# 6. Nodes, trees, tables and pages
 
 ## The problem
 
@@ -93,6 +93,27 @@ cheap, and most tables are small. So a table of 100 elements makes three of them
 
 **A bad hash.** If many keys have the same hash, they fill one group after another, and a search looks at all of
 them, as in every table. Nothing is wrong then, only slow.
+
+## Pages
+
+The elements of a `deque` are on pages, `detail/page_iterator.hpp`: pieces of memory of one length, and an array
+of pointers that leads to them. So it grows at both ends, and no element has to move. A `stack` and a `queue` are
+a deque with fewer functions.
+
+- **A page has up to 1024 bytes, but at least 8 elements.** libstdc++ takes 512 bytes and libc++ 4096. glibc keeps
+  freed pieces of up to 1032 bytes at hand for each thread, and gives them out again without a lock.
+- **The number of elements on a page is a power of two.** So an index needs a shift and a mask, and no division.
+- **The end is on a page, too.** There is one more place than there are elements. So an iterator that comes to the
+  limit of a page turns to the next one, and needn't ask whether there is one.
+- **An empty page goes to the other end.** Each end keeps one page that it has left, and the other end takes it
+  before it asks for memory. So a queue that has reached its length needs no more. When its pointers come to the end
+  of their array they move to the middle again, if they fill no more than half of it.
+- **The shorter side makes way.** An insertion moves the elements on the shorter side, a row at a time, and leaves
+  raw memory for the new ones. If one of those can't be made, the others go back. So nothing has changed then,
+  unless a move can fail as well.
+- **Private functions take a number and not an iterator.** An iterator has three words, so it goes to a function
+  through memory. A processor that reads two of them at once waits for some 15 cycles, because they were written one
+  by one.
 
 ## What was tried
 

@@ -23,6 +23,7 @@
 #include "cstdint.hpp"
 #include "cstdio.hpp"
 #include "cstring.hpp"
+#include "deque.hpp"
 #include "exception.hpp"
 #include "expected.hpp"
 #include "functional.hpp"

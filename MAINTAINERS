@@ -361,3 +361,11 @@ S:	Complete
 F:	include/headstart/inplace_vector.hpp
 F:	include/headstart/ctc/*
 T:	tests/containers/inplace_vector
+
+DEQUE
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/deque.hpp
+F:	tests/containers/pages.hpp
+T:	tests/containers/deque
+D:	docs/design/0006-nodes.md
