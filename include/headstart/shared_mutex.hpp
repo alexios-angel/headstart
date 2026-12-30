@@ -95,13 +95,13 @@ private:
   /// Waits until none of these bits is set, or until the end.
   template <class End>
   bool wait_until_gone(unsigned bits, const End &end) noexcept {
-    for (int step = 0;; ++step) {
+    for (int look = 0;; ++look) {
       unsigned now = atoms::real_load(state_, memory_order::acquire);
       if ((now & bits) == 0) {
         return true;
       }
-      if (step < 32) {
-        atoms::pass_time(step);
+      if (look < atoms::looks) {
+        arch::relax();
         continue;
       }
       const long long left = end.left();

@@ -106,11 +106,11 @@ private:
   /// it doesn't wake the one that was meant. So every wake counts as a notice,
   /// also if the number is still the same.
   template <class End> bool sleep(int before, const End &end) noexcept {
-    for (int step = 0; step < 32; ++step) {
+    for (int look = 0; look < atoms::looks; ++look) {
       if (atoms::real_load(notices_, memory_order::relaxed) != before) {
         return true;
       }
-      atoms::pass_time(step);
+      arch::relax();
     }
     const atoms::sleeper counted(atoms::beds[atoms::slot_of(&notices_)]);
     const long long left = end.left();

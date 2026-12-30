@@ -124,24 +124,22 @@ bool sleep_while_same(const volatile T &place, const T &old, memory_order order,
   }
 }
 
-/// Lets a little time pass before a thread looks again, step by step. After 32
-/// steps it should sleep: they take about as long as to sleep and be woken.
+/// How often a thread looks before it sleeps, with a relax() after each look.
+/// That takes about as long as to sleep and be woken.
 ///
-/// Each eighth one lets another thread run. Systems like to wake a thread on
-/// the processor of the one that wakes it, and there it can only begin when
-/// that one makes way.
-inline void pass_time(int step) noexcept {
-  step % 8 == 7 ? system::give_way() : arch::relax();
-}
+/// It doesn't make way for others in between. On a machine where all processors
+/// have something to do, its turn would come again after all of them had their
+/// time, and that is some thousand times as long as most waits.
+inline constexpr int looks = 32;
 
 template <class T, class End = no_end>
 bool real_wait(const volatile T &place, const T &old, memory_order order,
                const End &end = {}) noexcept {
-  for (int step = 0; step < 32; ++step) {
+  for (int look = 0; look < looks; ++look) {
     if (!atoms::same(atoms::real_load(place, order), old)) {
       return true;
     }
-    atoms::pass_time(step);
+    arch::relax();
   }
   return atoms::sleep_while_same(place, old, order, end);
 }

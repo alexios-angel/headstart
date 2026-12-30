@@ -125,6 +125,40 @@ template <class Act> void meet(int rounds, const char *what, const Act &act) {
   }
 }
 
+/// Wants a processor all the time, until something is over.
+inline void work_until(const bool &over) {
+  while (!__atomic_load_n(&over, __ATOMIC_RELAXED)) {
+  }
+}
+/// Whether two threads manage 100 rounds in a second while eight others want
+/// the same processor all the time. turn(0) and turn(1) wait until it is this
+/// thread's turn, and give it to the other one then.
+///
+/// A thread that sleeps while it waits needs some ten thousandths of a second
+/// for a round. One that only makes way for others gets the processor again
+/// when all of them had their time, and manages twenty rounds.
+template <class Turn>
+bool take_turns_in_a_crowd(const char *what, const Turn &turn) {
+  bool over = false;
+  double needed = 0;
+  check::together(10, what, [&](int number) {
+    check::stay_on(0);
+    if (number > 1) {
+      check::work_until(over);
+      return;
+    }
+    const double begin = check::seconds();
+    for (int round = 0; round < 100; ++round) {
+      turn(number);
+    }
+    if (number == 1) { // It has the last turn.
+      needed = check::seconds() - begin;
+      __atomic_store_n(&over, true, __ATOMIC_RELAXED);
+    }
+  });
+  return needed < 1;
+}
+
 } // namespace check
 
 #endif

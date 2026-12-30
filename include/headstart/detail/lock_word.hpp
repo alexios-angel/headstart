@@ -54,12 +54,12 @@ private:
       return false;
     }
     int now = 1;
-    for (int step = 0; step < 32 && now != 2; ++step) {
+    for (int look = 0; look < atoms::looks && now != 2; ++look) {
       now = atoms::real_load(state_, memory_order::relaxed);
       if (now == 0 && try_lock()) {
         return true;
       }
-      atoms::pass_time(step);
+      arch::relax();
     }
     while (atoms::real_exchange(state_, 2, memory_order::acquire) != 0) {
       const long long left = end.left();

@@ -87,11 +87,7 @@ measures them. For commit 6159028 it said that 15 of 28 limits are kept. These a
 | the weakest part of the score for maintenance | 0.47 | 0.5 | The program sees fewer comments above declarations than there are. |
 | tests of one area after a change to its header | 15.4 s | 10 s | Other programs ran beside it. |
 
-## Known faults
+## A known fault
 
-- **Waiting is slow when more threads want to run than there are processors.** Two threads that take
-  turns with a semaphore or a condition_variable manage 14 to 34 rounds a second there, and libc++
-  2,700 to 7,900. The function `pass_time` of `detail/atomic_wait.hpp` gives way to other threads too
-  often. Everything that waits uses it.
 - **GCC 13 can't let the strings and vectors of an array grow in a constant** if the array began
   empty. [The list of what isn't constexpr](not-constexpr.md) shows a way around it.
