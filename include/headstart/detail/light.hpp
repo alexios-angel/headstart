@@ -21,10 +21,12 @@ inline namespace HEADSTART_ABI {
 namespace detail {
 
 /// Whether the elements of a range are side by side, copies of them are bytes,
-/// and small ones.
+/// and small ones. A constructor for everything may take an element that isn't
+/// const and do something else with it.
 template <class It, class T = block_value<It>>
-inline constexpr bool is_light = __is_trivially_constructible(T, const T &) &&
-                                 ends_as_bytes<T> && sizeof(T) <= 64;
+inline constexpr bool is_light =
+    __is_trivially_constructible(T, const T &) &&
+    __is_trivially_constructible(T, T &) && ends_as_bytes<T> && sizeof(T) <= 64;
 template <class It> inline constexpr bool is_light<It, void> = false;
 
 /// Puts the second one of two elements at a place if the condition holds, and

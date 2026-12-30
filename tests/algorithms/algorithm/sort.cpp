@@ -389,6 +389,56 @@ TEST(algorithm, a_wrong_comparison_stays_inside) {
   check_borders<careful>(always);
 }
 
+namespace {
+/// It has a constructor for everything. That takes an element that isn't const,
+/// too, and rather than the one for copies.
+struct greedy {
+  int value = 0;
+  constexpr greedy() = default;
+  constexpr greedy(const greedy &) = default;
+  constexpr greedy(greedy &&) = default;
+  constexpr greedy &operator=(const greedy &) = default;
+  constexpr greedy &operator=(greedy &&) = default;
+  // NOLINTNEXTLINE(bugprone-forwarding-reference-overload): it is for this.
+  template <class T> constexpr greedy(T &&) : value(-1) {}
+};
+constexpr void mix(greedy (&a)[24]) {
+  for (int i = 0; i < 24; ++i) {
+    a[i].value = (i * 7) % 24;
+  }
+}
+constexpr bool counts_up(const greedy (&a)[24]) {
+  for (int i = 0; i < 24; ++i) {
+    if (a[i].value != i) {
+      return false;
+    }
+  }
+  return true;
+}
+} // namespace
+
+CONSTEXPR_TEST(algorithm, copies_nothing_with_a_constructor_for_everything) {
+  const auto less = [](const greedy &x, const greedy &y) {
+    return x.value < y.value;
+  };
+  const auto is_low = [](const greedy &x) { return x.value < 12; };
+  greedy a[24];
+  mix(a);
+  hs::sort(a, a + 24, less);
+  CHECK(counts_up(a));
+  mix(a);
+  hs::stable_sort(a, a + 24, less);
+  CHECK(counts_up(a));
+  mix(a);
+  CHECK(hs::partition(a, a + 24, is_low) == a + 12);
+  hs::nth_element(a, a + 12, a + 24, less);
+  CHECK(a[12].value == 12);
+  hs::sort(a, a + 12, less);
+  hs::sort(a + 12, a + 24, less);
+  hs::inplace_merge(a, a + 12, a + 24, less);
+  CHECK(counts_up(a));
+}
+
 CONSTEXPR_TEST(algorithm, sorts_a_heap) {
   int row[] = {3, 1, 4, 1, 5, 9, 2, 6, 5};
   hs::make_heap(row, row + 9);
