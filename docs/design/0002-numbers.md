@@ -12,13 +12,14 @@ Headstart gives the same digits, everywhere, for a small part of that.
 | Part of `detail/` | What it does | Table |
 |---|---|---|
 | `wide_multiply.hpp` | 64 times 64 bits, all 128 of the product | none |
-| `digits.hpp` | whole numbers to digits and back | 400 bytes |
+| `digits.hpp` | whole numbers to digits and back | 1,072 bytes |
 | `powers_of_ten.hpp` | 10^-342 to 10^324, 128 bits of each, rounded up | 10,672 bytes |
 | `exact_digits.hpp` | any digit of any number, slowly | none |
 
-One table of powers serves both directions. It is a string, which is the cheapest table for a
-compiler, and it is in a template, so only programs that need it have it. Every 27th power would do
-as well, in 600 bytes, but costs one more long multiplication and is less exact.
+One table of powers serves both directions. It is a string, because that is cheap to compile: 2.6 to
+4.4 million instructions, 1 to 2% of what the usual `<charconv>` takes. And it is a template, so only
+programs that need it have it. A table with some of the powers would be smaller, but costs one more
+long multiplication for each number, and is less exact.
 
 ## Writing
 
