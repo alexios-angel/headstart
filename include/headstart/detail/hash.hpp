@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_HASH_HPP
 
 #include "arithmetic.hpp"
+#include "wide_multiply.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -128,18 +129,8 @@ struct hash_of_owner<Owner, Pointer, true> {
 /// has a say in it.
 constexpr unsigned long long fold(unsigned long long a,
                                   unsigned long long b) noexcept {
-#ifdef __SIZEOF_INT128__
-  const uint128 product = static_cast<uint128>(a) * b;
-  return static_cast<unsigned long long>(product) ^
-         static_cast<unsigned long long>(product >> 64U);
-#else
-  const unsigned long long low = (a & 0xffffffff) * (b & 0xffffffff);
-  const unsigned long long left = ((a >> 32) * (b & 0xffffffff)) + (low >> 32);
-  const unsigned long long right =
-      ((a & 0xffffffff) * (b >> 32)) + (left & 0xffffffff);
-  const unsigned long long high = ((a >> 32) * (b >> 32)) + (left >> 32);
-  return ((right << 32) | (low & 0xffffffff)) ^ (high + (right >> 32));
-#endif
+  const wide_number product = detail::multiply_wide(a, b);
+  return product.low ^ product.high;
 }
 
 /// The next bytes of a text as one number, the same in a constant and at run
