@@ -38,7 +38,7 @@ These functions are in `detail::system`, the same for each system, and none of t
 |---|---|---|---|
 | `end_program` | `exit` | `exit` | `exit` |
 | `read_some`, `write_some`, `open_file`, `close_file`, `move_to` | `read`, `write`, `openat`, … | `ReadFile`, … | libSystem |
-| `facts_of`, `remove_name`, `rename_file`, `make_folder`, `next_name` | `statx`, `getdents64`, … | `GetFileAttributesExW`, … | libSystem |
+| `facts_of`, `remove_name`, `rename_file`, `make_folder`, `next_name` | `statx`, `getdents64`, … | `GetFileInformationByHandle`, … | libSystem |
 | `get_pages`, `give_pages_back` | `mmap` | `VirtualAlloc` | libSystem |
 | `time_now` | `clock_gettime` | `QueryPerformanceCounter`, … | libSystem |
 | `random_bytes` | `getrandom` | `ProcessPrng` | `getentropy` |

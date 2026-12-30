@@ -25,8 +25,8 @@ The first version. [status.md](status.md) lists what it has.
   | Windows | arm64 | the same | only linked |
   | macOS | arm64 | `-nostdlib -lSystem` | only linked |
 
-  - For Windows only clang was tried. There such a program has no files, no `thread_local` and no
-    variables of the environment yet. Its arguments are in UTF-8.
+  - For Windows only clang was tried. There such a program has no `thread_local` and no variables of
+    the environment yet. Its arguments and the names of its files are in UTF-8.
   - End `main` with a `return`. With `-ffreestanding`, clang doesn't add one, and the program runs
     into a trap.
   - Compile all of its files with `-ffreestanding`. Without it a compiler may call functions of

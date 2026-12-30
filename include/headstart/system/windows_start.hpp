@@ -12,20 +12,13 @@
 /// Compilers and linkers have names for what such a library has to have, which
 /// Microsoft's "CRT initialization" and "x64 prolog and epilog" describe.
 
-#ifdef _WIN32
+#ifdef _WIN64
 #include "../detail/start_arguments.hpp"
 #include "../detail/start_steps.hpp"
 
 extern "C" {
 /// Compilers want to find it in a program that has numbers with a point.
 HEADSTART_KEPT int _fltused = 0x9875;
-
-__declspec(dllimport) void __stdcall ExitProcess(unsigned);
-__declspec(dllimport) wchar_t *__stdcall GetCommandLineW();
-__declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long,
-                                                        const wchar_t *, int,
-                                                        char *, int,
-                                                        const char *, int *);
 }
 
 // The linker sorts the parts of the section .CRT by the letters behind the $.
@@ -70,10 +63,11 @@ extern const constructor endings_end[] __asm__("headstart_endings_end");
 
 namespace detail::system {
 
+void end_process(unsigned status) HEADSTART_FROM_C(ExitProcess);
 [[noreturn]] HEADSTART_KEPT void end_program(int status) {
   start::at_the_end.run();
   start::run_destructors(start::endings, start::endings_end);
-  ExitProcess(static_cast<unsigned>(status));
+  system::end_process(static_cast<unsigned>(status));
   HEADSTART_ABORT("the program has ended");
 }
 
@@ -92,14 +86,15 @@ HEADSTART_MAIN(main_2, "?main@@YAHHPEAPEAD@Z");
 HEADSTART_MAIN(main_2_const, "?main@@YAHHPEAPEBD@Z");
 #undef HEADSTART_MAIN
 
+system::wide_path all_arguments() HEADSTART_FROM_C(GetCommandLineW);
 /// The first function.
 [[noreturn]] void begin() __asm__("mainCRTStartup");
 HEADSTART_KEPT void begin() {
   // An argument has at least one character and a gap behind it, so half as many
   // as there are characters is the most. 65001 is the number of UTF-8.
-  const wchar_t *const line = GetCommandLineW();
+  const system::wide_path line = start::all_arguments();
   const int size =
-      WideCharToMultiByte(65001, 0, line, -1, nullptr, 0, nullptr, nullptr);
+      system::to_narrow(65001, 0, line, -1, nullptr, 0, nullptr, nullptr);
   const size_t most = (static_cast<size_t>(size) / 2) + 2;
   auto **const arguments = static_cast<char **>(
       system::get_pages((most * sizeof(char *)) + static_cast<size_t>(size)));
@@ -107,7 +102,7 @@ HEADSTART_KEPT void begin() {
     HEADSTART_ABORT("no memory for the arguments");
   }
   char *const text = reinterpret_cast<char *>(arguments + most);
-  WideCharToMultiByte(65001, 0, line, -1, text, size, nullptr, nullptr);
+  system::to_narrow(65001, 0, line, -1, text, size, nullptr, nullptr);
   const int count = start::split_arguments(text, arguments);
   char *none[] = {nullptr};
   start::run_constructors(constructors, constructors_end, count, arguments,
