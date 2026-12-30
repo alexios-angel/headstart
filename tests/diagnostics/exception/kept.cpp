@@ -21,7 +21,11 @@ CONSTEXPR_20_TEST(exception, no_exception) {
 }
 
 #ifndef __cpp_constexpr_exceptions
+#if HEADSTART_CLANG_11 // See docs/not-constexpr.md.
+TEST(exception, nothing_is_caught) {
+#else
 CONSTEXPR_20_TEST(exception, nothing_is_caught) {
+#endif
   CHECK(headstart::current_exception() == nullptr);
   CHECK_EQ(headstart::uncaught_exceptions(), 0);
   const headstart::nested_exception alone;

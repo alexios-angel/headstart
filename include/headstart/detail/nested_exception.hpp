@@ -18,7 +18,7 @@ inline namespace HEADSTART_ABI {
 /// A base class for an exception that says what it follows from.
 class HEADSTART_ONE_PER_PROGRAM nested_exception {
 public:
-  HEADSTART_CONSTEXPR20 nested_exception() noexcept
+  HEADSTART_CONSTEXPR_CAUGHT nested_exception() noexcept
       : cause_(headstart::current_exception()) {}
   nested_exception(const nested_exception &) noexcept = default;
   nested_exception &operator=(const nested_exception &) noexcept = default;

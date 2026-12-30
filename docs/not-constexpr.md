@@ -31,5 +31,7 @@ in the way. A test notices when one of them becomes possible.
 | the order of two owners or pointers to different objects: `owner_before`, `owner_less` and `<` | everywhere | a constant can't know which object comes first in memory |
 | `reinterpret_pointer_cast` and `owner_hash` | everywhere | no constant can look at an address as another type or as a number |
 | `make_exception_ptr`, `rethrow_exception`, `throw_with_nested`, `get_terminate` and `set_terminate` | everywhere | a constant can't throw before C++26, and has no handler. In C++26 std's names have to be used |
+| `current_exception` and an empty `nested_exception` | clang 11 | it works out what a `const` variable starts with as a constant, and then never ends the exception that the variable owns |
+| texts in a list of strings, such as `vector<string>{"a long text ..."}` | GCC 14 | it ends the strings of the list twice, those of std too. `vector<string>{string("a long text ...")}` works |
 | `current_exception` and `uncaught_exceptions` | GCC 16 as C++26 | a constant can throw there, but only std's functions know what was caught. Everywhere else they say that nothing was |
 | `out_ptr` with a deleter that is made in the call | clang | it ends the deleter before the `out_ptr` that needs it |

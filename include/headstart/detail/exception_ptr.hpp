@@ -112,6 +112,14 @@ constexpr bool nothing_was_thrown() noexcept {
 inline constexpr int parts = HEADSTART_EXCEPTION_PTR == 3 ? 2 : 1;
 } // namespace detail::runtime
 
+// clang 11 works out what a `const` variable starts with as a constant. Nothing
+// was thrown there, so it would never end the exception that the variable owns.
+#if HEADSTART_CLANG_11
+#define HEADSTART_CONSTEXPR_CAUGHT inline
+#else
+#define HEADSTART_CONSTEXPR_CAUGHT HEADSTART_CONSTEXPR20
+#endif
+
 class exception_ptr;
 /// Throws the exception again. It has to be there.
 [[noreturn]] inline void rethrow_exception(exception_ptr what);
@@ -150,7 +158,7 @@ public:
     return !(a == b);
   }
   friend constexpr void swap(exception_ptr &a, exception_ptr &b) noexcept;
-  friend HEADSTART_CONSTEXPR20 exception_ptr current_exception() noexcept;
+  friend HEADSTART_CONSTEXPR_CAUGHT exception_ptr current_exception() noexcept;
   friend void rethrow_exception(exception_ptr what);
 
 private:
@@ -167,7 +175,8 @@ private:
 
 constexpr void swap(exception_ptr &a, exception_ptr &b) noexcept { a.trade(b); }
 /// What the innermost handler of this thread has caught.
-[[nodiscard]] HEADSTART_CONSTEXPR20 exception_ptr current_exception() noexcept {
+[[nodiscard]] HEADSTART_CONSTEXPR_CAUGHT exception_ptr
+current_exception() noexcept {
   exception_ptr result;
   if (!detail::runtime::nothing_was_thrown()) {
     detail::runtime::make(result.part_);
