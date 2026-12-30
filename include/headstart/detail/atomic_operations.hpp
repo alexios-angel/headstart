@@ -350,18 +350,22 @@ T real_fetch(volatile T &place, With with, memory_order order) noexcept {
                ? __atomic_fetch_add(__builtin_addressof(place), bytes, how)
                : __atomic_fetch_sub(__builtin_addressof(place), bytes, how);
   } else {
-    auto *const to = atoms::bits_at(place);
     const auto bits = static_cast<bits_of<T>>(with);
     if constexpr (What == change::plus) {
-      return static_cast<T>(__atomic_fetch_add(to, bits, how));
+      return static_cast<T>(
+          __atomic_fetch_add(atoms::bits_at(place), bits, how));
     } else if constexpr (What == change::minus) {
-      return static_cast<T>(__atomic_fetch_sub(to, bits, how));
+      return static_cast<T>(
+          __atomic_fetch_sub(atoms::bits_at(place), bits, how));
     } else if constexpr (What == change::bit_and) {
-      return static_cast<T>(__atomic_fetch_and(to, bits, how));
+      return static_cast<T>(
+          __atomic_fetch_and(atoms::bits_at(place), bits, how));
     } else if constexpr (What == change::bit_or) {
-      return static_cast<T>(__atomic_fetch_or(to, bits, how));
+      return static_cast<T>(
+          __atomic_fetch_or(atoms::bits_at(place), bits, how));
     } else {
-      return static_cast<T>(__atomic_fetch_xor(to, bits, how));
+      return static_cast<T>(
+          __atomic_fetch_xor(atoms::bits_at(place), bits, how));
     }
   }
 }

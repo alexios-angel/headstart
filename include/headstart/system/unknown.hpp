@@ -23,6 +23,12 @@ inline bool wait_while(const int *, int, long long = -1) {
 }
 inline void wake(const int *, bool) {}
 inline void give_way() { arch::relax(); }
+/// There is no clock. Whoever asks for the time waits for something, so each
+/// question counts as a microsecond, and a wait with an end has one.
+HEADSTART_ONE_PER_PROGRAM inline unsigned questions = 0;
+inline long long time_now(bool) {
+  return 1000LL * __atomic_add_fetch(&questions, 1, __ATOMIC_RELAXED);
+}
 inline void *get_pages(size_t) { return nullptr; }
 [[noreturn]] inline void end_program(int) { HEADSTART_ABORT("the end"); }
 

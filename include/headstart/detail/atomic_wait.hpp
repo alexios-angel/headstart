@@ -52,46 +52,73 @@ void real_notify(const volatile T &place, bool everybody) noexcept {
   }
 }
 
-/// Sleeps at the object itself while it has the old value. The system compares
-/// all its bytes, also those between the members, so it gets them as they are
-/// now, and not as they are in the old value.
-template <class T>
-void sleep_at_object(const volatile T &place, const T &old,
-                     memory_order order) noexcept {
+/// Counts a thread that is about to sleep at an object, for real_notify().
+class sleeper {
+public:
+  explicit sleeper(bed &at) noexcept : at_(at) {
+    __atomic_fetch_add(&at_.sleepers, 1, __ATOMIC_RELAXED);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST); // as in real_notify()
+  }
+  sleeper(const sleeper &) = delete;
+  sleeper &operator=(const sleeper &) = delete;
+  ~sleeper() { __atomic_fetch_sub(&at_.sleepers, 1, __ATOMIC_RELAXED); }
+
+private:
+  bed &at_;
+};
+
+/// The end of a wait that has none. Others say how many nanoseconds are left.
+struct no_end {
+  static constexpr long long left() noexcept { return -1; }
+};
+
+/// Sleeps at the object itself while it has the old value, but not longer than
+/// until the end. Says whether there is another value. The system compares all
+/// its bytes, also those between the members, so it gets them as they are now,
+/// and not as they are in the old value.
+template <class T, class End>
+bool sleep_at_object(const volatile T &place, const T &old, memory_order order,
+                     const End &end) noexcept {
   const volatile void *const here = __builtin_addressof(place);
   while (true) {
     const bits_of<T> now = atoms::load_bits(place, order);
     if (!atoms::same(atoms::from_bytes<T>(&now), old)) {
-      return;
+      return true;
+    }
+    const long long left = end.left();
+    if (left == 0) {
+      return false;
     }
     system::wait_while(static_cast<const int *>(const_cast<const void *>(here)),
-                       static_cast<int>(now));
+                       static_cast<int>(now), left);
   }
 }
 /// The same for the other sizes. A change of the counter is a reason to look.
-template <class T>
-void sleep_at_counter(const int &counter, const volatile T &place, const T &old,
-                      memory_order order) noexcept {
+template <class T, class End>
+bool sleep_at_counter(const int &counter, const volatile T &place, const T &old,
+                      memory_order order, const End &end) noexcept {
   while (true) {
     const int changes = __atomic_load_n(&counter, __ATOMIC_ACQUIRE);
     if (!atoms::same(atoms::real_load(place, order), old)) {
-      return;
+      return true;
     }
-    system::wait_while(&counter, changes);
+    const long long left = end.left();
+    if (left == 0) {
+      return false;
+    }
+    system::wait_while(&counter, changes, left);
   }
 }
-template <class T>
-void sleep_while_same(const volatile T &place, const T &old,
-                      memory_order order) noexcept {
+template <class T, class End>
+bool sleep_while_same(const volatile T &place, const T &old, memory_order order,
+                      const End &end) noexcept {
   bed &at = beds[atoms::slot_of(__builtin_addressof(place))];
-  __atomic_fetch_add(&at.sleepers, 1, __ATOMIC_RELAXED);
-  __atomic_thread_fence(__ATOMIC_SEQ_CST); // as in real_notify()
+  const sleeper counted(at);
   if constexpr (has_own_bed<T>) {
-    atoms::sleep_at_object(place, old, order);
+    return atoms::sleep_at_object(place, old, order, end);
   } else {
-    atoms::sleep_at_counter(at.changes, place, old, order);
+    return atoms::sleep_at_counter(at.changes, place, old, order, end);
   }
-  __atomic_fetch_sub(&at.sleepers, 1, __ATOMIC_RELAXED);
 }
 
 /// Lets a little time pass before a thread looks again, step by step. After 32
@@ -104,16 +131,16 @@ inline void pass_time(int step) noexcept {
   step % 8 == 7 ? system::give_way() : arch::relax();
 }
 
-template <class T>
-void real_wait(const volatile T &place, const T &old,
-               memory_order order) noexcept {
+template <class T, class End = no_end>
+bool real_wait(const volatile T &place, const T &old, memory_order order,
+               const End &end = {}) noexcept {
   for (int step = 0; step < 32; ++step) {
     if (!atoms::same(atoms::real_load(place, order), old)) {
-      return;
+      return true;
     }
     atoms::pass_time(step);
   }
-  atoms::sleep_while_same(place, old, order);
+  return atoms::sleep_while_same(place, old, order, end);
 }
 
 /// It isn't constexpr, so a compiler shows its name.
