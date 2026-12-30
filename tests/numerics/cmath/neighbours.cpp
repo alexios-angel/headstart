@@ -74,6 +74,16 @@ CONSTEXPR_TEST(cmath, fmax) {
   CHECK_SAME(hs::fmaxf(1.0F, 2.0F), 2.0F);
   CHECK_SAME(hs::fmaxl(1.0L, 2.0L), 2.0L);
 }
+// One that has to be noticed isn't missing. GCC 10 can't see that in a
+// constant, and an i386 passes it on as one of the others.
+#if HEADSTART_GCC != 10 && !defined(__i386__)
+CONSTEXPR_TEST(cmath, fmax_of_a_loud_nan) {
+  constexpr double loud = __builtin_nans("");
+  CHECK_SAME(hs::fmax(loud, 1.0), not_a_number);
+  CHECK_SAME(hs::fmax(1.0, loud), not_a_number);
+  CHECK_SAME(hs::fmin(loud, 1.0), not_a_number);
+}
+#endif
 CONSTEXPR_TEST(cmath, fmin) {
   CHECK_SAME(hs::fmin(1.0, 2.0), 1.0);
   CHECK_SAME(hs::fmin(-1.0, -2.0), -2.0);

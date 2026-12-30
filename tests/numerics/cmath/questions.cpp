@@ -1,5 +1,6 @@
 #include "same_number.hpp"
 
+#include <headstart/bit.hpp>
 #include <headstart/cmath.hpp>
 #include <math.h>
 
@@ -64,6 +65,18 @@ CONSTEXPR_TEST(cmath, nan) {
   CHECK(hs::isnan(hs::nanf("1")) && hs::isnan(hs::nanl("0x12")));
   CHECK(!hs::signbit(hs::nan("5")));
 }
+#if HEADSTART_GCC != 10
+// The text is a number with base 10, 8 or 16. Any other text counts as 0.
+CONSTEXPR_TEST(cmath, nan_with_a_number) {
+  const auto bits = [](const char *text) {
+    return hs::bit_cast<unsigned long long>(hs::nan(text));
+  };
+  CHECK_EQ(bits("17"), 0x7ff8000000000011ULL);
+  CHECK_EQ(bits("010"), 0x7ff8000000000008ULL);
+  CHECK_EQ(bits("0x1F"), 0x7ff800000000001fULL);
+  CHECK_EQ(bits("1z"), 0x7ff8000000000000ULL);
+}
+#endif
 CONSTEXPR_TEST(cmath, macros) {
   CHECK_SAME(double{HUGE_VAL}, inf);
   CHECK(hs::isinf(HUGE_VALF) && hs::isinf(HUGE_VALL) && hs::isinf(INFINITY));

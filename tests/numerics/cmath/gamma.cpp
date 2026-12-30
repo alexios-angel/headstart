@@ -40,6 +40,8 @@ CONSTEXPR_TEST(cmath, tgamma) {
   CHECK_EQ(hs::tgamma(5.0), 0x1.8p+4);
   CHECK_EQ(hs::tgamma(0.5), 0x1.c5bf891b4ef6bp+0);
   CHECK_EQ(hs::tgamma(-1.5), 0x1.2e7fb0bcdf4f2p+1);
+  CHECK_EQ(hs::tgamma(-1.25), 0x1.f5ee4121b237ap+1);
+  CHECK_EQ(hs::tgamma(-2.75), -0x1.0126c7a2df451p+0);
   CHECK_EQ(hs::tgamma(170.5), 0x1.9589f849167a8p+1015);
   CHECK_EQ(hs::tgamma(1e-300), 0x1.7e43c8800759bp+996);
   CHECK_EQ(hs::tgammaf(3.5F), 0x1.a9639p+1F);
@@ -61,6 +63,7 @@ CONSTEXPR_TEST(cmath, lgamma) {
   CHECK_EQ(hs::lgamma(5.0), 0x1.96ca77c922cf9p+1);
   CHECK_EQ(hs::lgamma(0.5), 0x1.250d048e7a1bdp-1);
   CHECK_EQ(hs::lgamma(-1.5), 0x1.b858151820f86p-1);
+  CHECK_EQ(hs::lgamma(-1.25), 0x1.5dce78ceba7e9p+0);
   CHECK_EQ(hs::lgamma(1e300), 0x1.017f38e7a1ab5p+1006);
   CHECK_EQ(hs::lgamma(1e-300), 0x1.5963447f87fb5p+9);
   CHECK_EQ(hs::lgamma(1.0000001), -0x1.efd30c8e518b9p-25);

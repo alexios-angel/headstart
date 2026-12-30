@@ -78,6 +78,58 @@ TEST(cmath, exact_like_std) {
   compare_all<double>(compare_exact<double>);
 }
 
+// The functions of std may be a few steps off, and ours are the nearest number.
+// A long double knows more digits, unless it is only a double.
+#define CHECK_NEARER(name, ...)                                                \
+  EXPECT_LE(std::fabs(hs::name##l(__VA_ARGS__) - hs::name(__VA_ARGS__)),       \
+            std::fabs(hs::name##l(__VA_ARGS__) - std::name(__VA_ARGS__)))      \
+      << #name << " of " << x << " and " << y
+
+namespace {
+
+template <class T> void compare_small(T x, T y) {
+  CHECK_NEARER(exp, x);
+  CHECK_NEARER(expm1, x);
+  CHECK_NEARER(log, y);
+  CHECK_NEARER(log10, y);
+  CHECK_NEARER(cbrt, x);
+  CHECK_NEARER(pow, y, x);
+  CHECK_NEARER(sin, x);
+  CHECK_NEARER(cos, x);
+  CHECK_NEARER(tan, x);
+  CHECK_NEARER(atan, x);
+  CHECK_NEARER(sinh, x);
+  CHECK_NEARER(tanh, x);
+  CHECK_NEARER(asinh, x);
+  CHECK_NEARER(erf, x);
+  CHECK_NEARER(hypot, x, y);
+}
+
+} // namespace
+
+TEST(cmath, never_further_than_std) {
+  random_numbers<double> numbers;
+  for (int i = 0; i < 1000; ++i) {
+    const double x = std::fmod(numbers.next_small(), 20.0);
+    const double y = std::fabs(numbers.next_small()) + 1e-9;
+    compare_small(x, y);
+    compare_small(static_cast<float>(x), static_cast<float>(y));
+  }
+}
+
+// The number in the text gets into the bits.
+TEST(cmath, nan_like_std) {
+  for (const char *text :
+       {"", "1", "0x12aB", "010", "09", "zz", "8589934593"}) {
+    const double x = hs::nan(text);
+    const double y = std::nan(text);
+    EXPECT_EQ(std::memcmp(&x, &y, sizeof(x)), 0) << text;
+    const float z = hs::nanf(text);
+    const float w = std::nanf(text);
+    EXPECT_EQ(std::memcmp(&z, &w, sizeof(z)), 0) << text;
+  }
+}
+
 // Only rint and its relatives follow the direction that a program has set.
 TEST(cmath, other_directions) {
   const double sine = hs::sin(0.7);

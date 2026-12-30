@@ -111,8 +111,21 @@ CONSTEXPR_TEST(cmath, pow_out_of_range) {
   CHECK_SAME(hs::pow(1e300, 1e300), inf);
   CHECK_SAME(hs::pow(1e300, -1e300), 0.0);
 }
-// Exactly in the middle between two numbers the even one is right.
+// Exactly in the middle between two numbers the even one is right. For squares
+// it is always the smaller one, for these cubes the larger one.
 CONSTEXPR_TEST(cmath, pow_in_the_middle) {
-  CHECK_EQ(hs::pow(134217729.0, 2.0), 0x1.0000004p+54);
-  CHECK_EQ(hs::pow(208065.0, 3.0), 208065.0 * 208065.0 * 208065.0);
+  CHECK_EQ(hs::pow(134217727.0, 2.0), 0x1.ffffff8000000p+53);
+  CHECK_EQ(hs::pow(134217701.0, 2.0), 0x1.fffff2800016cp+53);
+  CHECK_EQ(hs::pow(120000001.0, 2.0), 0x1.9945ca9890e00p+53);
+  CHECK_EQ(hs::pow(99999999.0, 2.0), 0x1.1c37931ea9f00p+53);
+  CHECK_EQ(hs::pow(208067.0, 3.0), 0x1.0002feaf4642ep+53);
+  CHECK_EQ(hs::pow(208071.0, 3.0), 0x1.0006c65a241ccp+53);
+  CHECK_EQ(hs::pow(225003.0, 3.0), 0x1.43c10514fc06ap+53);
+  CHECK_EQ(hs::pow(250007.0, 3.0), 0x1.bc20633f37c84p+53);
+}
+CONSTEXPR_TEST(cmath, hypot_in_the_middle) {
+  CHECK_EQ(hs::hypot(5404319552844597.0, 7205759403792796.0),
+           0x1.0000000000002p+53);
+  CHECK_EQ(hs::hypot(5404319552844603.0, 7205759403792804.0),
+           0x1.0000000000006p+53);
 }
