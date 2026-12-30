@@ -13,6 +13,7 @@
 #include "limits.hpp"
 #include "new.hpp"
 #include "source_location.hpp"
+#include "stdexcept.hpp"
 #include "type_traits.hpp"
 #include "utility.hpp"
 

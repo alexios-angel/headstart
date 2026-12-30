@@ -72,6 +72,12 @@ S:	Growing
 F:	include/headstart/exception.hpp
 T:	tests/diagnostics/exception
 
+EXCEPTIONS WITH A MESSAGE
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/stdexcept.hpp
+T:	tests/diagnostics/stdexcept
+
 MEMORY FROM THE SYSTEM
 M:	Alexios Angel
 S:	Complete
