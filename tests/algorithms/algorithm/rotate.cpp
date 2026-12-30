@@ -89,6 +89,8 @@ template <class T> std::vector<T> make_row(kinds::dice &dice) {
   }
   return row;
 }
+// GCC 13 for arm64 believes that std::reverse writes in front of a row.
+HEADSTART_TRUSTED_WRITES_BEGIN
 /// Turns and rotates rows of many lengths as std does.
 template <class T> void check_as_std() {
   kinds::dice dice;
@@ -108,6 +110,7 @@ template <class T> void check_as_std() {
     CHECK(ours == theirs);
   }
 }
+HEADSTART_TRUSTED_WRITES_END
 } // namespace
 
 CONSTEXPR_TEST(algorithm, uses_the_swap_of_a_type) {
