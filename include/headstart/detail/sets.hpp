@@ -43,18 +43,21 @@ template <class A, class B, class Out, class Compare, class... Never>
 constexpr Out set_union(A a, A a_end, B b, B b_end, Out to, Compare less,
                         detail::never<Never>...) {
   while (a != a_end && b != b_end) {
-    if (detail::truth(less(*b, *a))) {
+    // One way out for each answer: a compiler would make a number of the second
+    // one if it only decided whether b goes on, and then every step has to wait
+    // for it.
+    if (detail::truth(less(*a, *b))) {
+      *to = *a;
+      ++a;
+    } else if (detail::truth(less(*b, *a))) {
       *to = *b;
-      ++to;
       ++b;
-      continue;
-    }
-    if (!detail::truth(less(*a, *b))) {
+    } else {
+      *to = *a;
+      ++a;
       ++b;
     }
-    *to = *a;
     ++to;
-    ++a;
   }
   return headstart::copy(b, b_end, headstart::copy(a, a_end, to));
 }
