@@ -3,7 +3,7 @@
 
 #include "../arch/arm64_math.hpp"
 #include "../arch/x86_64_math.hpp"
-#include "quick_functions.hpp"
+#include "double_functions.hpp"
 #include "whole_parts.hpp"
 #include "wide_functions.hpp"
 
@@ -45,7 +45,7 @@ template <class T> HEADSTART_COLD constexpr T find_exact_exp(T x) noexcept {
   return detail::nearest<T>(detail::exponential(wide));
 }
 
-template <class T> constexpr T find_exp(T x) noexcept {
+template <class T> HEADSTART_COLD constexpr T find_whole_exp(T x) noexcept {
   if constexpr (mantissa_bits<T> <= 53) {
     T result{};
     if (detail::exp_quickly(x, result)) {
@@ -53,6 +53,15 @@ template <class T> constexpr T find_exp(T x) noexcept {
     }
   }
   return detail::find_exact_exp(x);
+}
+template <class T> constexpr T find_exp(T x) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::has_plain_doubles() && detail::exp_in_doubles(x, result)) {
+      return result;
+    }
+  }
+  return detail::find_whole_exp(x);
 }
 
 template <class T> constexpr T find_exp2(T x) noexcept {
@@ -100,7 +109,7 @@ constexpr T find_log(T x, const wide_float<Words> &factor) noexcept {
 template <class T> HEADSTART_COLD constexpr T find_exact_log(T x) noexcept {
   return detail::find_log(x, wide_one<words_for<T>>);
 }
-template <class T> constexpr T find_log(T x) noexcept {
+template <class T> HEADSTART_COLD constexpr T find_whole_log(T x) noexcept {
   if constexpr (mantissa_bits<T> <= 53) {
     T result{};
     if (detail::log_quickly(x, result)) {
@@ -108,6 +117,15 @@ template <class T> constexpr T find_log(T x) noexcept {
     }
   }
   return detail::find_exact_log(x);
+}
+template <class T> constexpr T find_log(T x) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    T result{};
+    if (detail::has_plain_doubles() && detail::log_in_doubles(x, result)) {
+      return result;
+    }
+  }
+  return detail::find_whole_log(x);
 }
 template <class T> constexpr T find_log2(T x) noexcept {
   return detail::find_log(
@@ -155,7 +173,8 @@ constexpr T find_finite_pow(T x, T y, bool negative) noexcept {
   }
   return detail::find_exact_pow(x, y, negative);
 }
-template <class T> constexpr T find_pow(T x, T y) noexcept {
+template <class T>
+HEADSTART_COLD constexpr T find_whole_pow(T x, T y) noexcept {
   if (y == 0 || x == 1) {
     return 1;
   }
@@ -175,6 +194,27 @@ template <class T> constexpr T find_pow(T x, T y) noexcept {
     return negative ? T(-1) : T(1);
   }
   return detail::find_finite_pow(size, y, negative);
+}
+template <bool Large, class T>
+T find_pow_in_doubles(T x, T y, double y_half) noexcept {
+  T result{};
+  if (detail::pow_in_doubles<Large>(x, y, y_half, result)) {
+    return result;
+  }
+  return detail::find_whole_pow(x, y);
+}
+/// This is so small that a compiler puts it where the call is. There y is
+/// nearly always a constant, and what it says about y takes no time.
+template <class T> constexpr T find_pow(T x, T y) noexcept {
+  if constexpr (mantissa_bits<T> <= 53) {
+    if (detail::has_plain_doubles()) {
+      const double half = detail::upper_half(y);
+      return detail::absolute(y) < 16
+                 ? detail::find_pow_in_doubles<false>(x, y, half)
+                 : detail::find_pow_in_doubles<true>(x, y, half);
+    }
+  }
+  return detail::find_whole_pow(x, y);
 }
 
 /// sqrt(x), or 1 / x^(1/3) times x^(2/3).

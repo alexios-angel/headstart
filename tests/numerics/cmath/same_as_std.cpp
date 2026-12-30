@@ -131,7 +131,8 @@ TEST(cmath, nan_like_std) {
 }
 
 // Only rint and its relatives follow the direction that a program has set, and
-// sqrt where it is an instruction of the processor.
+// sqrt where it is an instruction of the processor. The functions that
+// calculate with doubles are at most one number further.
 TEST(cmath, other_directions) {
   // What GCC puts in place of a call only knows the usual direction.
   double (*const volatile std_rint)(double) = std::rint;
@@ -145,8 +146,9 @@ TEST(cmath, other_directions) {
       EXPECT_TRUE(is_same_number(hs::nearbyint(x), from_std)) << x;
       EXPECT_EQ(hs::llrint(x), std_llrint(x)) << x;
     }
+    // Another direction can give the number beside the nearest one.
     volatile double angle = 0.7;
-    EXPECT_EQ(hs::sin(angle), sine);
+    EXPECT_NEAR(hs::sin(angle), sine, 0x1p-53);
 #if defined(__x86_64__) || defined(__aarch64__)
     volatile float square = 3.0F;
     EXPECT_EQ(hs::sqrt(square), std::sqrt(square));

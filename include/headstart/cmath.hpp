@@ -20,8 +20,10 @@
 ///
 /// All of them work in a constant, and give the same there as at run time: the
 /// number that is nearest to the exact result, for float, double and long
-/// double. docs/design/ says how. They set neither errno nor the flags of the
-/// processor.
+/// double. docs/design/ says how. If a program sets another direction of
+/// rounding, sqrt, fma, exp, log, sin, cos and pow can give the number beside
+/// that one at run time. No function sets errno, and the flags of the processor
+/// say nothing.
 ///
 /// Each function has three names: `sin` for all types, where a whole number
 /// counts as a double, `sinf` for float and `sinl` for long double.

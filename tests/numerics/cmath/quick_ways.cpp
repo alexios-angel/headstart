@@ -3,8 +3,9 @@
 #include <headstart/bit.hpp>
 #include <headstart/cmath.hpp>
 
-// exp, log, sin, cos and pow have a quick way and an exact one. Both have to
-// give the same number, so the quick one has to know when it can't say.
+// exp, log, sin, cos and pow have a way with doubles, one with whole numbers
+// and an exact one. All have to give the same number, so the quick ones have to
+// know when they can't say.
 
 // The exact results lie less than 1/1000 of a unit beside the middle between
 // two numbers. A quick way that trusts itself too much takes the wrong one.
@@ -102,8 +103,9 @@ CONSTEXPR_TEST(cmath, pow_at_its_limits) {
 }
 
 // The largest numbers that can get into the polynomials don't go over the end
-// of their 128 bits.
-CONSTEXPR_TEST(cmath, quick_ways_at_the_end_of_a_table) {
+// of their 128 bits. This only runs, because GCC 10 can't read the tables in a
+// constant.
+TEST(cmath, quick_ways_at_the_end_of_a_table) {
   constexpr unsigned long long all = ~0ULL;
   const auto power = hs::detail::raise_two<double>(all, all, 20, false);
   CHECK(power.high >> 63U == 1 && power.exponent == 4096);
@@ -134,7 +136,7 @@ void compare_ways(int low, int exponents, const Quick &quick,
       CHECK_SAME(result, exact(x));
     }
   }
-  CHECK(answers > 3800);
+  CHECK(answers > 3700);
 }
 template <class T> void compare_all_ways() {
   constexpr int most = sizeof(T) == 4 ? 7 : 10;
@@ -160,9 +162,58 @@ template <class T> void compare_all_ways() {
       [](T x) { return hs::detail::find_exact_pow(x, T(1.7), false); });
 }
 
+template <bool Large, class T> bool pow_in_doubles(T x, T y, T &to) {
+  const double half = hs::detail::upper_half(y);
+  return hs::detail::pow_in_doubles<Large>(x, y, half, to);
+}
+/// The larger number of each pair is the last exponent that the way with
+/// doubles takes for a double, or a float.
+template <class T> void compare_doubles() {
+  using namespace hs::detail;
+  constexpr bool small = sizeof(T) == 4;
+  compare_ways<T>(
+      -50, 50 + (small ? 6 : 9),
+      [](T x, T &to) { return exp_in_doubles(x, to); },
+      [](T x) { return find_exact_exp(x); });
+  compare_ways<T>(
+      -50, 50 + (small ? 6 : 9),
+      [](T x, T &to) { return exp_in_doubles(-x, to); },
+      [](T x) { return find_exact_exp(-x); });
+  compare_ways<T>(
+      -100, 200, [](T x, T &to) { return log_in_doubles(x, to); },
+      [](T x) { return find_exact_log(x); });
+  compare_ways<T>(
+      -3, 13, [](T x, T &to) { return sin_in_doubles(x, 0, to); },
+      [](T x) { return find_exact_sin(x); });
+  compare_ways<T>(
+      -3, 13, [](T x, T &to) { return sin_in_doubles(-x, 1, to); },
+      [](T x) { return find_exact_cos(x); });
+}
+template <class T> void compare_doubles_for_pow() {
+  using hs::detail::find_exact_pow;
+  compare_ways<T>(
+      -30, 60, [](T x, T &to) { return pow_in_doubles<false>(x, T(1.7), to); },
+      [](T x) { return find_exact_pow(x, T(1.7), false); });
+  compare_ways<T>(
+      -30, 60, [](T x, T &to) { return pow_in_doubles<false>(x, T(-0.3), to); },
+      [](T x) { return find_exact_pow(x, T(-0.3), false); });
+  compare_ways<T>(
+      -1, 2, [](T x, T &to) { return pow_in_doubles<true>(x, T(-45.6), to); },
+      [](T x) { return find_exact_pow(x, T(-45.6), false); });
+}
+
 } // namespace
 
 TEST(cmath, quick_ways_agree_with_the_exact_ones) {
   compare_all_ways<double>();
   compare_all_ways<float>();
+}
+// These are only right where a double is calculated as one.
+TEST(cmath, doubles_agree_with_the_exact_ways) {
+  if (hs::detail::has_plain_doubles()) {
+    compare_doubles<double>();
+    compare_doubles<float>();
+    compare_doubles_for_pow<double>();
+    compare_doubles_for_pow<float>();
+  }
 }

@@ -30,6 +30,24 @@ struct quick_number {
   uint64 error;
 };
 
+/// A double of a table.
+constexpr double load_double(const char *from) noexcept {
+  return detail::raw_bits<double>(detail::load_word(from));
+}
+/// A number of a table without what is behind the point, modulo 2^64.
+constexpr uint64 whole_word(double x) noexcept {
+  return static_cast<uint64>(static_cast<long long>(x));
+}
+/// high * 2^64 + low * 2^left.
+constexpr wide_number join_words(uint64 high, double low,
+                                 unsigned left) noexcept {
+  const uint64 rest = detail::whole_word(low);
+  return {
+      high + (rest >> (64 - left)) - ((rest >> 63U) << left),
+      rest << left,
+  };
+}
+
 /// The upper 64 bits of a product.
 constexpr uint64 multiply_high(uint64 a, uint64 b) noexcept {
   return detail::multiply_wide(a, b).high;
@@ -159,12 +177,15 @@ raise_two(uint64 high, uint64 low, int shift, bool negative) noexcept {
   more = detail::multiply_high(part, 0x003d7f7bff0586f8 + more);
   more = detail::multiply_high(part, 0xb17217f7d1cf7a07 + more);
   const char *row = quick_powers<> + (16 * (whole & 255U));
-  const uint64 power = detail::load_word(row);
-  more = detail::multiply_high(power, more);
-  const uint64 last = detail::load_word(row + 8) + (more << 56U);
+  const uint64 bits = detail::load_word(row + 8) + ((whole & 255U) << 44U);
+  const wide_number power = detail::join_words(
+      detail::first_bits(bits),
+      detail::raw_bits<double>(bits) * 0x1p115 * detail::load_double(row), 12);
+  more = detail::multiply_high(power.high, more);
+  const uint64 last = power.low + (more << 56U);
   const uint64 carry = last < (more << 56U) ? 1 : 0;
   return {
-      power + (more >> 8U) + carry,
+      power.high + (more >> 8U) + carry,
       last,
       static_cast<int>((whole + (4096U << 8U)) >> 8U) - 4095,
       uint64{9} << 16U,
@@ -214,7 +235,7 @@ add_logarithm(wide_number more, uint64 z, uint64 less, int spread) noexcept {
       (high << left) | ((rest ^ flip) >> 1U >> (63 - left)),
       (rest ^ flip) << left,
       11 - static_cast<int>(left) - spread,
-      uint64{1} << (left - 1),
+      uint64{1} << left,
   };
 }
 
@@ -238,12 +259,23 @@ constexpr uint64 log_factor(long long z) noexcept {
   return 2 * static_cast<uint64>(0x4000000000000002LL + sum);
 }
 
+/// (e ln(2) - ln(r) - 2^-9) * 2^117 for e + 5184 and a row of the table.
+constexpr wide_number add_powers(uint64 power, const char *row) noexcept {
+  const wide_number inverse = detail::join_words(
+      detail::whole_word(detail::load_double(row + 8) * 0x1p40) << 13U,
+      detail::load_double(row + 16) * 0x1p92, 25);
+  wide_number sum =
+      detail::multiply_add(power, 0x35793c7673007e5f, inverse.low, 0);
+  sum.high += (power * 0x00162e42fefa39ef) + inverse.high - (uint64{1} << 44U);
+  return sum;
+}
+
 /// The size of ln(x) for the normal_bits() of a number that isn't 1.
 ///
 /// x is v * 2^e with v from 0.69 to 1.37, and a table has an inverse r of v, so
 /// that ln(x) = e ln(2) - ln(r) + ln(1 + z). z = v * r - 1 is exact, and at
-/// most 2^-9. The result is off by less than 4 / 2^80: the polynomial by 1, its
-/// products by 2, and the last one by 1.
+/// most 2^-9. The result is off by less than 8 / 2^80: the polynomial by 1, its
+/// products by 2, the last one by 1, and the logarithm of the table by 1.
 template <class T>
 HEADSTART_ALWAYS_INLINE constexpr quick_number log_of(uint64 bits) noexcept {
   constexpr uint64 fraction = (uint64{1} << 52U) - 1;
@@ -253,21 +285,16 @@ HEADSTART_ALWAYS_INLINE constexpr quick_number log_of(uint64 bits) noexcept {
   // z * 2^72. The product is 2^72 more, which is outside of its 64 bits.
   const auto z = static_cast<long long>(
       (((v & fraction) | (fraction + 1)) << (1U + ((v >> 52U) & 1U))) *
-      detail::load_word(row));
+      detail::whole_word(detail::load_double(row) * 0x1p18));
   // Where e is 0 and r is 1, z is all there is, and gets as many bits as fit.
   const bool near = moved >> 44U == 160;
   const int spread =
       near ? detail::leading_zeros(static_cast<uint64>(z < 0 ? -z : z)) - 1 : 0;
   const auto wide = static_cast<long long>(static_cast<uint64>(z)
                                            << static_cast<unsigned>(spread));
-  wide_number more = {~uint64{0} << 44U, 0};
-  if (!near) {
-    // e + 1088
-    const uint64 power = ((moved >> 52U) + 1088) & 4095U;
-    more = detail::multiply_add(power, 0x35793c7673007e5f,
-                                detail::load_word(row + 16), 0);
-    more.high += (power * 0x00162e42fefa39ef) + detail::load_word(row + 8);
-  }
+  const wide_number more =
+      near ? wide_number{~uint64{0} << 44U, 0}
+           : detail::add_powers((((moved >> 52U) + 1088) & 4095U) + 4096, row);
   return detail::add_logarithm<T>(
       more, static_cast<uint64>(wide) + (uint64{1} << 63U),
       detail::multiply_high(static_cast<uint64>(detail::multiply_high(wide, z)),
@@ -400,6 +427,14 @@ constexpr uint64 cosine_loss(uint64 square) noexcept {
                                 0x02aba763));
 }
 
+/// sin(i / 256 of a quarter turn) * 2^128, where i is from 1 to 255.
+constexpr wide_number load_sine(uint64 i) noexcept {
+  const char *row = quick_sines<> + (16 * i);
+  return detail::join_words(
+      detail::whole_word(detail::load_double(row) * 0x1p62) << 2U,
+      detail::load_double(row + 8) * 0x1p116, 12);
+}
+
 /// The sine of a part of a quarter turn: sin(i + a) with the sines of i / 256
 /// and of its other side from a table, and with a polynomial for a. It is off
 /// by less than 6 / 2^71: sin(a) by 4, and each product by 1.
@@ -417,14 +452,13 @@ sine_of(const quick_angle &part) noexcept {
   if (i == 0) {
     return detail::small_sine<T>(part, up);
   }
-  const char *row = quick_sines<> + (16 * i);
-  const uint64 sine = detail::load_word(row);
+  const wide_number sine = detail::load_sine(i);
   const uint64 more =
-      detail::multiply_high(detail::load_word(quick_sines<> + (16 * (256 - i))),
+      detail::multiply_high(detail::load_sine(256 - i).high,
                             detail::multiply_high(a, up)) -
-      (detail::multiply_high(sine, detail::cosine_loss(square)) >> 8U);
-  const uint64 low = detail::load_word(row + 8) + (more << 57U);
-  const uint64 high = sine + (more >> 7U) + (low < more << 57U ? 1 : 0);
+      (detail::multiply_high(sine.high, detail::cosine_loss(square)) >> 8U);
+  const uint64 low = sine.low + (more << 57U);
+  const uint64 high = sine.high + (more >> 7U) + (low < more << 57U ? 1 : 0);
   // It can go beyond 1, and be a very small number then.
   const unsigned left = detail::count_zeros(high | (uint64{1} << 11U));
   return left > 8 ? too_far_off

@@ -5,14 +5,15 @@
 The functions of `<cmath>` are in a library that is built before the program. So a constant can't
 use them before C++26, a program without a C library doesn't have them, and every C library gives
 some results that another one doesn't. Reading the header of the usual libraries takes 275 to 818
-million instructions of the compiler. Ours takes 117 to 128 million.
+million instructions of the compiler. Ours takes 127 to 138 million.
 
 ## What "right" means here
 
 **Each function returns the number that is nearest to the exact result**, and in the middle between
 two the even one. So no result is off by more than half a unit in its last place. That holds for
-`float`, `double` and `long double`, in a constant and at run time, with every compiler, on every
-processor and with every option for floating point. One number can't have two sines.
+`float`, `double` and `long double`, in a constant and at run time, with every compiler and on every
+processor. One number can't have two sines. With `-ffast-math` it holds for all numbers that this
+option knows: it says that there is no infinity, NaN, -0 or subnormal number.
 
 | Functions | The promise |
 |---|---|
@@ -21,8 +22,9 @@ processor and with every option for floating point. One number can't have two si
 | `lerp` | what the standard asks for: exact at both ends, never backwards, never outside. It isn't the nearest number |
 
 - `rint`, `nearbyint`, `lrint` and `llrint` round the way that the program has set. So do `sqrt` and
-  `fma` where they are an instruction of the processor, as `+` and `*` do. No other function looks at
-  that.
+  `fma` where they are an instruction of the processor, as `+` and `*` do. `exp`, `log`, `sin`, `cos`
+  and `pow` calculate with doubles at run time, so in another direction than the usual one they can
+  give the number beside the nearest. No other function looks at that.
 - A result that doesn't exist, such as `sqrt(-1)`, is a NaN, also in a constant, where `std` refuses
   it. No function sets `errno`. Nothing is said about the flags of the processor.
 - A `long double` of PowerPC is two doubles. It counts as a number of 106 bits, as the compiler does.
@@ -34,7 +36,7 @@ processor and with every option for floating point. One number can't have two si
 
 The numbers are taken apart into whole ones, and `detail/wide_float.hpp` calculates with those: 256
 bits, or 384 for a `long double` with 113. Processors agree about whole numbers. Contracting `a * b +
-c`, the 80 bits of an i386 and the rounding mode change nothing.
+c`, the 80 bits of an i386 and the rounding mode change nothing there.
 
 `detail/wide_functions.hpp` has the few series that all functions are made of:
 
@@ -52,26 +54,45 @@ c`, the 80 bits of an i386 and the rounding mode change nothing.
 134217729^2 does. A calculation misses such a point by its last bits. So these are cut off before
 rounding, which makes exact again what was exact.
 
-### The quick way
+### The quick ways
 
 The exact way takes 2 to 5 microseconds. So `exp`, `log`, `sin`, `cos` and `pow` of a `float` or
-`double` first go a quick one, in `detail/quick_functions.hpp`. It calculates about 70 bits with a few
-products of 64-bit numbers, and knows how far off it can be. If every number within that distance
-rounds to the same result, that is the right one, and else the exact way decides (Ziv). Of 4,000,000
-random numbers from 0.01 to 100 that were 155 for `exp`, none for `log`, 718 for `sin`, 787 for `cos`
-and 132 for `pow`.
+`double` have two quick ones in front of it. Each knows how far off it can be. If every number within
+that distance rounds to the same result, that is the right one, and else the next way has to decide
+(Ziv).
+
+1. **With doubles**, in `detail/double_functions.hpp`, at run time. This takes about as long as the C
+   library, which doesn't promise the nearest number.
+2. **With whole numbers**, in `detail/quick_functions.hpp`, 8 to 28 nanoseconds. A constant begins
+   here, and so do numbers that are very large or small, and processors with 80-bit registers.
+3. **The exact way.**
+
+How often a way passes a number from 0.01 to 100 on to the next one, out of 5,000,000 and 4,000,000:
+
+| | `exp` | `log` | `sin` | `cos` | `pow` |
+|---|---|---|---|---|---|
+| doubles | 1 in 152 | 1 in 22,222 | 1 in 30 | 1 in 29 | 1 in 121 |
+| whole numbers | 1 in 25,806 | none | 1 in 5,571 | 1 in 5,083 | 1 in 30,075 |
+
+Both quick ways have the same idea and the same three tables:
 
 - **exp.** x is n / 256 of ln(2) and a rest. The power of two for n comes from a table, that of the rest
-  from a polynomial. Off by less than 9 / 2^72.
+  from a polynomial. Off by less than 1.21 / 2^61 of the result with doubles, and 9 / 2^72 with whole
+  numbers.
 - **log.** A table has an inverse of the first bits of x. The product of both is almost 1, and exact, so
-  a short polynomial does the rest. Off by less than 4 / 2^80, and near 1 by that part of the result.
-- **sin and cos.** The bits of 2 / pi give the quarter turn, 1 / 256 of it, and a rest. The sines of the
-  parts come from a table. Off by less than 6 / 2^71. Below 2^-7 it is x - x^3 / 6 + ..., off by less than
-  2^-77 of x.
-- **pow** is exp(y log(x)) with all 128 bits in between.
+  a short polynomial does the rest. Off by less than 1 / 2^68, or 8 / 2^80.
+- **sin and cos.** x is n / 256 of a quarter turn and a rest. The sines of the parts come from a table.
+  Off by less than 1.42 / 2^61, or 6 / 2^71. Below 2^-7 it is x - x^3 / 6 + ..., off by less than 2^-77 of
+  x.
+- **pow** is exp(y log(x)), where the logarithm and the product have two doubles, or 128 bits.
 
-A constant goes the same way, so it needs less work of the compiler, too. `sqrt` and `fma` are one
-instruction at run time where the processor has it (x86-64 and 64-bit ARM, `fma` with FMA3).
+What makes doubles exact enough: a product of two short numbers has no error, and neither has the sum
+of numbers with the same last place. So x = n / 256 * ln(2) + r is exact in its larger part, because
+that constant has 34 bits. Only small numbers are rounded, and the comment of each function adds up
+what they lose.
+
+`sqrt` and `fma` are one instruction at run time where the processor has it (x86-64 and 64-bit ARM,
+`fma` with FMA3).
 
 ## How we know that it is right
 
