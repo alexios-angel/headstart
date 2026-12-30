@@ -31,6 +31,11 @@ inline double seconds() {
          static_cast<double>(now.tv_nsec) * 1e-9;
 }
 
+/// Counts something, if it is so. Several threads can count the same thing.
+inline void count_if(int &many, bool so) {
+  __atomic_fetch_add(&many, so ? 1 : 0, __ATOMIC_RELAXED);
+}
+
 /// Keeps a thread on one processor. Two threads on different ones see what a
 /// weak order does, and on the same one they never do.
 inline void stay_on(int processor) {

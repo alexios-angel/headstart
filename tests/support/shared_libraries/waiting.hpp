@@ -2,9 +2,12 @@
 #define HEADSTART_TESTS_SUPPORT_WAITING_HPP
 
 /// \file
-/// Two shared libraries that hide their names and use the same atomic objects.
+/// Two shared libraries that hide their names and use the same atomic objects,
+/// locks and errors.
 
 #include <headstart/atomic.hpp>
+#include <headstart/mutex.hpp>
+#include <headstart/system_error.hpp>
 
 /// No processor can change it at once, so all threads need the same lock.
 struct large {
@@ -26,12 +29,16 @@ namespace sleeper {
 HEADSTART_ONE_PER_PROGRAM void wait(const headstart::atomic<int> &value);
 HEADSTART_ONE_PER_PROGRAM void wait(const headstart::atomic<long long> &value);
 HEADSTART_ONE_PER_PROGRAM void add(headstart::atomic<large> &sum, int times);
+HEADSTART_ONE_PER_PROGRAM void lock(headstart::recursive_mutex &door);
+HEADSTART_ONE_PER_PROGRAM headstart::error_code timeout();
 } // namespace sleeper
 
 namespace waker {
 HEADSTART_ONE_PER_PROGRAM void change(headstart::atomic<int> &value);
 HEADSTART_ONE_PER_PROGRAM void change(headstart::atomic<long long> &value);
 HEADSTART_ONE_PER_PROGRAM void add(headstart::atomic<large> &sum, int times);
+HEADSTART_ONE_PER_PROGRAM void lock(headstart::recursive_mutex &door);
+HEADSTART_ONE_PER_PROGRAM bool is_timeout(headstart::error_code code);
 } // namespace waker
 
 #endif

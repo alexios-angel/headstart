@@ -30,3 +30,21 @@ TEST(shared_libraries, lock_the_same_object) {
   });
   CHECK_EQ(sum.load().numbers[8], 2 * times);
 }
+
+// Otherwise the thread would wait for itself.
+TEST(shared_libraries, know_which_thread_has_a_lock) {
+  hs::recursive_mutex door;
+  check::together(1, "a lock that another library has locked", [&](int) {
+    sleeper::lock(door);
+    waker::lock(door);
+    door.unlock();
+    door.unlock();
+  });
+  CHECK(door.try_lock());
+  door.unlock();
+}
+
+TEST(shared_libraries, know_each_others_errors) {
+  CHECK(waker::is_timeout(sleeper::timeout()));
+  CHECK(sleeper::timeout() == hs::make_error_code(hs::errc::timed_out));
+}

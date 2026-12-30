@@ -271,6 +271,15 @@ F:	include/headstart/system_error.hpp
 F:	include/headstart/detail/err*.hpp
 T:	tests/diagnostics/system_error
 
+LOCKS
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/mutex.hpp
+F:	include/headstart/detail/lock_word.hpp
+F:	include/headstart/detail/movable_lock.hpp
+F:	include/headstart/detail/deadline.hpp
+T:	tests/threads/mutex
+
 NUMBERS
 M:	Alexios Angel
 S:	Complete

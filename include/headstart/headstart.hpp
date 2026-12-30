@@ -30,6 +30,7 @@
 #include "list.hpp"
 #include "map.hpp"
 #include "memory.hpp"
+#include "mutex.hpp"
 #include "new.hpp"
 #include "numbers.hpp"
 #include "numeric.hpp"
