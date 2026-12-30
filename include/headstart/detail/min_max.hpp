@@ -1,8 +1,8 @@
 #ifndef HEADSTART_DETAIL_MIN_MAX_HPP
 #define HEADSTART_DETAIL_MIN_MAX_HPP
 
+#include "initializer_list.hpp"
 #include "predicates.hpp"
-#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

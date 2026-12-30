@@ -4,13 +4,13 @@
 #include "detail/array_types.hpp"
 #include "detail/equal.hpp"
 #include "detail/fill.hpp"
+#include "detail/initializer_list.hpp"
 #include "detail/raise.hpp"
 #include "detail/range_access.hpp"
 #include "detail/relations.hpp"
 #include "detail/stdexcept.hpp"
 #include "detail/swap.hpp"
 #include "detail/tuple_protocol.hpp"
-#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

@@ -1,8 +1,8 @@
 #ifndef HEADSTART_DETAIL_RANGE_CONCEPTS_HPP
 #define HEADSTART_DETAIL_RANGE_CONCEPTS_HPP
 
+#include "initializer_list.hpp"
 #include "range_ends.hpp"
-#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

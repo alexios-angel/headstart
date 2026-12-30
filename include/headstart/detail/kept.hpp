@@ -2,7 +2,7 @@
 #define HEADSTART_DETAIL_KEPT_HPP
 
 #include "construct.hpp"
-#include <typeinfo>
+#include "type_info.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

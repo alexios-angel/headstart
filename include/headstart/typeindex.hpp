@@ -3,14 +3,17 @@
 
 #include "detail/hash.hpp"
 #include "detail/relations.hpp"
-#include <typeinfo>
+#include "detail/type_info.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
 #endif
 
 /// \file
-/// A type as a value that can be compared, sorted and looked up.
+/// A type as a value that can be compared, sorted and looked up. Without any
+/// C++ library a program has no typeid, and this header is empty.
+
+#if __has_include(<typeinfo>)
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
@@ -72,5 +75,6 @@ template <> struct hash<type_index> {
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
+#endif
 
 #endif

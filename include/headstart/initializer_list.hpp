@@ -2,7 +2,7 @@
 #define HEADSTART_INITIALIZER_LIST_HPP
 
 #include "config.hpp"
-#include <initializer_list>
+#include "detail/initializer_list.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

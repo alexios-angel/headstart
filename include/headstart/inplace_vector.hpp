@@ -3,7 +3,7 @@
 
 #include "detail/ctc_std.hpp"
 #ifndef CTC_STD_HEADER
-#define CTC_STD_HEADER <initializer_list> // the rest is in the file above
+#define CTC_STD_HEADER "../detail/ctc_std.hpp"
 #endif
 #include "ctc/inplace_vector.hpp"
 

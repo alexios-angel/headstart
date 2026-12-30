@@ -15,7 +15,7 @@
 /// C++17 this header is empty.
 
 #if HEADSTART_CONCEPTS && HEADSTART_SPACESHIP
-#include <compare>
+#include "detail/orderings.hpp"
 
 namespace headstart {
 inline namespace HEADSTART_ABI {

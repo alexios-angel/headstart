@@ -13,6 +13,11 @@ The first version. [status.md](status.md) lists what it has.
   - On arm64 such programs have only run in QEMU so far, not on a real processor.
   - Compile all of its files with `-ffreestanding`. Without it a compiler may call functions of
     `<cstring>` that `start.hpp` doesn't have.
+  - It needs no header of the compiler either: `-nostdinc -nostdinc++` work, too. Then `<=>` and
+    `{1, 2, 3}` have the types that Headstart declares in `std`, `typeindex.hpp` is empty, and
+    `new.hpp` has no `bad_alloc`.
+  - `new` and `delete` get their memory straight from the system. All threads share one lock, a
+    block has a size of a power of two, and the system gets nothing back before the program ends.
   - Exceptions don't work there. Compile with `-fno-exceptions`, and what would throw one ends the
     program instead.
 - `<atomic>` works for every type whose bytes can be copied, and no program has to be linked with

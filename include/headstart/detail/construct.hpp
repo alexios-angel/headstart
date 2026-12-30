@@ -2,7 +2,7 @@
 #define HEADSTART_DETAIL_CONSTRUCT_HPP
 
 #include "destructible.hpp"
-#include <initializer_list>
+#include "initializer_list.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

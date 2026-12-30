@@ -152,8 +152,9 @@ function(add_area folder)
   endforeach()
 endfunction()
 
-# add_alone(AREA FILE): a program of its own, without a C library. Sanitizers and
-# the measuring of coverage need one, so they are off.
+# add_alone(AREA FILE): a program of its own, without a C library and without any
+# header of the compiler. Sanitizers and the measuring of coverage need a
+# library, so they are off.
 function(add_alone area file)
   set(measures "$<AND:$<CXX_COMPILER_ID:Clang>,$<VERSION_GREATER:$<CXX_COMPILER_VERSION>,13>>")
   get_filename_component(name ${file} NAME_WE)
@@ -161,7 +162,8 @@ function(add_alone area file)
   add_executable(${name} ${file})
   target_link_libraries(${name} PRIVATE headstart)
   set_warnings(${name})
-  target_compile_options(${name} PRIVATE -ffreestanding -fno-exceptions -fno-rtti -fno-sanitize=all
+  target_compile_options(${name} PRIVATE -ffreestanding -nostdinc -nostdinc++ -fno-exceptions
+    -fno-rtti -fno-sanitize=all
     $<${measures}:-fno-profile-instr-generate -fno-coverage-mapping>)
   target_link_options(${name} PRIVATE -nostdlib -static -fno-sanitize=all
     $<${measures}:-noprofilelib>)

@@ -2,8 +2,8 @@
 #define HEADSTART_UTILITY_HPP
 
 #include "detail/arithmetic.hpp"
+#include "detail/initializer_list.hpp"
 #include "detail/pair.hpp"
-#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header

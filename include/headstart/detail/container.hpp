@@ -3,14 +3,13 @@
 
 #include "allocator_traits.hpp"
 #include "equal.hpp"
+#include "initializer_list.hpp"
 #include "predicates.hpp"
 #include "range_access.hpp"
 #include "relations.hpp"
 #include "remove.hpp"
 #include "reverse_iterator.hpp"
 #include "swap.hpp"
-
-#include <initializer_list>
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
