@@ -57,7 +57,7 @@ public:
   explicit HEADSTART_CONSTEXPR20 vector(size_type count,
                                         const Alloc &alloc = Alloc())
       : vector(alloc) {
-    append(count, [&](row &made) { made.add_same(count); });
+    start(count, [&](row &made) { made.add_same(count); });
   }
   /// This many copies of one value.
   // The count isn't a size_type, because a compiler that finds T for two
@@ -66,14 +66,14 @@ public:
   HEADSTART_CONSTEXPR20 vector(size_t count, const T &value,
                                const Alloc &alloc = Alloc())
       : vector(alloc) {
-    append(count, [&](row &made) { made.add_same(count, value); });
+    start(count, [&](row &made) { made.add_same(count, value); });
   }
   /// Copies of the elements from the first to the last.
   template <class From, detail::if_reads<From> = 0>
   HEADSTART_CONSTEXPR20 vector(From first, From last,
                                const Alloc &alloc = Alloc())
       : vector(alloc) {
-    append_from(first, last);
+    start_from(first, last);
   }
   HEADSTART_CONSTEXPR20 vector(std::initializer_list<T> list,
                                const Alloc &alloc = Alloc())
@@ -83,7 +83,7 @@ public:
   HEADSTART_CONSTEXPR20 vector(from_range_t /*tag*/, Range &&range,
                                const Alloc &alloc = Alloc())
       : vector(alloc) {
-    append_from(headstart::begin(range), headstart::end(range));
+    start_from(headstart::begin(range), headstart::end(range));
   }
 
   HEADSTART_CONSTEXPR20 vector(const vector &other)
@@ -376,6 +376,26 @@ private:
     return needed > usual ? needed : usual > most ? most : usual;
   }
 
+  /// Makes the first elements of a new vector. append() could do that, too, but
+  /// it is so long that compilers call it instead of putting it in its place.
+  template <class Fill>
+  HEADSTART_CONSTEXPR20 void start(size_type count, Fill fill) {
+    if (count != 0) {
+      allocate(room_for(count));
+      row made(alloc_, begin());
+      fill(made);
+      set_end(made.take());
+    }
+  }
+  template <class From, class End>
+  HEADSTART_CONSTEXPR20 void start_from(From first, End last) {
+    if constexpr (detail::level_of<From> >= detail::level::forward) {
+      start(detail::count_between(first, last),
+            [&](row &made) { made.add_from(first, last); });
+    } else {
+      append_from(first, last);
+    }
+  }
   /// Adds elements at the end. `fill` makes them, in a row that it is given.
   template <class Fill>
   HEADSTART_CONSTEXPR20 T *append(size_type count, Fill fill) {
