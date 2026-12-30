@@ -21,12 +21,20 @@ namespace detail::threads {
 inline int begin(size_t *, const void *, void *(*)(void *), void *) {
   return static_cast<int>(errc::function_not_supported);
 }
-inline int join(size_t) { return 0; }
+inline int join_for(size_t, void **) { return 0; }
 inline int detach(size_t) { return 0; }
 inline size_t self() { return 1; }
 constexpr size_t id_of(size_t thread) { return thread; }
 constexpr size_t handle_of(size_t thread) { return thread; }
 #endif
+
+/// Waits until a thread has ended. POSIX doesn't say what happens to a thread
+/// that waits for itself, so this asks first.
+inline int join(size_t thread) {
+  return threads::id_of(thread) == threads::self()
+             ? static_cast<int>(errc::resource_deadlock_would_occur)
+             : threads::join_for(thread, nullptr);
+}
 
 /// Sleeps until the end. Nobody wakes it, because nobody else knows the place.
 inline void sleep(const deadline &end) noexcept {

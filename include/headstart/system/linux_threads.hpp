@@ -96,9 +96,6 @@ HEADSTART_KEPT int begin(size_t *made, const void *, void *(*run)(void *),
 }
 HEADSTART_KEPT int join_for(size_t number, void **result) {
   start::thread_state *const thread = start::state_of(number);
-  if (thread == start::current) {
-    return static_cast<int>(errc::resource_deadlock_would_occur);
-  }
   // This isn't the private kind of wait: Linux wakes with the other kind here.
   while (__atomic_load_n(&thread->alive, __ATOMIC_ACQUIRE) != 0) {
     system::call(system::calls.futex, &thread->alive, 0, 1, 0);

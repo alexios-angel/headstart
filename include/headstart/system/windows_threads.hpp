@@ -49,10 +49,7 @@ inline int detach(size_t thread) {
   threads::close(threads::handle_of(thread));
   return 0;
 }
-inline int join(size_t thread) {
-  if (threads::id_of(thread) == threads::self()) {
-    return static_cast<int>(errc::resource_deadlock_would_occur);
-  }
+inline int join_for(size_t thread, void **) {
   threads::wait_for(threads::handle_of(thread), 0xffffffff);
   return threads::detach(thread);
 }
