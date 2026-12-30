@@ -64,3 +64,7 @@ The first version. [status.md](status.md) lists what it has.
   callback and the source that has asked. If another thread ends the callback meanwhile, it waits as
   the locks above do, with the same limits.
 - `<system_error>` works in a constant since C++20.
+- `ranges::fold_left_first`, `fold_left_first_with_iter` and `fold_right_last` need C++23, as in
+  std. In C++20 a compiler says that `ranges` has no member `fold_left_first`; for a range that
+  isn't empty write `ranges::fold_left(ranges::next(first), last, sum(*first), f)`, where `sum` is
+  the type that `f` gives.
