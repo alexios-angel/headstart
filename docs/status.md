@@ -15,7 +15,7 @@ from the code.
 | `<bitset>` | 2 of 2 |  |  |  |  |
 | `<cctype>` | 14 of 14 |  |  |  |  |
 | `<charconv>` | 5 of 5 |  |  |  |  |
-| `<cmath>` | 189 of 189 | 1 of 1 |  |  |  |
+| `<cmath>` | 189 of 249 | 1 of 1 |  |  | `assoc_laguerre`, `assoc_laguerref`, `assoc_laguerrel`, `assoc_legendre`, `assoc_legendref`, `assoc_legendrel`, `beta`, `betaf`, `betal`, `comp_ellint_1`, `comp_ellint_1f`, `comp_ellint_1l`, `comp_ellint_2`, `comp_ellint_2f`, `comp_ellint_2l`, `comp_ellint_3`, `comp_ellint_3f`, `comp_ellint_3l`, `cyl_bessel_i`, `cyl_bessel_if`, `cyl_bessel_il`, `cyl_bessel_j`, `cyl_bessel_jf`, `cyl_bessel_jl`, `cyl_bessel_k`, `cyl_bessel_kf`, `cyl_bessel_kl`, `cyl_neumann`, `cyl_neumannf`, `cyl_neumannl`, `ellint_1`, `ellint_1f`, `ellint_1l`, `ellint_2`, `ellint_2f`, `ellint_2l`, `ellint_3`, `ellint_3f`, `ellint_3l`, `expint`, `expintf`, `expintl`, `laguerre`, `laguerref`, `laguerrel`, `legendre`, `legendref`, `legendrel`, `riemann_zeta`, `riemann_zetaf`, `riemann_zetal`, `sph_bessel`, `sph_besself`, `sph_bessell`, `sph_legendre`, `sph_legendref`, `sph_legendrel`, `sph_neumann`, `sph_neumannf`, `sph_neumannl` |
 | `<compare>` |  | 16 of 16 |  |  |  |
 | `<concepts>` |  | 31 of 31 |  |  |  |
 | `<condition_variable>` | 3 of 4 |  |  |  | `notify_all_at_thread_exit` |
@@ -40,9 +40,9 @@ from the code.
 | `<new>` | 11 of 11 | 2 of 2 |  |  |  |
 | `<numbers>` |  | 26 of 26 |  |  |  |
 | `<numeric>` | 13 of 13 | 1 of 1 | 2 of 2 | 5 of 5 |  |
-| `<optional>` | 7 of 7 |  |  |  |  |
+| `<optional>` | 7 of 7 |  |  | 0 of 3 | `format_kind`, `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<queue>` | 4 of 4 |  |  |  |  |
-| `<ranges>` | 2 of 2 | 67 of 74 | 4 of 27 | 1 of 3 | `ranges::adjacent_transform_view`, `ranges::adjacent_view`, `ranges::as_rvalue_view`, `ranges::basic_istream_view`, `ranges::chunk_by_view`, `ranges::concat_view`, `ranges::elements_of`, `ranges::enumerate_view`, `ranges::istream_view`, `ranges::join_with_view`, `ranges::lazy_split_view`, `ranges::repeat_view`, `ranges::stride_view`, `ranges::views::adjacent`, `ranges::views::adjacent_transform`, `ranges::views::as_rvalue`, `ranges::views::chunk_by`, `ranges::views::concat`, `ranges::views::counted`, `ranges::views::enumerate`, `ranges::views::istream`, `ranges::views::join_with`, `ranges::views::lazy_split`, `ranges::views::pairwise`, `ranges::views::pairwise_transform`, `ranges::views::repeat`, `ranges::views::stride`, `ranges::views::zip`, `ranges::views::zip_transform`, `ranges::wistream_view`, `ranges::zip_transform_view`, `ranges::zip_view` |
+| `<ranges>` | 2 of 2 | 67 of 74 | 4 of 35 | 1 of 3 | `ranges::adjacent_transform_view`, `ranges::adjacent_view`, `ranges::as_const_view`, `ranges::as_rvalue_view`, `ranges::basic_istream_view`, `ranges::cartesian_product_view`, `ranges::chunk_by_view`, `ranges::chunk_view`, `ranges::concat_view`, `ranges::elements_of`, `ranges::enumerate_view`, `ranges::istream_view`, `ranges::join_with_view`, `ranges::lazy_split_view`, `ranges::repeat_view`, `ranges::slide_view`, `ranges::stride_view`, `ranges::views::adjacent`, `ranges::views::adjacent_transform`, `ranges::views::as_const`, `ranges::views::as_rvalue`, `ranges::views::cartesian_product`, `ranges::views::chunk`, `ranges::views::chunk_by`, `ranges::views::concat`, `ranges::views::counted`, `ranges::views::enumerate`, `ranges::views::istream`, `ranges::views::join_with`, `ranges::views::lazy_split`, `ranges::views::pairwise`, `ranges::views::pairwise_transform`, `ranges::views::repeat`, `ranges::views::slide`, `ranges::views::stride`, `ranges::views::zip`, `ranges::views::zip_transform`, `ranges::wistream_view`, `ranges::zip_transform_view`, `ranges::zip_view` |
 | `<ratio>` | 33 of 33 |  |  |  |  |
 | `<semaphore>` |  | 2 of 2 |  |  |  |
 | `<set>` | 5 of 5 | 1 of 1 |  |  |  |
