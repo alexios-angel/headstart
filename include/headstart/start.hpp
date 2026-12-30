@@ -101,14 +101,14 @@ HEADSTART_KEPT int count_ones(unsigned long long bits) {
 }
 /// The zeros in front of the first one. There is at least one.
 HEADSTART_KEPT int count_zeros(unsigned long long bits) {
-  int zeros = 63;
-  for (int half = 32; half != 0; half /= 2) {
+  unsigned zeros = 63;
+  for (unsigned half = 32; half != 0; half /= 2) {
     if (bits >> half != 0) {
       bits >>= half;
       zeros -= half;
     }
   }
-  return zeros;
+  return static_cast<int>(zeros);
 }
 HEADSTART_KEPT int count_last_zeros(unsigned long long bits) {
   return 63 - start::count_zeros(bits & (0 - bits));
