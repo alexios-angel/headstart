@@ -5,7 +5,8 @@
 """Compile and run the C++ in README.md and docs/.
 
 A program has to print what the text block behind it says, where spaces and line ends don't count.
-A block without main() only has to compile. One that begins with "// C++17" is compiled as that."""
+A block without main() only has to compile. One that begins with "// C++17" is compiled as that, and
+one that begins with "// c++ -std=..." with these flags."""
 
 import os
 import re
@@ -28,15 +29,22 @@ def blocks():
             yield f"{path.relative_to(ROOT)}:{line}", found[1], found[2] or ""
 
 
+def flags_of(code):
+    """What a compiler has to be told for a block."""
+    first = code.partition("\n")[0]
+    if first.startswith("// c++ "):
+        return first.split()[2:]
+    return ["-std=c++17" if first.startswith("// C++17") else "-std=c++20"]
+
+
 def problem_of(block):
     """What is wrong with a block, or nothing."""
     place, code, says = block
     whole = "int main(" in code
-    standard = "17" if code.startswith("// C++17") else "20"
     with tempfile.TemporaryDirectory() as folder:
         source, program = Path(folder, "docs.cpp"), Path(folder, "docs")
         source.write_text(code, encoding="utf-8")
-        command = [*os.environ.get("CXX", "c++").split(), f"-std=c++{standard}",
+        command = [*os.environ.get("CXX", "c++").split(), *flags_of(code),
                    f"-I{ROOT / 'include'}", f"-I{ROOT / 'tests'}", str(source)]
         command += ["-o", str(program)] if whole else ["-fsyntax-only"]
         done = subprocess.run(command, check=False, capture_output=True, text=True)
