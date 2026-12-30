@@ -7,6 +7,7 @@
 #include "detail/immortal.hpp"
 #include "detail/made_with_allocator.hpp"
 #include "detail/pmr.hpp"
+#include "detail/raise.hpp"
 #include "new.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -84,8 +85,7 @@ class new_resource final : public pmr::memory_resource {
 };
 class no_resource final : public pmr::memory_resource {
   void *do_allocate(size_t /*bytes*/, size_t /*alignment*/) override {
-    // Nobody has that much, so this throws what `new` throws without memory.
-    return ::operator new(static_cast<size_t>(-1) / 2);
+    detail::raise<bad_alloc>();
   }
   void do_deallocate(void * /*place*/, size_t /*bytes*/,
                      size_t /*alignment*/) override {}
