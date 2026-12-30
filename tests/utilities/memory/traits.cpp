@@ -101,6 +101,27 @@ CONSTEXPR_20_TEST(allocator_traits, asks_a_large_allocator) {
   CHECK_EQ(many::select_on_container_copy_construction(alloc).given, nullptr);
 }
 
+namespace {
+/// Ends each object with a call of its destructor, also a number.
+template <class T> struct ending : smallest<T> {
+  using smallest<T>::smallest;
+  template <class U> constexpr void destroy(U *place) { place->~U(); }
+};
+} // namespace
+CONSTEXPR_20_TEST(allocator_traits, gives_back_what_an_allocator_ended) {
+  int given = 0;
+  ending<int> alloc(&given);
+  using traits = hs::allocator_traits<ending<int>>;
+  int *const row = traits::allocate(alloc, 3);
+  traits::construct(alloc, row + 1, 5);
+  traits::destroy(alloc, row + 1);
+  traits::construct(alloc, row + 1, 6);
+  CHECK_EQ(row[1], 6);
+  traits::destroy(alloc, row + 1);
+  traits::deallocate(alloc, row, 3);
+  CHECK_EQ(given, 0);
+}
+
 CONSTEXPR_TEST(pointer_traits, work_with_a_class) {
   int object = 4;
   const auto pointer = hs::pointer_traits<fancy<int>>::pointer_to(object);

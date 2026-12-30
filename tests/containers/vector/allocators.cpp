@@ -136,3 +136,29 @@ CONSTEXPR_20_TEST(vector, asks_its_allocator_for_each_element) {
   }
   CHECK_EQ(living, 0);
 }
+
+namespace {
+/// Ends each element with a call of its destructor, also a number.
+template <class T> struct ending_allocator {
+  using value_type = T;
+  [[nodiscard]] HEADSTART_CONSTEXPR20 T *allocate(hs::size_t count) {
+    return hs::allocator<T>().allocate(count);
+  }
+  HEADSTART_CONSTEXPR20 void deallocate(T *place, hs::size_t count) {
+    hs::allocator<T>().deallocate(place, count);
+  }
+  template <class U> constexpr void destroy(U *place) { place->~U(); }
+};
+} // namespace
+CONSTEXPR_20_TEST(vector, of_numbers_that_its_allocator_ends) {
+  hs::vector<int, ending_allocator<int>> all{1, 2, 3};
+  all.pop_back();
+  all.push_back(4);
+  all.erase(all.begin());
+  all.resize(9, 5);
+  CHECK_EQ(all.front() * 10 + all.back(), 25);
+  all.clear();
+  all.shrink_to_fit();
+  all.push_back(6);
+  CHECK_EQ(all.back(), 6);
+}

@@ -177,6 +177,7 @@ template <class Alloc> struct allocator_traits {
                                             T *place) {
     if constexpr (decltype(detail::has_destroy<Alloc, T>(0))::value) {
       alloc.destroy(place);
+      detail::leave_memory(place);
     } else {
       detail::unmake(*place);
     }

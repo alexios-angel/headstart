@@ -131,6 +131,18 @@ template <class T> constexpr void free_in_constant(T *place, size_t count) {
   }
 }
 #endif
+/// Follows when an allocator has ended an object in a way of its own. In a
+/// constant, memory for numbers is a row of numbers, and delete[] would miss
+/// one that has ended.
+template <class T> constexpr void leave_memory([[maybe_unused]] T *place) {
+#if HEADSTART_CONSTANT_MEMORY
+  if constexpr (ends_as_bytes<T> && begins_in_constants<T>) {
+    if (__builtin_is_constant_evaluated()) {
+      detail::make_parts(*place);
+    }
+  }
+#endif
+}
 
 /// Memory for this many objects.
 template <class T>
