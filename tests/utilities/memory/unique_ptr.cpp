@@ -189,3 +189,43 @@ CONSTEXPR_20_TEST(unique_ptr, takes_the_deleter_with_the_object) {
   CHECK_EQ(first, 1);
   CHECK_EQ(second, 1);
 }
+
+namespace {
+template <class T, class = void> inline constexpr bool has_star = false;
+template <class T>
+inline constexpr bool has_star<T, hs::void_t<decltype(*hs::declval<T>())>> =
+    true;
+/// Deleters for a base and for a class derived from it.
+struct base {
+  int number = 0;
+};
+struct derived : base {};
+struct ends_base {
+  HEADSTART_CONSTEXPR20 void operator()(base *object) const {
+    object->number = -1;
+  }
+};
+struct ends_derived : ends_base {
+  int calls = 0;
+};
+} // namespace
+static_assert(has_star<const hs::unique_ptr<int> &>);
+static_assert(!has_star<hs::unique_ptr<void>>);
+static_assert(!hs::is_constructible_v<hs::unique_ptr<int[]>, int (*)[]>);
+// If a deleter is a reference, even a const owner gives it as it is.
+static_assert(hs::is_same_v<
+              ends_base &,
+              decltype(hs::declval<const hs::unique_ptr<base, ends_base &> &>()
+                           .get_deleter())>);
+
+CONSTEXPR_20_TEST(unique_ptr, assigns_to_the_deleter_behind_a_reference) {
+  derived object;
+  base other;
+  ends_base first;
+  ends_derived second;
+  hs::unique_ptr<base, ends_base &> a(&other, first);
+  a = hs::unique_ptr<derived, ends_derived &>(&object, second);
+  CHECK_EQ(other.number, -1);
+  CHECK(a.get() == &object);
+  CHECK_EQ(object.number, 0);
+}

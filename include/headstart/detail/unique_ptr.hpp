@@ -19,10 +19,15 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
+// There are no arrays of void or of int[].
+template <class U, class T>
+auto rows_convert(int) -> bool_constant<is_convertible_v<U (*)[], T (*)[]>>;
+template <class, class> false_type rows_convert(long);
 /// Whether an array of U can be used as an array of T. A pointer to a derived
 /// class could be a pointer to its base, but not count from there.
 template <class U, class T>
-inline constexpr bool is_array_like = is_convertible_v<U (*)[], T (*)[]>;
+inline constexpr bool is_array_like =
+    decltype(detail::rows_convert<U, T>(0))::value;
 template <class Pointer, class T>
 inline constexpr bool points_to_array_like = false;
 template <class U, class T>
@@ -95,7 +100,7 @@ public:
     return *this;
   }
   HEADSTART_CONSTEXPR20 ~sole_owner() {
-    if (pointer_ != nullptr) {
+    if (static_cast<bool>(pointer_)) {
       deleter_(pointer_);
     }
   }
@@ -104,14 +109,13 @@ public:
     return pointer_;
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 explicit operator bool() const noexcept {
-    return pointer_ != nullptr;
+    return static_cast<bool>(pointer_);
   }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 remove_reference_t<D> &
-  get_deleter() noexcept {
+  [[nodiscard]] HEADSTART_CONSTEXPR20 D &get_deleter() noexcept {
     return deleter_;
   }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const remove_reference_t<D> &
-  get_deleter() const noexcept {
+  /// If D is a reference, this gives it without a `const`, too.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const D &get_deleter() const noexcept {
     return deleter_;
   }
   /// Gives the object away. Who takes it has to end it.
@@ -126,7 +130,7 @@ protected:
   HEADSTART_CONSTEXPR20 void replace(pointer object) noexcept {
     pointer old = pointer_;
     pointer_ = object;
-    if (old != nullptr) {
+    if (static_cast<bool>(old)) {
       deleter_(old);
     }
   }
@@ -150,9 +154,10 @@ template <class T, class D = default_delete<T>>
 class unique_ptr : public detail::sole_owner_of<T, D> {
   using owner = detail::sole_owner_of<T, D>;
 
+  /// Whether this one can end what the other one owns.
   template <class U, class E>
-  static constexpr bool takes =
-      !is_unbounded_array_v<U> && detail::gives_deleter<E, D> &&
+  static constexpr bool fits =
+      !is_unbounded_array_v<U> &&
       is_convertible_v<typename unique_ptr<U, E>::pointer,
                        typename owner::pointer>;
 
@@ -178,12 +183,13 @@ public:
   // The deleter would be a reference to something that ends at once.
   template <class E = D, enable_if_t<is_lvalue_reference_v<E>, int> = 0>
   unique_ptr(pointer, remove_reference_t<D> &&) = delete;
-  template <class U, class E, enable_if_t<takes<U, E>, int> = 0>
+  template <class U, class E,
+            enable_if_t<fits<U, E> && detail::gives_deleter<E, D>, int> = 0>
   HEADSTART_CONSTEXPR20 unique_ptr(unique_ptr<U, E> &&other) noexcept
       : owner(other.release(), static_cast<E &&>(other.get_deleter())) {}
 
   template <class U, class E,
-            enable_if_t<takes<U, E> &&__is_assignable(D &, E &&), int> = 0>
+            enable_if_t<fits<U, E> &&__is_assignable(D &, E &&), int> = 0>
   HEADSTART_CONSTEXPR20 unique_ptr &
   operator=(unique_ptr<U, E> &&other) noexcept {
     reset(other.release());
@@ -195,7 +201,8 @@ public:
     return *this;
   }
 
-  [[nodiscard]] HEADSTART_CONSTEXPR20 typename detail::add_reference<T>::lvalue
+  template <class U = T, enable_if_t<!is_same_v<remove_cv_t<U>, void>, int> = 0>
+  [[nodiscard]] HEADSTART_CONSTEXPR20 typename detail::add_reference<U>::lvalue
   operator*() const noexcept(noexcept(*declval<pointer>())) {
     HEADSTART_EXPECT(this->get() != nullptr, "an empty unique_ptr has no *");
     return *this->get();
@@ -224,9 +231,8 @@ class unique_ptr<T[], D> : public detail::sole_owner_of<T, D> {
                                  (is_same_v<typename owner::pointer, T *> &&
                                   detail::points_to_array_like<Pointer, T>);
   template <class U, class E>
-  static constexpr bool takes =
-      is_unbounded_array_v<U> && detail::gives_deleter<E, D> &&
-      is_same_v<typename owner::pointer, T *> &&
+  static constexpr bool fits =
+      is_unbounded_array_v<U> && is_same_v<typename owner::pointer, T *> &&
       is_same_v<typename unique_ptr<U, E>::pointer,
                 typename unique_ptr<U, E>::element_type *> &&
       detail::is_array_like<typename unique_ptr<U, E>::element_type, T>;
@@ -259,12 +265,13 @@ public:
   template <class Pointer, class E = D,
             enable_if_t<is_lvalue_reference_v<E>, int> = 0>
   unique_ptr(Pointer, remove_reference_t<D> &&) = delete;
-  template <class U, class E, enable_if_t<takes<U, E>, int> = 0>
+  template <class U, class E,
+            enable_if_t<fits<U, E> && detail::gives_deleter<E, D>, int> = 0>
   HEADSTART_CONSTEXPR20 unique_ptr(unique_ptr<U, E> &&other) noexcept
       : owner(other.release(), static_cast<E &&>(other.get_deleter())) {}
 
   template <class U, class E,
-            enable_if_t<takes<U, E> &&__is_assignable(D &, E &&), int> = 0>
+            enable_if_t<fits<U, E> &&__is_assignable(D &, E &&), int> = 0>
   HEADSTART_CONSTEXPR20 unique_ptr &
   operator=(unique_ptr<U, E> &&other) noexcept {
     this->replace(other.release());
