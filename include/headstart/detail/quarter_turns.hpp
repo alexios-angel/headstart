@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_QUARTER_TURNS_HPP
 #define HEADSTART_DETAIL_QUARTER_TURNS_HPP
 
-#include "digits.hpp"
+#include "characters.hpp"
 #include "wide_functions.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
