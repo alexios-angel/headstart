@@ -72,7 +72,7 @@ T:	tests/utilities/utility
 
 EXCEPTIONS
 M:	Alexios Angel
-S:	Growing
+S:	Complete
 F:	include/headstart/exception.hpp
 T:	tests/diagnostics/exception
 

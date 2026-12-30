@@ -20,7 +20,7 @@ from the code.
 | `<cstddef>` | 6 of 6 |  |  |  |  |
 | `<cstdint>` | 28 of 28 |  |  |  |  |
 | `<cstring>` | 23 of 23 |  |  |  |  |
-| `<exception>` | 3 of 15 |  |  |  | `current_exception`, `exception_ptr`, `get_terminate`, `make_exception_ptr`, `nested_exception`, `rethrow_exception`, `rethrow_if_nested`, `set_terminate`, `swap`, `terminate_handler`, `throw_with_nested`, `uncaught_exceptions` |
+| `<exception>` | 14 of 15 |  |  |  | `swap` |
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<functional>` | 44 of 47 | 9 of 10 | 2 of 2 |  | `boyer_moore_horspool_searcher`, `boyer_moore_searcher`, `compare_three_way`, `default_searcher` |
 | `<initializer_list>` | 1 of 3 |  |  |  | `begin`, `end` |

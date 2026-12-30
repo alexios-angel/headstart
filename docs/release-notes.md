@@ -24,5 +24,7 @@ The first version. [status.md](status.md) lists what it has.
   libatomic.
   - Only x86-64 was tried on a real processor. On arm64 and all others it has only run in QEMU so
     far, which can't show every mistake in the order of what other threads see.
+- An `exception_ptr` keeps the same exceptions as std's, so a handler may use either. A program
+  without a C++ library doesn't have it.
 - `inplace_vector` is the one of compile-time-containers. Without room, `push_back()` ends the
   program where std's throws `bad_alloc`; `try_push_back()` gives a null pointer in both.

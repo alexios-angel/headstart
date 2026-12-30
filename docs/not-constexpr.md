@@ -24,3 +24,6 @@ in the way. A test notices when one of them becomes possible.
 | `dynamic_pointer_cast` | GCC | its `dynamic_cast` finds no derived object in a constant, unless it sees where the pointer to the base was made |
 | the order of two owners or pointers to different objects: `owner_before`, `owner_less` and `<` | everywhere | a constant can't know which object comes first in memory |
 | `reinterpret_pointer_cast` and `owner_hash` | everywhere | no constant can look at an address as another type or as a number |
+| `make_exception_ptr`, `rethrow_exception`, `throw_with_nested`, `get_terminate` and `set_terminate` | everywhere | a constant can't throw before C++26, and has no handler. In C++26 std's names have to be used |
+| `current_exception` and `uncaught_exceptions` | GCC 16 as C++26 | a constant can throw there, but only std's functions know what was caught. Everywhere else they say that nothing was |
+| `out_ptr` with a deleter that is made in the call | clang | it ends the deleter before the `out_ptr` that needs it |
