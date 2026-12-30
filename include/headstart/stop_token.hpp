@@ -31,8 +31,7 @@ struct stop_entry {
   void (*run)(stop_entry *self) noexcept;
   // Its neighbours in the list change these two even if the callback is const.
   // In a constant GCC before 13 and clang 11 can't read what is mutable.
-#if (HEADSTART_GCC && HEADSTART_GCC < 13) ||                                   \
-    (defined(__clang__) && __clang_major__ < 12)
+#if (HEADSTART_GCC && HEADSTART_GCC < 13) || HEADSTART_CLANG_11
   stop_entry *next = nullptr;
   stop_entry **place = nullptr;
 #else

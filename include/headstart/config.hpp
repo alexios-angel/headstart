@@ -104,6 +104,16 @@
 #define HEADSTART_CONCEPTS 0
 #endif
 
+// clang 11 and that of Xcode 12, which calls itself 12, have faults of their
+// own in constants.
+#if defined(__clang__) &&                                                      \
+    (__clang_major__ < 12 ||                                                   \
+     (defined(__apple_build_version__) && __clang_major__ < 13))
+#define HEADSTART_CLANG_11 1
+#else
+#define HEADSTART_CLANG_11 0
+#endif
+
 // A text can be an argument of a template.
 #if HEADSTART_CONCEPTS && ((defined(__cpp_nontype_template_args) &&            \
                             __cpp_nontype_template_args >= 201911L) ||         \
