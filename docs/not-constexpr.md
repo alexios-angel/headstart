@@ -32,6 +32,7 @@ in the way. A test notices when one of them becomes possible.
 | `reinterpret_pointer_cast` and `owner_hash` | everywhere | no constant can look at an address as another type or as a number |
 | `make_exception_ptr`, `rethrow_exception`, `throw_with_nested`, `get_terminate` and `set_terminate` | everywhere | a constant can't throw before C++26, and has no handler. In C++26 std's names have to be used |
 | `current_exception` and an empty `nested_exception` | clang 11 | it works out what a `const` variable starts with as a constant, and then never ends the exception that the variable owns |
+| changing a string or a vector in an array that began empty, as in `string w[2]; w[0] = "a long text ...";` | GCC 13 | it leaves elements whose bytes are all zero out of the array, and makes them again in the wrong object. `string w[2]{{}, {}};` and `array<string, 2> w;` work |
 | texts in a list of strings, such as `vector<string>{"a long text ..."}` | GCC 14 | it ends the strings of the list twice, those of std too. `vector<string>{string("a long text ...")}` works |
 | `current_exception` and `uncaught_exceptions` | GCC 16 as C++26 | a constant can throw there, but only std's functions know what was caught. Everywhere else they say that nothing was |
 | `out_ptr` with a deleter that is made in the call | clang | it ends the deleter before the `out_ptr` that needs it |
