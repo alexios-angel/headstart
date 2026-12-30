@@ -72,7 +72,9 @@
 #endif
 
 // GCC and clang have types for numbers that are side by side in one register.
-#if HEADSTART_SIMD && !HEADSTART_MSVC
+// An x86 of 32 bits has such registers only if a flag says so.
+#if HEADSTART_SIMD && !HEADSTART_MSVC &&                                       \
+    (!defined(__i386__) || defined(__SSE2__))
 #define HEADSTART_ROWS 1
 #else
 #define HEADSTART_ROWS 0
