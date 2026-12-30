@@ -95,7 +95,7 @@ protected:
 
   /// What `self = other` does.
   constexpr Self &assign_copy(const Self &other) {
-    if (&self() == &other) {
+    if (__builtin_addressof(self()) == __builtin_addressof(other)) {
       return self();
     }
     if constexpr (traits::propagate_on_container_copy_assignment::value) {
