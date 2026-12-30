@@ -109,6 +109,12 @@ S:	Growing
 F:	include/headstart/functional.hpp
 T:	tests/utilities/functional
 
+MEMORY AND WHO OWNS IT
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/memory.hpp
+T:	tests/utilities/memory
+
 A VALUE OR NOTHING
 M:	Alexios Angel
 S:	Complete

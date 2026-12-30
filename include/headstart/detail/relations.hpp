@@ -71,6 +71,10 @@ struct weakest<Order, Other, Rest...>
 template <class... Orders>
 using common_order = typename weakest<Orders...>::type;
 #endif
+
+/// The pointer in a class that owns one.
+template <class Owner>
+using pointer_of = decltype(declval<const Owner &>().get());
 } // namespace detail
 
 /// HEADSTART_RELATIONS(name) defines !=, >, <= and >= for a class template that
@@ -125,6 +129,53 @@ using common_order = typename weakest<Orders...>::type;
     return !(a < b);                                                           \
   }                                                                            \
   static_assert(true)
+
+/// HEADSTART_POINTER_RELATIONS(name) defines every comparison for a class
+/// template that owns a pointer, which its get() gives, also with nullptr.
+// NOLINTBEGIN(bugprone-macro-parentheses): the sign is an operator.
+#define HEADSTART_POINTER_RELATION(name, sign)                                 \
+  template <class... T, class... U>                                            \
+  [[nodiscard]] constexpr bool operator sign(const name<T...> &a,              \
+                                             const name<U...> &b) {            \
+    return a.get() sign b.get();                                               \
+  }                                                                            \
+  template <class... T>                                                        \
+  [[nodiscard]] constexpr bool operator sign(const name<T...> &a, nullptr_t) { \
+    return a.get() sign static_cast<decltype(a.get())>(nullptr);               \
+  }                                                                            \
+  template <class... T>                                                        \
+  [[nodiscard]] constexpr bool operator sign(nullptr_t, const name<T...> &b) { \
+    return static_cast<decltype(b.get())>(nullptr) sign b.get();               \
+  }                                                                            \
+  static_assert(true)
+#if HEADSTART_CONCEPTS && HEADSTART_SPACESHIP
+#define HEADSTART_POINTER_ORDER(name)                                          \
+  template <class... T, class... U>                                            \
+    requires detail::three_way<detail::pointer_of<name<T...>>,                 \
+                               detail::pointer_of<name<U...>>>                 \
+  [[nodiscard]] constexpr auto operator<=>(const name<T...> &a,                \
+                                           const name<U...> &b) {              \
+    return a.get() <=> b.get();                                                \
+  }                                                                            \
+  template <class... T>                                                        \
+    requires detail::three_way<detail::pointer_of<name<T...>>,                 \
+                               detail::pointer_of<name<T...>>>                 \
+  [[nodiscard]] constexpr auto operator<=>(const name<T...> &a, nullptr_t) {   \
+    return a.get() <=> static_cast<decltype(a.get())>(nullptr);                \
+  }                                                                            \
+  static_assert(true)
+#else
+#define HEADSTART_POINTER_ORDER(name) static_assert(true)
+#endif
+#define HEADSTART_POINTER_RELATIONS(name)                                      \
+  HEADSTART_POINTER_RELATION(name, ==);                                        \
+  HEADSTART_POINTER_RELATION(name, !=);                                        \
+  HEADSTART_POINTER_RELATION(name, <);                                         \
+  HEADSTART_POINTER_RELATION(name, >);                                         \
+  HEADSTART_POINTER_RELATION(name, <=);                                        \
+  HEADSTART_POINTER_RELATION(name, >=);                                        \
+  HEADSTART_POINTER_ORDER(name)
+// NOLINTEND(bugprone-macro-parentheses)
 
 } // namespace HEADSTART_ABI
 } // namespace headstart

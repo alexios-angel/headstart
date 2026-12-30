@@ -16,6 +16,7 @@
 #include "initializer_list.hpp"
 #include "iterator.hpp"
 #include "limits.hpp"
+#include "memory.hpp"
 #include "new.hpp"
 #include "optional.hpp"
 #include "source_location.hpp"

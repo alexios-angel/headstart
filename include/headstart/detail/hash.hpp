@@ -112,6 +112,18 @@ template <> struct hash<nullptr_t> {
 };
 
 namespace detail {
+/// The hash of a class that owns a pointer: that of the pointer.
+template <class Owner, class Pointer = decltype(declval<const Owner &>().get()),
+          bool = is_constructible_v<hash<Pointer>>>
+struct hash_of_owner : no_hash {};
+template <class Owner, class Pointer>
+struct hash_of_owner<Owner, Pointer, true> {
+  [[nodiscard]] constexpr size_t operator()(const Owner &owner) const
+      noexcept(noexcept(hash<Pointer>()(owner.get()))) {
+    return hash<Pointer>()(owner.get());
+  }
+};
+
 /// Multiplies two numbers and folds the long result, so that every bit of both
 /// has a say in it.
 constexpr unsigned long long fold(unsigned long long a,
