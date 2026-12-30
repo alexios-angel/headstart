@@ -51,6 +51,22 @@ CONSTEXPR_TEST(numeric, finds_all_small_common_divisors) {
   }
 }
 
+// At run time only, as gcd isn't constexpr in all versions of std.
+TEST(numeric, finds_common_divisors_as_std_does) {
+  unsigned long long a = 0x9e3779b97f4a7c15U;
+  unsigned long long b = 0xbf58476d1ce4e5b9U;
+  for (unsigned i = 0; i < 2000; ++i) {
+    a = (a * 6364136223846793005U) + 1442695040888963407U;
+    b = (b * 6364136223846793005U) + 1442695040888963407U;
+    const auto x = (a >> (i % 60U)) * (i % 7U);
+    const auto y = (b >> (i % 53U)) * (i % 14U);
+    CHECK_EQ(hs::gcd(x, y), std::gcd(x, y));
+    const auto small = static_cast<int>(x >> 33U);
+    CHECK_EQ(hs::gcd(-small, static_cast<int>(y >> 40U)),
+             std::gcd(-small, static_cast<int>(y >> 40U)));
+  }
+}
+
 CONSTEXPR_TEST(numeric, finds_the_middle_of_numbers) {
   CHECK_EQ(hs::midpoint(1, 4), 2);
   CHECK_EQ(hs::midpoint(4, 1), 3);

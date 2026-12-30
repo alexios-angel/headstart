@@ -60,28 +60,41 @@ inline constexpr bool joins_in_any_order =
     level_of<It> >= level::random_access &&
     is_lvalue_reference_v<iter_reference<It>>;
 
+/// Joins two elements. The sum of two ints may be too large for an int, but not
+/// for a long.
+template <class T, class Join, class A, class B>
+constexpr T join_two(Join &join, A &&a, B &&b) {
+  if constexpr (is_integer<T> || is_float<T>) {
+    return static_cast<T>(join(static_cast<T>(a), static_cast<B &&>(b)));
+  } else {
+    return static_cast<T>(join(static_cast<A &&>(a), static_cast<B &&>(b)));
+  }
+}
 /// Joins what get(i) gives for each number i below `count` to a value. The
 /// order is free, so four values grow at once, and none of them has to wait
 /// for the others.
 template <class T, class Count, class Join, class Get>
-constexpr T join_all(T value, Count count, Join &join, Get get) {
+constexpr T join_all(T value, Count count, Join &join, const Get &get) {
   Count i = 0;
   if (count >= 8 && !__builtin_is_constant_evaluated()) {
+    // The two are four places apart, so that a processor can add several of
+    // them side by side.
     const auto two = [&](Count at) -> T {
-      return static_cast<T>(join(get(at), get(static_cast<Count>(at + 1))));
+      return detail::join_two<T>(join, get(at),
+                                 get(static_cast<Count>(at + 4)));
+    };
+    const auto add_two = [&](T &sum, Count at) {
+      detail::set_value(sum, join(static_cast<T &&>(sum), two(at)));
     };
     T a = two(0);
-    T b = two(2);
-    T c = two(4);
-    T d = two(6);
-    for (i = 8; count - i >= 4; i = static_cast<Count>(i + 4)) {
-      detail::set_value(a, join(static_cast<T &&>(a), get(i)));
-      detail::set_value(
-          b, join(static_cast<T &&>(b), get(static_cast<Count>(i + 1))));
-      detail::set_value(
-          c, join(static_cast<T &&>(c), get(static_cast<Count>(i + 2))));
-      detail::set_value(
-          d, join(static_cast<T &&>(d), get(static_cast<Count>(i + 3))));
+    T b = two(1);
+    T c = two(2);
+    T d = two(3);
+    for (i = 8; count - i >= 8; i = static_cast<Count>(i + 8)) {
+      add_two(a, i);
+      add_two(b, static_cast<Count>(i + 1));
+      add_two(c, static_cast<Count>(i + 2));
+      add_two(d, static_cast<Count>(i + 3));
     }
     detail::set_value(a, join(static_cast<T &&>(a), static_cast<T &&>(b)));
     detail::set_value(c, join(static_cast<T &&>(c), static_cast<T &&>(d)));
@@ -141,9 +154,11 @@ template <class It, class T, class Add, class Function, class... Never>
                                            detail::never<Never>...) {
   using difference = detail::iter_difference<It>;
   if constexpr (detail::joins_in_any_order<It>) {
-    return detail::join_all(
-        static_cast<T &&>(value), static_cast<difference>(last - first), add,
-        [&](const difference i) -> decltype(auto) { return f(first[i]); });
+    return detail::join_all(static_cast<T &&>(value),
+                            static_cast<difference>(last - first), add,
+                            [first, &f](const difference i) -> decltype(auto) {
+                              return f(first[i]);
+                            });
   } else {
     for (; first != last; ++first) {
       detail::set_value(value, add(static_cast<T &&>(value), f(*first)));
@@ -163,7 +178,7 @@ template <class A, class B, class T, class Add, class Multiply, class... Never>
                 detail::joins_in_any_order<B>) {
     return detail::join_all(
         static_cast<T &&>(value), static_cast<difference>(last - first), add,
-        [&](const difference i) -> decltype(auto) {
+        [first, other, &multiply](const difference i) -> decltype(auto) {
           return multiply(first[i], other[static_cast<other_difference>(i)]);
         });
   } else {

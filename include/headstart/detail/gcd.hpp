@@ -40,14 +40,17 @@ template <class U> constexpr U find_gcd(U a, U b) noexcept {
   uint64 y = b;
   const int twos = detail::trailing_zeros(x | y);
   x >>= static_cast<unsigned>(detail::trailing_zeros(x));
-  while (y != 0) {
-    // Both are odd from here on, so their difference isn't, and it has the same
-    // twos whatever its sign is.
-    y >>= static_cast<unsigned>(detail::trailing_zeros(y));
-    const bool is_less = y < x;
+  y >>= static_cast<unsigned>(detail::trailing_zeros(y));
+  while (x != y) {
+    // Both are odd, so their difference isn't. It has the same twos whatever
+    // its sign is, so nobody has to wait for that.
     const uint64 difference = y - x;
-    x = is_less ? y : x;
-    y = is_less ? 0 - difference : difference;
+    const uint64 turned = x - y;
+    const auto shift =
+        static_cast<unsigned>(detail::trailing_zeros(difference));
+    const bool less = y < x;
+    x = less ? y : x;
+    y = (less ? turned : difference) >> shift;
   }
   return static_cast<U>(x << static_cast<unsigned>(twos));
 }

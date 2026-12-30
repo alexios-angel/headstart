@@ -70,6 +70,15 @@ constexpr void reduce_rows(Make it, const int *row, const long *other,
 }
 } // namespace
 
+// The sum of two of these ints is too large for an int.
+CONSTEXPR_TEST(numeric, reduces_ints_to_something_larger) {
+  int row[20] = {};
+  for (int &x : row) {
+    x = 2000000000;
+  }
+  CHECK_EQ(hs::reduce(row, row + 20, 1LL), 40000000001LL);
+  CHECK(hs::reduce(row, row + 20, 0.5) == 40000000000.5);
+}
 CONSTEXPR_TEST(numeric, reduces_in_any_order) {
   kinds::each<level::input>([](auto it) {
     const int row[] = {3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9};
