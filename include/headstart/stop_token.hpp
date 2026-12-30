@@ -132,39 +132,41 @@ private:
   size_t runner_ = 0;
 };
 
-/// Points to a state and is one of its owners, or points to none.
-class stop_owner {
+/// Points to a state and is one of its owners, or points to none. By `shared`
+/// and `ptr` clang's analyzer knows that others may still own it.
+class shared_stop_ptr {
 public:
-  HEADSTART_CONSTEXPR20 stop_owner() noexcept = default;
-  HEADSTART_CONSTEXPR20 explicit stop_owner(stop_state *made) noexcept
+  HEADSTART_CONSTEXPR20 shared_stop_ptr() noexcept = default;
+  HEADSTART_CONSTEXPR20 explicit shared_stop_ptr(stop_state *made) noexcept
       : state_(made) {}
-  HEADSTART_CONSTEXPR20 stop_owner(const stop_owner &other) noexcept
+  HEADSTART_CONSTEXPR20 shared_stop_ptr(const shared_stop_ptr &other) noexcept
       : state_(other.state_) {
     if (state_ != nullptr) {
       state_->add_owner();
     }
   }
-  HEADSTART_CONSTEXPR20 stop_owner(stop_owner &&other) noexcept
+  HEADSTART_CONSTEXPR20 shared_stop_ptr(shared_stop_ptr &&other) noexcept
       : state_(other.state_) {
     other.state_ = nullptr;
   }
-  HEADSTART_CONSTEXPR20 stop_owner &
-  operator=(const stop_owner &other) noexcept {
-    stop_owner copy(other);
+  HEADSTART_CONSTEXPR20 shared_stop_ptr &
+  operator=(const shared_stop_ptr &other) noexcept {
+    shared_stop_ptr copy(other);
     swap(copy);
     return *this;
   }
-  HEADSTART_CONSTEXPR20 stop_owner &operator=(stop_owner &&other) noexcept {
-    stop_owner moved(static_cast<stop_owner &&>(other));
+  HEADSTART_CONSTEXPR20 shared_stop_ptr &
+  operator=(shared_stop_ptr &&other) noexcept {
+    shared_stop_ptr moved(static_cast<shared_stop_ptr &&>(other));
     swap(moved);
     return *this;
   }
-  HEADSTART_CONSTEXPR20 ~stop_owner() {
+  HEADSTART_CONSTEXPR20 ~shared_stop_ptr() {
     if (state_ != nullptr) {
       state_->remove_owner();
     }
   }
-  HEADSTART_CONSTEXPR20 void swap(stop_owner &other) noexcept {
+  HEADSTART_CONSTEXPR20 void swap(shared_stop_ptr &other) noexcept {
     stop_state *const mine = state_;
     state_ = other.state_;
     other.state_ = mine;
@@ -216,7 +218,7 @@ private:
   friend class stop_source;
   template <class CallbackFn> friend class stop_callback;
 
-  detail::stop_owner owner_;
+  detail::shared_stop_ptr owner_;
 };
 
 /// Says that a stop_source isn't meant to ask anybody.
@@ -269,7 +271,7 @@ public:
   /// Asks, and runs the functions that wait for it. Says false if somebody has
   /// asked before. One of the functions may end this source.
   HEADSTART_CONSTEXPR20 bool request_stop() noexcept {
-    const detail::stop_owner state(owner_);
+    const detail::shared_stop_ptr state(owner_);
     return state.get() != nullptr && state.get()->ask();
   }
 
@@ -290,7 +292,7 @@ public:
   }
 
 private:
-  detail::stop_owner owner_;
+  detail::shared_stop_ptr owner_;
 };
 
 /// Has a function that runs once when somebody asks to stop: in the thread that
