@@ -583,3 +583,63 @@ int main() {
 ```text
 done
 ```
+
+What is larger than that gets a `mutex`, which only one thread at a time can lock. With a
+`condition_variable` a thread sleeps until another one has something for it.
+
+```cpp
+#include <cstdio>
+#include <headstart/condition_variable.hpp>
+#include <headstart/deque.hpp>
+#include <headstart/mutex.hpp>
+#include <thread> // threads of any library will do
+
+namespace hs = headstart;
+
+class mailbox {
+public:
+  constexpr void post(int letter) {
+    const hs::lock_guard<hs::mutex> lock(mutex_); // unlocks at the end of the function
+    letters_.push_back(letter);
+    came_.notify_one();
+  }
+  constexpr int take() {
+    hs::unique_lock<hs::mutex> lock(mutex_);
+    came_.wait(lock, [this] { return !letters_.empty(); }); // unlocks while it sleeps
+    const int letter = letters_.front();
+    letters_.pop_front();
+    return letter;
+  }
+
+private:
+  hs::mutex mutex_;
+  hs::condition_variable came_;
+  hs::deque<int> letters_;
+};
+
+constexpr int post_and_take() {
+  mailbox box;
+  box.post(7);
+  return box.take();
+}
+static_assert(post_and_take() == 7); // with its locks, while compiling
+
+int main() {
+  mailbox box;
+  std::thread writer([&box] {
+    for (int letter = 1; letter <= 100; ++letter) {
+      box.post(letter);
+    }
+  });
+  int sum = 0;
+  for (int i = 0; i < 100; ++i) {
+    sum += box.take();
+  }
+  writer.join();
+  std::printf("%d\n", sum);
+}
+```
+
+```text
+5050
+```
