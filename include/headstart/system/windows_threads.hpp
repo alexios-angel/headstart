@@ -15,6 +15,7 @@
 
 #if defined(_WIN64) && !HEADSTART_MSVC
 #define HEADSTART_SYSTEM_HAS_THREADS 1
+#define HEADSTART_HAS_THREAD_KEYS 1
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
@@ -55,6 +56,42 @@ inline int join(size_t thread) {
   threads::wait_for(threads::handle_of(thread), 0xffffffff);
   return threads::detach(thread);
 }
+
+/// Has a value for each thread, and a function that is called with it when the
+/// thread ends, up to four times if the function sets a new one. There is only
+/// one key, which condition_variable.hpp needs.
+using key = void (*const *)(void *, unsigned long, void *);
+inline void (*end_of_value)(void *) = nullptr;
+inline thread_local void *value_of_this = nullptr;
+
+/// Windows calls it in each thread but the first, when that begins and when it
+/// ends (3).
+inline void change_thread(void *, unsigned long why, void *) {
+  for (int round = 0; why == 3 && round < 4; ++round) {
+    void *const value = value_of_this;
+    value_of_this = nullptr;
+    if (value != nullptr) {
+      end_of_value(value);
+    }
+  }
+}
+/// The functions in this section are called in the order of the letters behind
+/// the $. The one that ends thread-local variables is in front of this one.
+__attribute__((__section__(".CRT$XLY"))) inline void (*const call_at_the_end)(
+    void *, unsigned long, void *) = change_thread;
+
+inline int make_key(key *made, void (*at_the_end)(void *)) {
+  end_of_value = at_the_end;
+  *made = &call_at_the_end;
+  __asm__ volatile("" : : "r"(*made)); // The linker has to keep it.
+  return 0;
+}
+inline int set_value(key, const void *value) {
+  value_of_this = const_cast<void *>(value);
+  return 0;
+}
+inline void *value_of(key) { return value_of_this; }
+int at_the_end_of_the_program(void (*run)()) HEADSTART_FROM_C(atexit);
 
 } // namespace detail::threads
 } // namespace HEADSTART_ABI

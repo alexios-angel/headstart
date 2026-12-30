@@ -86,7 +86,6 @@ The first version. [status.md](status.md) lists what it has.
     a C library. What macOS is asked for was only linked. With cl.exe or 32 bits no thread can begin
     on Windows yet: the constructor throws a `system_error`.
   - The numbers of threads have no `formatter`, because there is no `<format>` yet.
-  - `notify_all_at_thread_exit()` is there on every Unix, but not on Windows yet.
 - `<system_error>` works in a constant since C++20.
 - `ranges::fold_left_first`, `fold_left_first_with_iter` and `fold_right_last` need C++23, as in
   std. In C++20 a compiler says that `ranges` has no member `fold_left_first`; for a range that
