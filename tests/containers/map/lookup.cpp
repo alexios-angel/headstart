@@ -105,7 +105,8 @@ struct word {
 } // namespace
 // Several elements of a set may be equal to something else than an element.
 CONSTEXPR_20_TEST(map, finds_what_is_no_key) {
-  hs::set<word, hs::less<>> words{{"ab"}, {"ba"}, {"bc"}, {"bd"}, {"ca"}};
+  hs::set<word, hs::less<>> words{word{"ab"}, word{"ba"}, word{"bc"},
+                                  word{"bd"}, word{"ca"}};
   CHECK_EQ(words.count('b'), 3U);
   CHECK_EQ(words.count('x'), 0U);
   CHECK(words.contains('c'));

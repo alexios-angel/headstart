@@ -156,7 +156,7 @@ public:
   }
   HEADSTART_CONSTEXPR20 tree &
   operator=(tree &&other) noexcept(traits::is_always_equal::value &&
-                                   __is_nothrow_assignable(Less &, Less)) {
+                                   detail::assigns_quietly<Less &, Less>) {
     return this->assign_moved(other.self());
   }
   HEADSTART_CONSTEXPR20 Self &operator=(std::initializer_list<T> values) {
