@@ -1,0 +1,14 @@
+#ifndef HEADSTART_ALGORITHM_HPP
+#define HEADSTART_ALGORITHM_HPP
+
+#include "detail/equal.hpp"
+#include "detail/pair.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Everything that searches, copies, changes and compares ranges of elements.
+
+#endif

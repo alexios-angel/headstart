@@ -140,3 +140,9 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/charconv.hpp
 T:	tests/text/charconv
+
+ALGORITHM
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/algorithm.hpp
+T:	tests/algorithms/algorithm

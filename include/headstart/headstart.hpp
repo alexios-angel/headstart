@@ -5,6 +5,7 @@
 /// All of Headstart. A program compiles faster when it includes only the
 /// headers that it needs.
 
+#include "algorithm.hpp"
 #include "bit.hpp"
 #include "charconv.hpp"
 #include "compare.hpp"
