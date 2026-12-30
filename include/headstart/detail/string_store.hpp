@@ -21,7 +21,9 @@ template <class Char> class string_store {
     Char *place;
     size_t room;
   };
-  static constexpr size_t inner_room = (sizeof(text_block) / sizeof(Char)) - 1;
+  // 16 bytes everywhere, although two pointers may need only 8. Then a short
+  // text needs no memory on small systems either.
+  static constexpr size_t inner_room = (16 / sizeof(Char)) - 1;
   struct inner_text {
     Char text[inner_room + 1];
   };

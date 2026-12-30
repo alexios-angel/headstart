@@ -156,7 +156,7 @@ CONSTEXPR_20_TEST(string, finds_its_own_type) {
 // Nothing points into a string, so a vector of them grows with one copy of all
 // its bytes.
 CONSTEXPR_20_TEST(string, lives_in_a_vector) {
-  static_assert(sizeof(hs::string) == 3 * sizeof(void *));
+  static_assert(sizeof(hs::string) == 16 + sizeof(hs::size_t));
   hs::vector<hs::string> all;
   for (hs::size_t i = 0; i < 26; ++i) {
     all.emplace_back(letters, i);
