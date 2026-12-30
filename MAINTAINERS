@@ -285,3 +285,10 @@ F:	tests/containers/trees.hpp
 T:	tests/containers/map
 T:	tests/containers/set
 D:	docs/design/0006-nodes.md
+
+VECTOR WITH A FIXED ROOM
+M:	Alexios Angel
+S:	Complete
+F:	include/headstart/inplace_vector.hpp
+F:	include/headstart/ctc/*
+T:	tests/containers/inplace_vector

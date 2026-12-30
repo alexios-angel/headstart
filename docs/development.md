@@ -78,6 +78,21 @@ It writes the header, a first test, and the area in `MAINTAINERS`. When the name
 `tools/status.py` brings them into the table, and `tools/cost.py stack` says what the header costs
 beside the one of the standard library. It should be a quarter, and half at most.
 
+## Headers of compile-time-containers
+
+`include/headstart/ctc` has headers of
+[compile-time-containers](https://github.com/alexios-angel/compile-time-containers), a library for
+containers that hold their elements inside themselves. They stay as they are there. What is wrong
+in them is mended there, and then
+
+```sh
+tools/ctc.py ../compile-time-containers COMMIT
+```
+
+brings the new ones. `./check` notices if somebody has changed them here. That library needs
+nothing from here either: a program that defines `CTC_STD_HEADER` as
+`<headstart/detail/ctc_std.hpp>` uses it with Headstart in place of `std`.
+
 ## Commits
 
 A commit is one complete change with its tests, and everything works after it. The subject is

@@ -105,6 +105,11 @@ def headers():
     return sorted(INCLUDE.rglob("*.hpp"))
 
 
+def own_headers():
+    """The same without those that come from compile-time-containers."""
+    return [path for path in headers() if path.parent.name != "ctc"]
+
+
 def test(folder, standard, names=(), options=(), env=None):
     """Build and run the tests of some areas, or all of them."""
     build = ROOT / "build" / folder
@@ -142,7 +147,7 @@ def check_maintainers():
 
 def check_includes():
     """No header needs a library, but for what only the compiler can give."""
-    foreign = {f"{path.relative_to(ROOT)}: <{name}>" for path in headers()
+    foreign = {f"{path.relative_to(ROOT)}: <{name}>" for path in own_headers()
                for name in NEEDS_ITS_OWN.findall(path.read_text())
                if name not in FROM_THE_COMPILER}
     if foreign:
@@ -165,9 +170,10 @@ def check_style():
     check_maintainers()
     check_includes()
     run("tools/status.py", "--check")
+    run("tools/ctc.py")
     print("+ clang-tidy", flush=True)
     with ThreadPoolExecutor(os.cpu_count()) as pool:
-        findings = "".join(pool.map(tidy, headers()))
+        findings = "".join(pool.map(tidy, own_headers()))
     if findings:
         sys.exit(findings)
 

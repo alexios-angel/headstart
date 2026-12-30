@@ -24,6 +24,7 @@
 #include "expected.hpp"
 #include "functional.hpp"
 #include "initializer_list.hpp"
+#include "inplace_vector.hpp"
 #include "iterator.hpp"
 #include "limits.hpp"
 #include "list.hpp"

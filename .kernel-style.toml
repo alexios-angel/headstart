@@ -1,5 +1,6 @@
 # Settings of kernel-style-hooks, which .pre-commit-config.yaml runs on each commit.
 
 exclude = [
+  "include/headstart/ctc/*", # from compile-time-containers, checked there
   "tests/same.hpp", # from compile-time-containers: a switch with a line for each operation
 ]
