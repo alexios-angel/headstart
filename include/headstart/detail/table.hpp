@@ -155,10 +155,13 @@ public:
   using const_local_iterator = bucket_iterator<table, const T>;
 
   /// An empty container has no memory, and no buckets.
-  HEADSTART_CONSTEXPR20 table() noexcept(is_nothrow_constructible_v<Hash> &&
-                                         is_nothrow_constructible_v<Equal> &&
-                                         is_nothrow_constructible_v<Alloc>)
-      : alloc_(Alloc()), hash_(), equal_() {}
+  HEADSTART_CONSTEXPR20
+  table() noexcept(is_nothrow_constructible_v<Hash> &&
+                   is_nothrow_constructible_v<Hash, const Hash &> &&
+                   is_nothrow_constructible_v<Equal> &&
+                   is_nothrow_constructible_v<Equal, const Equal &> &&
+                   is_nothrow_constructible_v<Alloc>)
+      : table(Alloc()) {}
   /// One with at least this many buckets.
   explicit HEADSTART_CONSTEXPR20
   table(size_type count, const Hash &hash = Hash(),
@@ -166,8 +169,9 @@ public:
       : table(hash, equal, alloc, 1) {
     rehash(count);
   }
+  // With hash_() instead of a copy, GCC 12 forgets the rest in a constant.
   explicit HEADSTART_CONSTEXPR20 table(const Alloc &alloc)
-      : alloc_(alloc), hash_(), equal_() {}
+      : table(Hash(), Equal(), alloc, 1) {}
   HEADSTART_CONSTEXPR20 table(size_type count, const Alloc &alloc)
       : table(count, Hash(), Equal(), alloc) {}
   HEADSTART_CONSTEXPR20 table(size_type count, const Hash &hash,
