@@ -81,7 +81,7 @@ TEST(system, flags) {
   CHECK_EQ(0x80440, O_CLOEXEC | O_CREAT | O_APPEND);
   CHECK_EQ(0x800c0, O_CLOEXEC | O_CREAT | O_EXCL);
 #ifdef __USE_LARGEFILE64
-  CHECK_EQ(static_cast<int>(detail::arch::large_files), O_LARGEFILE);
+  CHECK_EQ(static_cast<int>(detail::arch::calls.large_files), O_LARGEFILE);
 #endif
   CHECK_EQ(0x100, AT_SYMLINK_NOFOLLOW);
   CHECK_EQ(0x200, AT_REMOVEDIR);

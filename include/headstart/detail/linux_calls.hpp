@@ -21,6 +21,7 @@ struct linux_calls {
   long clock_gettime, clock_nanosleep, getrandom;
   long futex, clone, exit, exit_group;
   long sched_yield, sched_getaffinity;
+  unsigned large_files; // a flag, O_LARGEFILE
 };
 
 /// What the call statx() fills in, the same on all processors.

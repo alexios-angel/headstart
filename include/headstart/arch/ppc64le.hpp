@@ -21,7 +21,7 @@ inline constexpr linux_calls calls = {
     90,  125, 91,            // mmap mprotect munmap
     246, 248, 359,           // clock_gettime clock_nanosleep getrandom
     221, 120, 1,   234,      // futex clone exit exit_group
-    158, 223,                // sched_yield sched_getaffinity
+    158, 223, 0,             // sched_yield sched_getaffinity large_files
 };
 
 /// If one bit of cr0 is set, the answer is the positive number of an error.
@@ -42,7 +42,6 @@ inline long system_call(long number, const long (&with)[6]) noexcept {
 }
 inline void relax() noexcept { __asm__ volatile("or 27, 27, 27"); } // yield
 
-inline constexpr unsigned large_files = 0;
 inline constexpr int thread_gap = 0; // The pointer is 0x7000 bytes behind.
 inline void set_thread_pointer(const void *place) noexcept {
   __asm__ volatile("addi 13, %0, 0x7000" : : "b"(place));
@@ -51,6 +50,7 @@ inline void set_thread_pointer(const void *place) noexcept {
 #define HEADSTART_ENTRY(function)                                              \
   " bcl 20,31,1f\n1: mflr 2\n addis 2,2,.TOC.-1b@ha\n addi 2,2,.TOC.-1b@l\n"   \
   " mr 3,1\n li 0,0\n stdu 0,-32(1)\n mtlr 0\n b " #function
+#define HEADSTART_CLONE "mr 0,5\nsc\nbns 1f\nneg 3,3\n1: cmpdi 3,0\nbnelr\n"
 
 } // namespace detail::arch
 } // namespace HEADSTART_ABI

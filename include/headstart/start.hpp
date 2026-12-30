@@ -9,6 +9,7 @@
 #include "detail/start_output.hpp"
 #include "detail/start_steps.hpp"
 #include "system/linux_start.hpp"
+#include "system/linux_threads.hpp"
 #include "system/macos_start.hpp"
 #include "system/windows_start.hpp"
 
@@ -125,13 +126,48 @@ namespace detail::start {
 
 [[noreturn]] void broken_stack() HEADSTART_FROM_C(__stack_chk_fail);
 [[noreturn]] void no_body() HEADSTART_FROM_C(__cxa_pure_virtual);
-
 [[noreturn]] HEADSTART_KEPT void broken_stack() {
   HEADSTART_ABORT("something wrote behind an array on the stack");
 }
 [[noreturn]] HEADSTART_KEPT void no_body() {
   HEADSTART_ABORT("a function without a body was called");
 }
+
+#ifndef _MSC_VER // Compilers have other functions for that there.
+/// What compilers put beside a variable in a function that is made when
+/// somebody first comes by. The first of its bytes isn't 0 as soon as that is
+/// done. 32-bit ARM has four bytes for it, and other processors have more.
+enum late_variable : int {
+  is_made = HEADSTART_BIG_ENDIAN != 0 ? 0x1000000 : 1,
+  is_begun = 0x10000,
+  is_awaited = 0x20000, // It is begun, and others wait for it.
+};
+int begin_variable(int &) HEADSTART_FROM_C(__cxa_guard_acquire);
+void end_variable(int &) HEADSTART_FROM_C(__cxa_guard_release);
+
+/// Puts a word there if the other one is there, or says which one it is.
+inline bool replace(int &one, int &old, int by) {
+  return __atomic_compare_exchange_n(&one, &old, by, false, __ATOMIC_ACQUIRE,
+                                     __ATOMIC_ACQUIRE);
+}
+/// Says 1 if this thread has to make it. All others wait until it is there.
+HEADSTART_KEPT int begin_variable(int &one) {
+  for (int now = 0; !start::replace(one, now, is_begun); now = 0) {
+    if (now == is_made) {
+      return 0;
+    }
+    if (now == is_awaited || start::replace(one, now, is_awaited)) {
+      system::wait_while(&one, is_awaited, -1);
+    }
+  }
+  return 1;
+}
+HEADSTART_KEPT void end_variable(int &one) {
+  if (__atomic_exchange_n(&one, is_made, __ATOMIC_RELEASE) == is_awaited) {
+    system::wake(&one, true);
+  }
+}
+#endif
 
 } // namespace detail::start
 
@@ -144,6 +180,7 @@ HEADSTART_ONCE int puts(const char *text) {
 } // namespace headstart
 #undef HEADSTART_ONCE
 #undef HEADSTART_KEPT
+#undef HEADSTART_UNGUARDED
 
 // None of these may be inline. The compiler calls them for `new` and `delete`.
 namespace std {

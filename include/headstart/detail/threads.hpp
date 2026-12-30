@@ -17,7 +17,7 @@ namespace detail::threads {
 
 #if defined(__unix__) || defined(__APPLE__)
 #define HEADSTART_HAS_THREAD_KEYS 1
-// Every Unix has these in its C library, and start.hpp doesn't have them yet.
+// Every Unix has these in its C library, and start.hpp has them for Linux.
 // What stands for a thread is a number or an address, depending on the system,
 // and a function gets both in the same way. An answer that isn't 0 is an error.
 int begin(size_t *made, const void *how, void *(*run)(void *), void *with)

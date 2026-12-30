@@ -61,12 +61,14 @@ inline void run_destructors(const constructor *from, const constructor *to) {
   }
 }
 
-/// Threads that find it locked look again and again.
+/// A lock for a few steps of work. Threads that find it locked let others run
+/// and look again. To sleep they would need more of Windows than each program
+/// is linked with.
 class busy_lock {
 public:
   void lock() {
     while (__atomic_exchange_n(&locked_, true, __ATOMIC_ACQUIRE)) {
-      arch::relax();
+      system::give_way();
     }
   }
   void unlock() { __atomic_store_n(&locked_, false, __ATOMIC_RELEASE); }
@@ -117,7 +119,9 @@ private:
   last_step take() {
     lock_.lock();
     if (newest_->count == 0 && newest_->before != nullptr) {
-      newest_ = newest_->before;
+      last_steps *const empty = newest_;
+      newest_ = empty->before;
+      system::give_pages_back(empty, sizeof(last_steps));
     }
     last_step step = {};
     if (newest_->count != 0) {

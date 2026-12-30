@@ -37,20 +37,12 @@ __attribute__((__noinline__)) static char last(const char *text) {
   return alone::hidden(static_cast<char *>(copy))[strlen(text) - 1];
 }
 
-/// Each call takes more than a page of the stack.
-__attribute__((__noinline__)) static int deep(int depth) {
-  volatile char large[70000];
-  large[0] = 1;
-  large[69999] = 2;
-  return depth == 0 ? large[0] + large[69999] : deep(depth - 1) + large[0] - 1;
-}
-
 int main(int count, char **arguments) {
   CHECK(begun == 2);
   CHECK(first.number == 1 && second.number == 2);
   CHECK(count == 1 && arguments[0][0] != '\0' && arguments[1] == nullptr);
   CHECK(last("text") == 't');
-  CHECK(deep(8) == 3);
+  CHECK(alone::deep(8) == 8);
   // Variables come after what atexit() is given later, the last one first. 600
   // steps need more than one page.
   static int steps = 0;

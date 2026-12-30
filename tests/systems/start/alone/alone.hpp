@@ -23,6 +23,14 @@ inline void check(bool good, const char *text) {
     ++wrong;
   }
 }
+/// Gives the same number, but needs 70000 bytes of the stack for each call.
+/// That is more than a page, and Windows makes a stack larger page by page.
+__attribute__((__noinline__)) inline int deep(int calls) {
+  volatile char large[70000];
+  large[0] = 1;
+  large[69999] = 0;
+  return calls == 0 ? large[69999] : alone::deep(calls - 1) + large[0];
+}
 /// The same value, but the compiler knows nothing about it.
 template <class T> T hidden(T value) {
   __asm__ volatile("" : "+r"(value) : : "memory");

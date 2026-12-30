@@ -21,7 +21,7 @@ inline constexpr linux_calls calls = {
     9,   10,  11,            // mmap mprotect munmap
     228, 230, 318,           // clock_gettime clock_nanosleep getrandom
     202, 56,  60,  231,      // futex clone exit exit_group
-    24,  204,                // sched_yield sched_getaffinity
+    24,  204, 0,             // sched_yield sched_getaffinity large_files
 };
 
 __attribute__((__always_inline__)) inline long
@@ -38,7 +38,6 @@ system_call(long number, const long (&with)[6]) noexcept {
 }
 inline void relax() noexcept { __asm__ volatile("pause"); }
 
-inline constexpr unsigned large_files = 0;
 inline constexpr int thread_gap = -1; // Thread-local variables are below.
 /// It is always inline: a function would look for the guard of its stack, which
 /// isn't there yet.
@@ -49,6 +48,8 @@ set_thread_pointer(const void *place) noexcept {
 }
 #define HEADSTART_ENTRY(function)                                              \
   "xor %ebp, %ebp\n mov %rsp, %rdi\n and $-16, %rsp\n call " #function
+#define HEADSTART_CLONE                                                        \
+  "mov %rdx,%rax\n mov %rcx,%r10\n syscall\n test %eax,%eax\n jz 1f\n ret\n1:"
 
 } // namespace detail::arch
 } // namespace HEADSTART_ABI

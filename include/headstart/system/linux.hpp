@@ -33,7 +33,7 @@ inline file standard_file(int number) { return number; }
 
 inline answer open_file(path name, purpose what, opened how) {
   constexpr unsigned flags[] = {0x80000, 0x80240, 0x80440, 0x800c0};
-  return call(calls.openat, here, name, what | flags[how] | arch::large_files,
+  return call(calls.openat, here, name, what | flags[how] | calls.large_files,
               0666);
 }
 // It isn't asked again: the number may already belong to another file.

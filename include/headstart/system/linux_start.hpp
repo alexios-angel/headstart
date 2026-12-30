@@ -13,7 +13,7 @@
 /// among it.
 
 #if defined(__linux__) && defined(HEADSTART_ENTRY)
-#include "../detail/start_steps.hpp"
+#include "../detail/start_thread_state.hpp"
 #include "../detail/start_threads.hpp"
 
 extern "C" {
@@ -32,6 +32,7 @@ HEADSTART_KEPT int read_clock(int clock, long long *to) {
 [[noreturn]]
 __attribute__((__section__(".text.headstart_exit"))) HEADSTART_KEPT void
 end_program(int status) {
+  start::current->variables.run();
   start::at_the_end.run();
   start::run_destructors(start::destructors, start::destructors_end);
   system::call(calls.exit_group, status);
@@ -54,18 +55,18 @@ HEADSTART_MAIN(main_2_const, "_Z4mainiPPKc");
 HEADSTART_MAIN(main_3, "_Z4mainiPPcS0_");
 #undef HEADSTART_MAIN
 
-/// The number that guards the stack. Some processors have it beside the
-/// thread-local variables, and compilers look for it there.
-HEADSTART_KEPT size_t stack_guard __asm__("__stack_chk_guard");
-
 /// What Linux says about the program, each fact at its number.
 using program_facts = const char *[26];
 
-/// Makes the thread-local variables of the first thread.
+/// Finds the thread-local variables, and makes those of the first thread. If
+/// there is a loader, it has done that already.
 inline void begin_threads(const program_facts &facts) {
   if (facts[3] != nullptr) {
     thread_variables.find(facts[3], reinterpret_cast<size_t>(facts[4]),
                           reinterpret_cast<size_t>(facts[5]));
+  }
+  if (facts[7] != nullptr) {
+    return;
   }
   void *const memory = system::get_pages(thread_variables.size());
   if (memory == nullptr) {
@@ -91,12 +92,7 @@ inline void begin_threads(const program_facts &facts) {
 /// must not guard its stack, and it calls no other function. That is why both
 /// arrays are static: to fill one with zeros is a call.
 [[noreturn]] void begin(long *stack) __asm__("headstart_begin");
-#if HEADSTART_GCC == 10
-__attribute__((__optimize__("no-stack-protector")))
-#else
-__attribute__((__no_stack_protector__))
-#endif
-HEADSTART_KEPT void begin(long *stack) {
+HEADSTART_UNGUARDED HEADSTART_KEPT void begin(long *stack) {
   static size_t first_area[8];
   static program_facts facts;
   auto **arguments = reinterpret_cast<char **>(stack + 1);
@@ -111,14 +107,14 @@ HEADSTART_KEPT void begin(long *stack) {
       facts[number] = fact[1];
     }
   }
+  if (facts[25] != nullptr) {
+    stack_guard = *reinterpret_cast<const size_t *>(facts[25]);
+  }
   if (facts[7] == nullptr) { // There is no loader, which would have done this.
-    if (facts[25] != nullptr) {
-      stack_guard = *reinterpret_cast<const size_t *>(facts[25]);
-    }
     first_area[2 + guard_place] = stack_guard;
     arch::set_thread_pointer(first_area + 2);
-    start::begin_threads(facts);
   }
+  start::begin_threads(facts);
   start::run_program(static_cast<int>(*stack), arguments);
 }
 

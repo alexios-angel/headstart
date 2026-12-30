@@ -21,7 +21,7 @@ inline constexpr linux_calls calls = {
     222, 226, 215,          // mmap mprotect munmap
     113, 115, 278,          // clock_gettime clock_nanosleep getrandom
     98,  220, 93,  94,      // futex clone exit exit_group
-    124, 123,               // sched_yield sched_getaffinity
+    124, 123, 0,            // sched_yield sched_getaffinity large_files
 };
 
 inline long system_call(long number, const long (&with)[6]) noexcept {
@@ -41,7 +41,6 @@ inline long system_call(long number, const long (&with)[6]) noexcept {
 // This is `pause`. Without it a processor sees a barrier that does nothing.
 inline void relax() noexcept { __asm__ volatile(".4byte 0x100000f"); }
 
-inline constexpr unsigned large_files = 0;
 inline constexpr int thread_gap = 0;
 inline void set_thread_pointer(const void *place) noexcept {
   __asm__ volatile("mv tp, %0" : : "r"(place));
@@ -50,6 +49,7 @@ inline void set_thread_pointer(const void *place) noexcept {
 #define HEADSTART_ENTRY(function)                                              \
   ".option push\n.option norelax\n lla gp, __global_pointer$\n.option pop\n"   \
   " li s0, 0\n li ra, 0\n mv a0, sp\n tail " #function
+#define HEADSTART_CLONE "mv a7,a2\n ecall\n beqz a0,1f\n ret\n1:"
 
 } // namespace detail::arch
 } // namespace HEADSTART_ABI

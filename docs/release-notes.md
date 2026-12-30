@@ -27,6 +27,8 @@ The first version. [status.md](status.md) lists what it has.
 
   - For Windows only clang was tried. There such a program has no `thread_local` and no variables of
     the environment yet. Its arguments and the names of its files are in UTF-8.
+  - On Linux it can begin threads, too. Each has a stack of 8 MiB, of which only what it uses is
+    really there. A thread that needs more ends the program.
   - End `main` with a `return`. With `-ffreestanding`, clang doesn't add one, and the program runs
     into a trap.
   - Compile all of its files with `-ffreestanding`. Without it a compiler may call functions of
@@ -72,11 +74,10 @@ The first version. [status.md](status.md) lists what it has.
   callback and the source that has asked. If another thread ends the callback meanwhile, it waits as
   the locks above do, with the same limits. A `condition_variable_any` can wait until somebody asks
   a token to stop.
-- `<thread>` begins threads of the system. A constant has only one thread, so a new one does its work
-  at once there. One that waits for something that comes later is an error.
-  - Threads were tried only on Linux so far, and for real only on x86-64. What macOS is asked for was
-    only linked. On Windows no thread can begin yet: the constructor throws a `system_error`. A
-    program without a C library can't begin one either, it doesn't link.
+- `<thread>` begins threads of the system. A constant has only one thread, so a new one does its
+  work at once there. One that waits for something that comes later is an error.
+  - Threads were tried only on Linux so far, and for real only on x86-64. What macOS is asked for
+    was only linked. On Windows no thread can begin yet: the constructor throws a `system_error`.
   - The numbers of threads have no `formatter`, because there is no `<format>` yet.
   - `notify_all_at_thread_exit()` is there on every Unix, but not on Windows yet.
 - `<system_error>` works in a constant since C++20.

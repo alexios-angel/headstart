@@ -31,6 +31,7 @@ inline long long time_now(bool) {
   return 1000LL * __atomic_add_fetch(&questions, 1, __ATOMIC_RELAXED);
 }
 inline void *get_pages(size_t) { return nullptr; }
+inline void give_pages_back(void *, size_t) {}
 using file = int;
 inline file standard_file(int number) { return number; }
 /// Fails with POSIX's error of input and output.

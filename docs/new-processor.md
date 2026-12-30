@@ -48,7 +48,8 @@ If yours seems to need it, open an issue first: then something is wrong with the
 
 ## 2. How to ask Linux
 
-**`calls`** has the numbers of 22 calls, always in this order. Your compiler's headers know them:
+**`calls`** begins with the numbers of 22 calls, always in this order. Your compiler's headers know
+them:
 
 ```sh
 for call in read write openat close lseek statx getdents64 mkdirat unlinkat renameat2 \
@@ -60,6 +61,8 @@ done | riscv64-linux-gnu-g++ -E -P -C -xc++ - | grep '^[0-9(]'
 
 A processor with 32 bits has other calls for large files and for times after 2038. There take
 `_llseek`, `mmap2`, `clock_gettime64`, `clock_nanosleep_time64` and `futex_time64`.
+
+The last number is no call but the flag `O_LARGEFILE` from `<asm/fcntl.h>`, or 0 with 64 bits.
 
 **`system_call`** puts the number and six arguments into registers, and gives back what Linux
 answers. The two tables under "Architecture calling conventions" in `man 2 syscall` have the
@@ -79,9 +82,7 @@ instruction and the registers.
 instruction for that, with a name like `pause` or `yield`. If it has none, an empty line of
 assembler is enough: `__asm__ volatile("")`.
 
-**`large_files`** is 0 with 64 bits. With 32 bits it is `O_LARGEFILE` from `<asm/fcntl.h>`.
-
-**Try it.** Replace all from `thread_gap` to the end of `HEADSTART_ENTRY` with this line for now:
+**Try it.** Replace all from `thread_gap` to the end of `HEADSTART_CLONE` with this line for now:
 
 ```c++
 #define HEADSTART_ENTRY(function) ""
@@ -98,9 +99,9 @@ for area in systems/system threads/latch; do
 done
 ```
 
-## 3. How a program begins
+## 3. How a program and a thread begin
 
-Put the three things back that you have just taken out.
+Put the four things back that you have just taken out.
 
 **`thread_gap`** says where thread-local variables are, seen from the register that points to them.
 
@@ -125,6 +126,19 @@ it. The instructions have to
 4. set the registers that the ABI gives a meaning in the whole program, such as `gp` on RISC-V and
    `r2` on PowerPC, and
 5. go to `function`, which never comes back.
+
+**`HEADSTART_CLONE`** begins a thread. It is the body of a function that calls `clone`, and only in
+the old thread it goes back to its caller. The new one runs on into `HEADSTART_ENTRY`, like a
+program that has just begun: it has a stack of its own and no caller. The five arguments are where
+the ABI has those of any function: the flags, the stack, the number of the call, and twice the same
+address. The instructions have to
+
+1. put the number and the arguments where Linux wants them. That is where most of them are already.
+   `man 2 clone` has the order for each processor, under "C library/kernel differences". What it
+   calls `parent_tid` isn't looked at here, and `child_tid` and `tls` are the address that comes
+   twice, so it doesn't matter which one is first,
+2. ask Linux, and make the number of an error negative as above, and
+3. go back if the answer isn't 0.
 
 **Try it.** Small programs without any library show whether that is right:
 
