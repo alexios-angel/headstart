@@ -141,6 +141,10 @@ namespace detail {
 /// Whether the sign is a minus, also that of a zero or a NaN. The type stays,
 /// because some processors take the sign from a NaN when they convert it.
 template <class T> constexpr bool has_minus(T value) noexcept {
+#if HEADSTART_MSVC
+  return __builtin_bit_cast(typename sized_integer<sizeof(T)>::with_sign,
+                            value) < 0;
+#else
   if constexpr (sizeof(T) > 8) {
     return __builtin_copysignl(1.0L, value) < 0;
   } else if constexpr (sizeof(T) == 8) {
@@ -148,6 +152,7 @@ template <class T> constexpr bool has_minus(T value) noexcept {
   } else {
     return __builtin_copysignf(1.0F, static_cast<float>(value)) < 0;
   }
+#endif
 }
 /// By value: a NaN is above or below all numbers, and zeros have a sign.
 template <class T>
