@@ -174,8 +174,9 @@ template <class T> struct same_everywhere {
 template <class Alloc, class T> struct made_row;
 /// Makes one object, which may be an array. Then the value has [], too.
 template <class Alloc, class T, class... Value>
-HEADSTART_CONSTEXPR20 void make_shared_part(Alloc &alloc, T *place,
-                                            Value &&...value) {
+HEADSTART_CONSTEXPR20 void make_shared_part([[maybe_unused]] Alloc &alloc,
+                                            T *place,
+                                            [[maybe_unused]] Value &&...value) {
   if constexpr (is_array_v<T>) {
     made_row<Alloc, remove_extent_t<T>> made{alloc, *place, 0};
     for (; made.count != sizeof(T) / sizeof(**place); ++made.count) {
