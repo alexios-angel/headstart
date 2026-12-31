@@ -234,14 +234,15 @@ public:
       traits::construct(alloc_, place, value);
       ++end_;
       return *place;
+    } else {
+      if (end_ == limit_) {
+        return emplace_in_larger(static_cast<Args &&>(args)...);
+      }
+      T *const place = raw(end_);
+      traits::construct(alloc_, place, static_cast<Args &&>(args)...);
+      ++end_;
+      return *place;
     }
-    if (end_ == limit_) {
-      return emplace_in_larger(static_cast<Args &&>(args)...);
-    }
-    T *const place = raw(end_);
-    traits::construct(alloc_, place, static_cast<Args &&>(args)...);
-    ++end_;
-    return *place;
   }
   /// Takes the last element away.
   HEADSTART_CONSTEXPR20 void pop_back() noexcept {

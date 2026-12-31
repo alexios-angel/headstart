@@ -301,14 +301,13 @@ public:
   using part_iterator::stepping::operator++;
   constexpr part_iterator &operator++() {
     has_moved_ = true;
-    if constexpr (!forward_range<V>) {
+    if constexpr (forward_range<V>) {
+      ++at_.place();
+    } else if constexpr (Mark::size() != 0) {
       // Without a mark, each part has one element, and the outer iterator goes
       // on to the next one.
-      if constexpr (Mark::size() == 0) {
-        return *this;
-      }
+      ++at_.place();
     }
-    ++at_.place();
     return *this;
   }
 

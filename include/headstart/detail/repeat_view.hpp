@@ -48,11 +48,12 @@ class repeat_view : public view_interface<repeat_view<T, Bound>> {
       : value_(in_place, get<I>(static_cast<ValueArgs &&>(value))...),
         bound_(get<J>(static_cast<BoundArgs &&>(bound))...) {}
 
-  static constexpr bool is_a_count(const Bound &bound) {
+  static constexpr bool is_a_count([[maybe_unused]] const Bound &bound) {
     if constexpr (has_end) {
       return bound >= 0;
+    } else {
+      return true;
     }
-    return true;
   }
 
 public:
