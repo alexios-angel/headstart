@@ -28,16 +28,18 @@ public:
   tuple(const tuple &) = default;
   tuple(tuple &&) = default;
 
+  // Visual Studio can't expand T in explicit(...), so that asks for Implicit.
   template <bool Yes = (__is_constructible(T) && ...),
-            enable_if_t<Yes, int> = 0>
-  constexpr explicit(!(detail::is_implicit<void, T> && ...))
+            enable_if_t<Yes, int> = 0,
+            bool Implicit = (detail::is_implicit<void, T> && ...)>
+  constexpr explicit(!Implicit)
       tuple() noexcept((is_nothrow_constructible_v<T> && ...)) {}
 
   template <bool Yes = (detail::can_copy<T>::value && ...),
-            enable_if_t<Yes, int> = 0>
-  constexpr explicit(!(is_convertible_v<const T &, T> && ...))
-      tuple(const T &...values) noexcept(
-          (is_nothrow_constructible_v<T, const T &> && ...))
+            enable_if_t<Yes, int> = 0,
+            bool Implicit = (is_convertible_v<const T &, T> && ...)>
+  constexpr explicit(!Implicit) tuple(const T &...values) noexcept(
+      (is_nothrow_constructible_v<T, const T &> && ...))
       : parts(detail::from_values{}, values...) {}
 
   template <
@@ -72,15 +74,16 @@ public:
       : parts(typename detail::tuple_source<tuple, U...>::type{},
               detail::with_allocator{}, alloc, static_cast<U &&>(values)...) {}
   template <class Alloc, bool Yes = (detail::can_copy<T>::value && ...),
-            enable_if_t<Yes, int> = 0>
-  constexpr explicit(!(is_convertible_v<const T &, T> && ...))
+            enable_if_t<Yes, int> = 0,
+            bool Implicit = (is_convertible_v<const T &, T> && ...)>
+  constexpr explicit(!Implicit)
       tuple(allocator_arg_t, const Alloc &alloc, const T &...values)
       : parts(detail::from_values{}, detail::with_allocator{}, alloc,
               values...) {}
   template <class Alloc, bool Yes = (__is_constructible(T) && ...),
-            enable_if_t<Yes, int> = 0>
-  constexpr explicit(!(detail::is_implicit<void, T> && ...))
-      tuple(allocator_arg_t, const Alloc &alloc)
+            enable_if_t<Yes, int> = 0,
+            bool Implicit = (detail::is_implicit<void, T> && ...)>
+  constexpr explicit(!Implicit) tuple(allocator_arg_t, const Alloc &alloc)
       : parts(detail::with_allocator{}, alloc) {}
 
   constexpr tuple &operator=(
