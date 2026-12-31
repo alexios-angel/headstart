@@ -178,7 +178,9 @@ extern "C" __declspec(noreturn) void __fastfail(unsigned);
 #define HEADSTART_COLD __declspec(noinline)
 #define HEADSTART_NEVER_INLINE __declspec(noinline)
 #define HEADSTART_ALWAYS_INLINE __forceinline
-#define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+// Visual Studio 2019 knows the attribute in C++17 as well, but warns of it.
+#define HEADSTART_NO_UNIQUE_ADDRESS                                            \
+  __pragma(warning(suppress : 4848)) [[msvc::no_unique_address]]
 #define HEADSTART_TAG(name)
 // Visual Studio 2019 can't even read the question, because it has a keyword in
 // it. So this is no single condition with &&.
