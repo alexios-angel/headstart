@@ -212,6 +212,18 @@ template <class Alloc, class T> struct made_row {
   }
 };
 
+/// The allocator that makes objects, from the one of a count: this one for
+/// another type, or one of our own, which are all the same. A count that kept
+/// both would be larger with some compilers, even if they are empty.
+template <class Maker, class Alloc>
+HEADSTART_CONSTEXPR20 Maker maker_from(const Alloc &alloc) noexcept {
+  if constexpr (is_constructible_v<Maker, const Alloc &>) {
+    return Maker(alloc);
+  } else {
+    return Maker();
+  }
+}
+
 /// A count with the object in it, so that both need memory only once. `Maker`
 /// is the allocator that makes the object and ends it.
 template <class T, class Alloc, class Maker>
@@ -219,10 +231,10 @@ class count_around final : public shared_count {
 public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 explicit count_around(const Alloc &alloc,
-                                              const Maker &maker,
                                               Args &&...args)
-      : alloc_(alloc), maker_(maker) {
-    detail::make_shared_part(maker_, object(), static_cast<Args &&>(args)...);
+      : alloc_(alloc) {
+    auto maker = detail::maker_from<Maker>(alloc);
+    detail::make_shared_part(maker, object(), static_cast<Args &&>(args)...);
   }
   count_around(const count_around &) = delete;
   count_around &operator=(const count_around &) = delete;
@@ -235,7 +247,8 @@ public:
 
 private:
   HEADSTART_CONSTEXPR20 void end_object() noexcept override {
-    allocator_traits<Maker>::destroy(maker_, object());
+    auto maker = detail::maker_from<Maker>(alloc_);
+    allocator_traits<Maker>::destroy(maker, object());
   }
   HEADSTART_CONSTEXPR20 void end_count() noexcept override {
     detail::end_count_with(this, alloc_);
@@ -245,7 +258,6 @@ private:
     T value;
   };
   HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
-  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
 };
 
 /// Memory for a count and an array behind it. It comes in units, so that both
@@ -271,11 +283,11 @@ class count_of_row final : public shared_count {
 public:
   template <class... Value>
   [[nodiscard]] static HEADSTART_CONSTEXPR20 count_of_row *
-  make(const Alloc &alloc, const Maker &maker, size_t count, Value... value) {
+  make(const Alloc &alloc, size_t count, Value... value) {
 #if HEADSTART_CONSTANT_MEMORY
     if (__builtin_is_constant_evaluated()) {
       return detail::make_count<count_of_row>(
-          alloc, maker, allocator<T>().allocate(count), count, value...);
+          alloc, allocator<T>().allocate(count), count, value...);
     }
 #endif
     if (count > (static_cast<size_t>(-1) / 2) / sizeof(T)) {
@@ -291,21 +303,20 @@ public:
         returns_memory<own>{units, size});
     unit *const first = headstart::to_address(place.get());
     auto *const made = ::new (placement{}, static_cast<void *>(first))
-        count_of_row(alloc, maker,
-                     reinterpret_cast<T *>(first + memory::in_front), count,
-                     value...);
+        count_of_row(alloc, reinterpret_cast<T *>(first + memory::in_front),
+                     count, value...);
     static_cast<void>(place.release());
     return made;
   }
   /// Use make(). A count also gets the place of its array.
   template <class... Value>
-  HEADSTART_CONSTEXPR20 count_of_row(const Alloc &alloc, const Maker &maker,
-                                     T *first, size_t count,
+  HEADSTART_CONSTEXPR20 count_of_row(const Alloc &alloc, T *first, size_t count,
                                      const Value &...value)
-      : first_(first), count_(count), alloc_(alloc), maker_(maker) {
-    made_row<Maker, T> made{maker_, first_, 0};
+      : first_(first), count_(count), alloc_(alloc) {
+    auto maker = detail::maker_from<Maker>(alloc);
+    made_row<Maker, T> made{maker, first_, 0};
     for (; made.count != count_; ++made.count) {
-      detail::make_shared_part(maker_, first_ + made.count,
+      detail::make_shared_part(maker, first_ + made.count,
                                value[made.count]...);
     }
     made.count = 0;
@@ -316,7 +327,8 @@ public:
 
 private:
   HEADSTART_CONSTEXPR20 void end_object() noexcept override {
-    made_row<Maker, T> made{maker_, first_, count_};
+    auto maker = detail::maker_from<Maker>(alloc_);
+    made_row<Maker, T> made{maker, first_, count_};
   }
   HEADSTART_CONSTEXPR20 void end_count() noexcept override {
 #if HEADSTART_CONSTANT_MEMORY
@@ -341,7 +353,6 @@ private:
   T *first_;
   size_t count_;
   HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
-  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
 };
 
 } // namespace detail

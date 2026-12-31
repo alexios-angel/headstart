@@ -61,6 +61,16 @@ template <class T> struct counting {
     return !(a == b);
   }
 };
+
+// A count has a pointer to its functions and two numbers. Its allocators are
+// empty and take no room.
+template <class T, template <class, class, class> class Count>
+inline constexpr hs::size_t size_of_count =
+    sizeof(Count<T, hs::allocator<T>, hs::allocator<T>>);
+static_assert(size_of_count<int *, hs::detail::count_around> ==
+              (2 * sizeof(int *)) + 8);
+static_assert(size_of_count<int, hs::detail::count_of_row> ==
+              (3 * sizeof(int *)) + 8);
 } // namespace
 
 CONSTEXPR_20_TEST(memory, make_shared_passes_arguments) {
