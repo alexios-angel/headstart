@@ -60,6 +60,12 @@ inline constexpr bool knows_distance =
 
 template <class... R>
 using distance = common_type_t<ptrdiff_t, range_difference_t<R>...>;
+
+template <class Self, bool Const, class... V>
+using steps = detail_walk::stepping<
+    Self, distance<detail::maybe_const<Const, V>...>,
+    detail_product::find_strength<detail::maybe_const<Const, V>...>(),
+    level::input>;
 } // namespace detail_product
 
 /// Each combination of an element of the first range with one of each other
@@ -129,14 +135,9 @@ cartesian_product_view(R &&...) -> cartesian_product_view<views::all_t<R>...>;
 template <input_range First, class... V>
   requires view<First> && detail_packs::are_forward_views<V...>
 template <bool Const>
+// The parentheses are for Visual Studio 2022, as in zip_view.
 class cartesian_product_view<First, V...>::iterator
-    : public detail_walk::stepping<
-          iterator<Const>,
-          detail_product::distance<detail::maybe_const<Const, First>,
-                                   detail::maybe_const<Const, V>...>,
-          detail_product::find_strength<detail::maybe_const<Const, First>,
-                                        detail::maybe_const<Const, V>...>(),
-          detail::level::input> {
+    : public detail_product::steps<iterator<(Const)>, (Const), First, V...> {
   using parent = detail::maybe_const<Const, cartesian_product_view>;
   using first = detail::maybe_const<Const, First>;
   using all_places =
