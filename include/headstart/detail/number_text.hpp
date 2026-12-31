@@ -156,16 +156,16 @@ constexpr T read_whole_text(const Char *first, const Char *last, size_t *count,
                             int base) {
   HEADSTART_EXPECT(base == 0 || (base >= 2 && base <= 36),
                    "the base is neither 0 nor from 2 to 36");
-  constexpr uint64 largest =
+  constexpr uint64 most_of_all =
       static_cast<uint64>(-1) >> (64 - (8 * sizeof(T)) + (has_sign<T> ? 1 : 0));
   const number_start<Char> start = detail::find_number(first, last);
   const whole_start<Char> begin = detail::find_base(start.digits, last, base);
   const whole_text<Char> all =
       detail::read_any_digits(begin.digits, last, begin.base);
-  detail::end_number(first, all.end == begin.digits ? nullptr : all.end, count,
-                     !all.overflow &&
-                         all.value <=
-                             largest + (has_sign<T> && start.negative ? 1 : 0));
+  detail::end_number(
+      first, all.end == begin.digits ? nullptr : all.end, count,
+      !all.overflow &&
+          all.value <= most_of_all + (has_sign<T> && start.negative ? 1 : 0));
   return static_cast<T>(start.negative ? 0 - all.value : all.value);
 }
 

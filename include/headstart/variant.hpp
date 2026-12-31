@@ -231,8 +231,8 @@ public:
   }
   /// The number of the type of the value.
   [[nodiscard]] constexpr size_t index() const noexcept {
-    using number = typename base::index_type;
-    return static_cast<size_t>(static_cast<number>(this->which + 1)) - 1;
+    using index_type = typename base::index_type;
+    return static_cast<size_t>(static_cast<index_type>(this->which + 1)) - 1;
   }
 
   constexpr void swap(variant &other) noexcept((

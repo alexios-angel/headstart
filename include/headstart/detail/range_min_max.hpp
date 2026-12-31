@@ -66,9 +66,9 @@ template <class Core> struct picker {
     requires indirectly_copyable_storable<iterator_t<R>, range_value_t<R> *>
   [[nodiscard]] constexpr auto operator()(R &&r, F f = {}, By by = {}) const {
     auto first = ranges::begin(r);
-    const auto end = detail_algorithms::end_of(first, ranges::end(r));
+    const auto goal = detail_algorithms::end_of(first, ranges::end(r));
     return Core::template of_range<range_value_t<R>>(
-        static_cast<iterator_t<R> &&>(first), end,
+        static_cast<iterator_t<R> &&>(first), goal,
         detail_algorithms::compose(f, by));
   }
 };

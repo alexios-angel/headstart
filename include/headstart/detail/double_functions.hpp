@@ -93,11 +93,11 @@ template <class T>
 HEADSTART_ALWAYS_INLINE bool raise_e(double guess, triple_sum x, double error,
                                      T &result) noexcept {
   const double shifted = (guess * 0x1.71547652b82fep+8) + 0x1.8p52;
-  const auto steps = detail::raw_bits<uint64>(shifted);
+  const auto parts = detail::raw_bits<uint64>(shifted);
   const double whole = shifted - 0x1.8p52;
-  const char *row = quick_powers<void_t<T>> + (16 * (steps & 255U));
+  const char *row = quick_powers<void_t<T>> + (16 * (parts & 255U));
   const auto power =
-      detail::raw_bits<double>(detail::load_word(row + 8) + (steps << 44U));
+      detail::raw_bits<double>(detail::load_word(row + 8) + (parts << 44U));
   // This is exact: the constant has 34 bits.
   const double high = x.high - (whole * 0x1.62e42fef80000p-9);
   const double less = detail::alone(whole * 0x1.1cf79abc9e3b4p-44);
@@ -273,18 +273,18 @@ HEADSTART_ALWAYS_INLINE bool sin_in_doubles(T x, uint64 more,
     return false;
   }
   const double shifted = (number * 0x1.45f306dc9c883p+7) + 0x1.8p52;
-  const uint64 steps = detail::raw_bits<uint64>(shifted) + (more << 8U);
+  const uint64 parts = detail::raw_bits<uint64>(shifted) + (more << 8U);
   const double whole = shifted - 0x1.8p52;
   // Every other quarter goes back.
-  const uint64 back = (steps >> 8U) & 1U;
+  const uint64 back = (parts >> 8U) & 1U;
   // The first product is exact: the constant has 35 bits.
   const bool is_known = detail::turn_further<T>(
-      ((steps ^ (0 - back)) & 255U) + back, back,
+      ((parts ^ (0 - back)) & 255U) + back, back,
       {number - (whole * 0x1.921fb54440000p-8), whole * -0x1.68c234c4c6629p-47},
       result);
   result = static_cast<T>(detail::raw_bits<double>(
       detail::raw_bits<uint64>(static_cast<double>(result)) ^
-      ((steps & 512U) << 54U)));
+      ((parts & 512U) << 54U)));
   return is_known;
 }
 

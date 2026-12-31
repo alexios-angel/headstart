@@ -69,12 +69,12 @@ struct last_folder {
   [[nodiscard]] constexpr auto operator()(It first, S last, F f) const {
     using value = iter_value_t<It>;
     using maybe = optional<joined<flipped<F>, value, It>>;
-    It end = ranges::next(first, last);
-    if (first == end) {
+    It goal = ranges::next(first, last);
+    if (first == goal) {
       return maybe();
     }
-    --end;
-    return maybe(detail_algorithms::fold_back(first, end, value(*end), f));
+    --goal;
+    return maybe(detail_algorithms::fold_back(first, goal, value(*goal), f));
   }
   template <bidirectional_range R,
             folds_right<range_value_t<R>, iterator_t<R>> F>

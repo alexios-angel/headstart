@@ -28,15 +28,15 @@ template <class Char> struct float_text {
   bool more;          // whether others than 0 follow
 
   /// Adds the digit at a place.
-  constexpr void add(const Char *at, unsigned digit, bool hex,
+  constexpr void add(const Char *at, unsigned digit, bool is_hex,
                      bool behind_point) noexcept {
-    const int step = hex ? 4 : 1; // what the place of a digit adds
-    if (digits >= (hex ? uint64{1} << 60U : powers_of_10[18])) {
+    const int step = is_hex ? 4 : 1; // what the place of a digit adds
+    if (digits >= (is_hex ? uint64{1} << 60U : powers_of_10[18])) {
       more = more || digit != 0;
       exponent += behind_point ? 0 : step;
       return;
     }
-    digits = (digits * (hex ? 16 : 10)) + digit;
+    digits = (digits * (is_hex ? 16 : 10)) + digit;
     exponent -= behind_point ? step : 0;
     start = digits == 0 ? at + 1 : start;
   }
@@ -45,14 +45,14 @@ template <class Char> struct float_text {
 /// Reads digits as far as they go, with a point somewhere among them.
 template <class Char>
 constexpr float_text<Char> read_mantissa(const Char *at, const Char *last,
-                                         bool hex) noexcept {
+                                         bool is_hex) noexcept {
   float_text<Char> text{nullptr, at, 0, 0, false};
   bool point = false;
   bool any = false;
   for (; at != last; ++at) {
     const unsigned digit = detail::digit_value(*at);
-    if (digit < (hex ? 16U : 10U)) {
-      text.add(at, digit, hex, point);
+    if (digit < (is_hex ? 16U : 10U)) {
+      text.add(at, digit, is_hex, point);
       any = true;
     } else if (*at == '.' && !point) {
       point = true;
@@ -79,11 +79,11 @@ constexpr const Char *read_exponent(const Char *at, const Char *last,
     ++digits;
   }
   // No text is long enough to make up for an exponent like the largest one.
-  constexpr long long most = 100000000000000000;
+  constexpr long long enough = 100000000000000000;
   long long size = 0;
   const Char *end = digits;
   for (; end != last && *end >= '0' && *end <= '9'; ++end) {
-    size = size < most ? (size * 10) + (*end - '0') : size;
+    size = size < enough ? (size * 10) + (*end - '0') : size;
   }
   if (end == digits) {
     return at;
@@ -132,8 +132,8 @@ constexpr bool is_nearer_above(const float_text<Char> &text,
 template <class T>
 constexpr int count_lost_bits(uint64 high, int exponent) noexcept {
   const int usual = 64 - mantissa_bits<T> - (high >> 63U != 0 ? 0 : 1);
-  const int least = lowest_exponent<T> - exponent;
-  return usual < least ? least : usual;
+  const int at_least = lowest_exponent<T> - exponent;
+  return usual < at_least ? at_least : usual;
 }
 
 /// Turns the text of a number that isn't 0 into the nearest T: with a product
@@ -141,18 +141,19 @@ constexpr int count_lost_bits(uint64 high, int exponent) noexcept {
 /// enough to round it. If it is too large for its type, or would be 0, that is
 /// an error.
 template <class T, class Char>
-constexpr errc convert_text(const float_text<Char> &text, bool hex,
+constexpr errc convert_text(const float_text<Char> &text, bool is_hex,
                             bool negative, T &value) noexcept {
   // For a type of up to 64 bits everything else is infinite, or 0.
   const auto power = static_cast<int>(text.exponent);
-  if (power != text.exponent || power < (hex ? -1200 : -342) ||
-      power > (hex ? 1100 : 308)) {
+  if (power != text.exponent || power < (is_hex ? -1200 : -342) ||
+      power > (is_hex ? 1100 : 308)) {
     return errc::result_out_of_range;
   }
   const int zeros = detail::leading_zeros(text.digits);
   const uint64 first = text.digits << static_cast<unsigned>(zeros);
   const uint64 more = text.more ? 1 : 0;
-  const power_product product = hex ? power_product{first, more, 0, power, true}
+  const power_product product = is_hex
+                                    ? power_product{first, more, 0, power, true}
                                     : detail::multiply_by_power(first, power);
   const int lost =
       detail::count_lost_bits<T>(product.high, product.exponent - zeros);
@@ -165,7 +166,7 @@ constexpr errc convert_text(const float_text<Char> &text, bool hex,
   };
   // With 19 digits there are at most 4 zeros. So digits behind them are worth
   // less than 2^4 in the first factor, and less than that in the product.
-  int up = detail::round_product(product, lost, text.more && !hex ? 17 : 0);
+  int up = detail::round_product(product, lost, text.more && !is_hex ? 17 : 0);
   if (up < 0) {
     up = detail::is_nearer_above(text, parts) ? 1 : 0;
   }
@@ -202,8 +203,8 @@ template <class T, class Char>
 constexpr const Char *read_float_word(const Char *at, const Char *last,
                                       bool negative, T &value) noexcept {
   if (detail::has_word(at, last, "inf", 3)) {
-    const auto infinity = static_cast<T>(__builtin_huge_val());
-    value = negative ? -infinity : infinity;
+    const auto huge = static_cast<T>(__builtin_huge_val());
+    value = negative ? -huge : huge;
     return at + (detail::has_word(at, last, "infinity", 8) ? 8 : 3);
   }
   if (!detail::has_word(at, last, "nan", 3)) {
@@ -229,14 +230,14 @@ template <class T, class Char>
 HEADSTART_COLD constexpr const Char *
 read_carefully(const Char *at, const Char *last, bool negative, T &value,
                chars_format format, errc &error) noexcept {
-  const bool hex = static_cast<int>(format) == 4;
-  float_text<Char> text = detail::read_mantissa(at, last, hex);
+  const bool is_hex = static_cast<int>(format) == 4;
+  float_text<Char> text = detail::read_mantissa(at, last, is_hex);
   if (text.end == nullptr) {
     return detail::read_float_word(at, last, negative, value);
   }
   const Char *end = text.end;
   if (static_cast<int>(format) != 2) {
-    end = detail::read_exponent(end, last, hex ? 'p' : 'e', text.exponent);
+    end = detail::read_exponent(end, last, is_hex ? 'p' : 'e', text.exponent);
     if (end == text.end && static_cast<int>(format) == 1) {
       return nullptr;
     }
@@ -244,7 +245,7 @@ read_carefully(const Char *at, const Char *last, bool negative, T &value,
   if (text.digits == 0) {
     value = negative ? -T(0) : T(0);
   } else {
-    error = detail::convert_text(text, hex, negative, value);
+    error = detail::convert_text(text, is_hex, negative, value);
   }
   return end;
 }
