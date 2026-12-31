@@ -45,7 +45,7 @@ from the code.
 | `<optional>` | 7 of 7 |  |  | 0 of 3 | `format_kind`, `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<queue>` | 4 of 4 |  |  |  |  |
 | `<random>` | 38 of 39 | 1 of 1 |  |  | `random_device` |
-| `<ranges>` | 2 of 2 | 67 of 74 | 4 of 35 | 1 of 3 | `ranges::adjacent_transform_view`, `ranges::adjacent_view`, `ranges::as_const_view`, `ranges::as_rvalue_view`, `ranges::basic_istream_view`, `ranges::cartesian_product_view`, `ranges::chunk_by_view`, `ranges::chunk_view`, `ranges::concat_view`, `ranges::elements_of`, `ranges::enumerate_view`, `ranges::istream_view`, `ranges::join_with_view`, `ranges::lazy_split_view`, `ranges::repeat_view`, `ranges::slide_view`, `ranges::stride_view`, `ranges::views::adjacent`, `ranges::views::adjacent_transform`, `ranges::views::as_const`, `ranges::views::as_rvalue`, `ranges::views::cartesian_product`, `ranges::views::chunk`, `ranges::views::chunk_by`, `ranges::views::concat`, `ranges::views::counted`, `ranges::views::enumerate`, `ranges::views::istream`, `ranges::views::join_with`, `ranges::views::lazy_split`, `ranges::views::pairwise`, `ranges::views::pairwise_transform`, `ranges::views::repeat`, `ranges::views::slide`, `ranges::views::stride`, `ranges::views::zip`, `ranges::views::zip_transform`, `ranges::wistream_view`, `ranges::zip_transform_view`, `ranges::zip_view` |
+| `<ranges>` | 2 of 2 | 70 of 74 | 34 of 35 | 1 of 3 | `ranges::basic_istream_view`, `ranges::concat_view`, `ranges::elements_of`, `ranges::istream_view`, `ranges::views::concat`, `ranges::views::istream`, `ranges::wistream_view` |
 | `<ratio>` | 33 of 33 |  |  |  |  |
 | `<semaphore>` |  | 2 of 2 |  |  |  |
 | `<set>` | 5 of 5 | 1 of 1 |  |  |  |

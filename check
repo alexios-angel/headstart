@@ -59,7 +59,7 @@ def cross(name, target, qemu):
 
 BREW = "/home/linuxbrew/.linuxbrew"
 JOBS = [
-    Job("all"),
+    Job("all", brew="llvm binutils"),
     Job("gcc-10", packages="g++-10", compiler="g++-10"),
     Job("gcc-11", packages="g++-11", compiler="g++-11"),
     Job("gcc-12", packages="g++-12", compiler="g++-12", standards="17 20 23"),
@@ -184,7 +184,9 @@ def check_style():
 
 def check_all(standard):
     """Everything that can be checked with one compiler."""
-    os.environ.setdefault("CXX", "clang++")
+    # docs/status.md has what only the newest clang can compile.
+    newest = Path(BREW, "opt/llvm/bin/clang++")
+    os.environ.setdefault("CXX", str(newest) if newest.exists() else "clang++")
     check_style()
     run("tools/single_header.py", "--check")
     run("tools/docs_code.py")
