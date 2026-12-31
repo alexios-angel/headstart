@@ -86,7 +86,8 @@ struct limits_of<T, true, false> : limits_of<T, false, false> {
     if constexpr (is_same_v<T, bool>) {
       return true;
     } else {
-      return static_cast<T>(static_cast<unsigned_of<T>>(-1) >> is_signed);
+      return static_cast<T>(static_cast<unsigned_of<T>>(-1) >>
+                            (is_signed ? 1 : 0));
     }
   }
   [[nodiscard]] static constexpr T(min)() noexcept {
