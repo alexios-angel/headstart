@@ -8,6 +8,7 @@ It asks a compiler for each name, so the table can't say more than the code. The
 std_names.txt. With --check it writes nothing, and fails if the page isn't what it would write."""
 
 import argparse
+import difflib
 import os
 import re
 import subprocess
@@ -93,6 +94,8 @@ def main():
     if not chosen.check:
         PAGE.write_text(text)
     elif PAGE.read_text() != text:
+        sys.stdout.writelines(difflib.unified_diff(PAGE.read_text().splitlines(True),
+                                                   text.splitlines(True), "is", "should be"))
         sys.exit("docs/status.md is out of date: run tools/status.py")
 
 
