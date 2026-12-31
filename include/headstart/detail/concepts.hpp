@@ -21,7 +21,11 @@ inline namespace HEADSTART_ABI {
 
 namespace detail {
 template <class T, class U>
+#if HEADSTART_MSVC
+concept same_way = is_same_v<T, U>;
+#else
 concept same_way = __is_same(T, U);
+#endif
 
 template <class T> using read_only = const remove_reference_t<T> &;
 /// T &, or T itself for void.
