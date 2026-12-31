@@ -25,6 +25,7 @@
 /// What the failure handler does. It must not return.
 #ifndef HEADSTART_ABORT
 #if defined(_MSC_VER) && !defined(__clang__)
+extern "C" __declspec(noreturn) void __fastfail(unsigned);
 #define HEADSTART_ABORT(text) __fastfail(7) // as abort() does
 #else
 #define HEADSTART_ABORT(text) __builtin_trap()
