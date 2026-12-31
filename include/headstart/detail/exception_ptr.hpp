@@ -50,7 +50,14 @@ void add_owner(void *) noexcept
     HEADSTART_FROM_C(__cxa_increment_exception_refcount);
 void remove_owner(void *) noexcept
     HEADSTART_FROM_C(__cxa_decrement_exception_refcount);
+#ifdef __APPLE__
+// Apple keeps the function that throws again to itself. That of std takes an
+// exception_ptr, which is the address of a pointer to the linker.
+[[noreturn]] void raise(void *const *)
+    HEADSTART_FROM_C(_ZSt17rethrow_exceptionSt13exception_ptr);
+#else
 void raise(void *) HEADSTART_FROM_C(__cxa_rethrow_primary_exception);
+#endif
 
 inline void make(void **to) noexcept { *to = runtime::last_caught(); }
 inline void copy(void **to, void *const *from) noexcept {
@@ -59,8 +66,12 @@ inline void copy(void **to, void *const *from) noexcept {
 }
 inline void end(void **what) noexcept { runtime::remove_owner(*what); }
 [[noreturn]] inline void raise_again(void *const *what) {
+#ifdef __APPLE__
+  runtime::raise(what);
+#else
   runtime::raise(*what);
   __builtin_unreachable();
+#endif
 }
 #elif HEADSTART_EXCEPTION_PTR == 2
 // Has a destructor as std's own class, so that both are passed in the same way.
