@@ -607,10 +607,10 @@ private:
   static HEADSTART_CONSTEXPR20 void free_index(node_alloc &alloc,
                                                const index &old) noexcept {
     if (old.groups != nullptr) {
-      using pointer = typename group_traits::pointer;
+      using place = typename group_traits::pointer;
       group_alloc from(alloc);
       group_traits::deallocate(
-          from, pointer_traits<pointer>::pointer_to(*old.groups), old.last + 1);
+          from, pointer_traits<place>::pointer_to(*old.groups), old.last + 1);
     }
   }
   /// Makes a new index with places for this many elements, and with at least
