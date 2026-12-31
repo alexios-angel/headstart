@@ -75,6 +75,10 @@ private:
 template <class Alloc> inline constexpr bool is_own_allocator = false;
 template <class T> inline constexpr bool is_own_allocator<allocator<T>> = true;
 
+// The counts below begin with members that have a size, and their allocators
+// come last. Behind an empty member without an address of its own, Visual
+// Studio 2022 puts the next one to the beginning of the object, over the base.
+
 /// Gives memory back to its allocator.
 template <class Alloc> struct returns_memory {
   using pointer = typename allocator_traits<Alloc>::pointer;
@@ -144,7 +148,7 @@ class count_beside final : public count_with_deleter<D> {
 public:
   HEADSTART_CONSTEXPR20 count_beside(const Alloc &alloc, Pointer object,
                                      D &deleter)
-      : count_with_deleter<D>(deleter), alloc_(alloc), object_(object) {}
+      : count_with_deleter<D>(deleter), object_(object), alloc_(alloc) {}
 
 private:
   HEADSTART_CONSTEXPR20 void end_object() noexcept override {
@@ -154,8 +158,8 @@ private:
     detail::end_count_with(this, alloc_);
   }
 
-  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
   Pointer object_;
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
 };
 
 /// Stands for the value of an object that begins without one.
@@ -237,11 +241,11 @@ private:
     detail::end_count_with(this, alloc_);
   }
 
-  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
-  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
   union {
     T value;
   };
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
 };
 
 /// Memory for a count and an array behind it. It comes in units, so that both
@@ -298,7 +302,7 @@ public:
   HEADSTART_CONSTEXPR20 count_of_row(const Alloc &alloc, const Maker &maker,
                                      T *first, size_t count,
                                      const Value &...value)
-      : alloc_(alloc), maker_(maker), first_(first), count_(count) {
+      : first_(first), count_(count), alloc_(alloc), maker_(maker) {
     made_row<Maker, T> made{maker_, first_, 0};
     for (; made.count != count_; ++made.count) {
       detail::make_shared_part(maker_, first_ + made.count,
@@ -334,10 +338,10 @@ private:
         units, pointer_traits<pointer>::pointer_to(first), size);
   }
 
-  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
-  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
   T *first_;
   size_t count_;
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+  HEADSTART_NO_UNIQUE_ADDRESS Maker maker_;
 };
 
 } // namespace detail
