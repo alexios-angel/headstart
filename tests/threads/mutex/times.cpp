@@ -66,9 +66,11 @@ TEST(timed_mutex, looks_at_the_clock_of_the_moment) {
   door.lock();
   double took = 0;
   check::together(1, "a clock that is set back", [&](int) {
-    const auto end = check::clock::in(30);
-    check::clock::set_after_a_look(-40);
-    took = failed_try([&] { return door.try_lock_until(end); });
+    took = failed_try([&] {
+      const auto end = check::clock::in(30);
+      check::clock::set_after_a_look(-40);
+      return door.try_lock_until(end);
+    });
   });
   CHECK(took >= 0.0699);
   check::clock::put_forward = 0;
