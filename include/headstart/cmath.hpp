@@ -34,7 +34,9 @@
 
 // The macros of <math.h>, if it wasn't included before. Those with FP_ are only
 // here if there is no <math.h>, because the one of glibc can't be read after
-// them.
+// them. That of Visual Studio can't be read after any of them without a
+// warning.
+#if !HEADSTART_MSVC || !__has_include(<math.h>)
 #ifndef HUGE_VAL
 #define HUGE_VAL __builtin_huge_val()
 #define HUGE_VALF __builtin_huge_valf()
@@ -45,6 +47,7 @@
 #endif
 #ifndef NAN
 #define NAN __builtin_nanf("")
+#endif
 #endif
 #if !defined(FP_NAN) && !__has_include(<math.h>)
 #define FP_NAN 0
