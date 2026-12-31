@@ -198,7 +198,8 @@ HEADSTART_COLD constexpr T find_whole_pow(T x, T y) noexcept {
 template <bool Large, class T>
 T find_pow_in_doubles(T x, T y, double y_half) noexcept {
   T result{};
-  if (detail::pow_in_doubles<Large>(x, y, y_half, result)) {
+  if (detail::pow_in_doubles<Large>(static_cast<double>(x),
+                                    static_cast<double>(y), y_half, result)) {
     return result;
   }
   return detail::find_whole_pow(x, y);
@@ -208,7 +209,7 @@ T find_pow_in_doubles(T x, T y, double y_half) noexcept {
 template <class T> constexpr T find_pow(T x, T y) noexcept {
   if constexpr (mantissa_bits<T> <= 53) {
     if (detail::has_plain_doubles()) {
-      const double half = detail::upper_half(y);
+      const double half = detail::upper_half(static_cast<double>(y));
       return detail::absolute(y) < 16
                  ? detail::find_pow_in_doubles<false>(x, y, half)
                  : detail::find_pow_in_doubles<true>(x, y, half);

@@ -111,7 +111,7 @@ HEADSTART_ALWAYS_INLINE bool raise_e(double guess, triple_sum x, double error,
 
 template <class T>
 HEADSTART_ALWAYS_INLINE bool exp_in_doubles(T x, T &result) noexcept {
-  const double number = x;
+  const auto number = static_cast<double>(x);
   const uint64 size = detail::raw_bits<uint64>(number) << 1U;
   // From 1 / 2^54 on.
   constexpr unsigned lowest = 1023 - 54;
@@ -268,7 +268,7 @@ HEADSTART_ALWAYS_INLINE bool turn_further(uint64 i, uint64 back, double_sum r,
 template <class T>
 HEADSTART_ALWAYS_INLINE bool sin_in_doubles(T x, uint64 more,
                                             T &result) noexcept {
-  const double number = x;
+  const auto number = static_cast<double>(x);
   if (!(detail::absolute(number) < 1024)) {
     return false;
   }
