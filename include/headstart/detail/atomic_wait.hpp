@@ -22,6 +22,7 @@ namespace detail::atoms {
 struct alignas(64) bed {
   int sleepers = 0;
   int changes = 0;
+  int unused[14] = {}; // Visual Studio warns of room without a name.
 };
 HEADSTART_ONE_PER_PROGRAM inline bed beds[64];
 
