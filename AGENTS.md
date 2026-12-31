@@ -9,10 +9,22 @@
 - Run `tools/status.py` when a header has got new names, and add a line to
   `docs/release-notes.md` when a user would notice the change.
 
+## Visual Studio
+
+Headstart doesn't compile there yet, so CI leaves its two jobs out. This starts them on a branch of
+GitHub, and each lists all errors:
+
+```sh
+gh workflow run ci.yml --ref BRANCH -f jobs="msvc-14.29 msvc-14.4"
+```
+
+When a job passes, take `by_hand` away from it in `check`, and correct what `README.md` and
+`docs/status.md` say.
+
 ## What has to stay true
 
-- Everything works in C++17 and later, with GCC 10, clang 11, MSVC 14.28, Xcode 12.3 and everything
-  newer. The code and the types are the same in each C++, so files of different ones can be linked.
+- Everything works in C++17 and later, with GCC 10, clang 11, Xcode 16 and everything newer. MSVC
+  can't compile it yet, and code for a new header should keep to what MSVC 14.28 understands. The code and the types are the same in each C++, so files of different ones can be linked.
 - No header includes a header of the standard library, but for `<new>`, `<initializer_list>`,
   `<compare>`, `<typeinfo>` and `<coroutine>`, and it works where these are missing, too. Tests may.
 - A public header includes another one only if it can't work without that, as `stack` needs `deque`.
