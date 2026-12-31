@@ -1,0 +1,90 @@
+# Puts a version on the releases page. A tag such as v0.1.0 starts it, and the message of the tag
+# becomes the text. Started by hand, it does everything except for the last step.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: sudo apt-get update && sudo apt-get install --yes ninja-build
+      - name: The tag and CMake name one version
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: grep -qx "  VERSION ${TAG#v}" CMakeLists.txt
+      - run: tools/single_header.py --check
+      - name: Make the packages
+        run: |
+          cmake -B build -G Ninja -DHEADSTART_BUILD_TESTS=OFF
+          cd build
+          cpack -G "TGZ;ZIP;DEB"
+          mkdir ../dist
+          cp headstart-*.tar.gz headstart-*.zip *.deb single/headstart.hpp ../dist
+      # What is in the packages, not what is in this folder. Each command has a line of its own: the
+      # shell goes on if one fails that another follows after &&.
+      - name: Build a program with each of them
+        run: |
+          mkdir try
+          cd try
+          printf '%s\n' '#include <headstart/cmath.hpp>' '#include <headstart/vector.hpp>' \
+            'static_assert(headstart::sqrt(9.0) == 3);' \
+            'int main() { headstart::vector<int> v = {1, 2}; v.push_back(3); return v.size() == 3 ? 0 : 1; }' > try.cpp
+          printf '%s\n' 'cmake_minimum_required(VERSION 3.16)' 'project(try CXX)' \
+            'find_package(headstart 0.1 REQUIRED)' 'add_executable(try try.cpp)' \
+            'target_link_libraries(try headstart::headstart)' > CMakeLists.txt
+          tar xzf ../dist/headstart-*.tar.gz
+          unzip -q ../dist/headstart-*.zip -d zip
+          for folder in "$PWD"/headstart-* "$PWD"/zip/headstart-*; do
+            rm -rf build
+            cmake -B build -G Ninja -DCMAKE_PREFIX_PATH="$folder"
+            cmake --build build
+            build/try
+            flags=$(PKG_CONFIG_PATH=$folder/share/pkgconfig pkg-config --cflags headstart)
+            g++ -std=c++17 $flags try.cpp -o found
+            ./found
+          done
+          sed 's|<headstart/.*>|"headstart.hpp"|' try.cpp > single.cpp
+          g++ -std=c++17 -I ../dist single.cpp -o single
+          ./single
+          sudo apt-get install --yes ../dist/*.deb
+          flags=$(pkg-config --cflags headstart)
+          g++ -std=c++17 $flags try.cpp -o installed
+          ./installed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.ref }} # the tag itself, with its message
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - run: sha256sum -- * > SHA256SUMS
+        working-directory: dist
+      - run: gh release create "$TAG" --verify-tag --title "Headstart ${TAG#v}" --notes-from-tag dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}

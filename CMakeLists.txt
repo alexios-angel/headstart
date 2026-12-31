@@ -29,12 +29,28 @@ if(HEADSTART_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
 
-# What find_package(headstart) reads.
+# What find_package(headstart) and pkg-config read. Before 1.0 each second number
+# may change what a program sees.
 set(HEADSTART_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/headstart)
-write_basic_package_version_file(headstart-config-version.cmake COMPATIBILITY SameMajorVersion
+write_basic_package_version_file(headstart-config-version.cmake COMPATIBILITY SameMinorVersion
                                  ARCH_INDEPENDENT)
 install(TARGETS headstart EXPORT headstart-config)
 install(EXPORT headstart-config NAMESPACE headstart:: DESTINATION ${HEADSTART_CMAKE_DIR})
 install(FILES ${PROJECT_BINARY_DIR}/headstart-config-version.cmake DESTINATION ${HEADSTART_CMAKE_DIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} FILES_MATCHING PATTERN *.hpp)
 install(FILES LICENSE NOTICE DESTINATION ${CMAKE_INSTALL_DOCDIR})
+configure_file(cmake/headstart.pc.in headstart.pc @ONLY)
+install(FILES ${PROJECT_BINARY_DIR}/headstart.pc DESTINATION ${CMAKE_INSTALL_DATADIR}/pkgconfig)
+
+# cpack -G DEB, RPM, TGZ or ZIP makes a package from a build folder. It has only
+# text in it, which is the same for every system and processor.
+if(HEADSTART_IS_TOP)
+  set(CPACK_PACKAGE_FILE_NAME ${PROJECT_NAME}-${PROJECT_VERSION})
+  set(CPACK_PACKAGE_CONTACT "${PROJECT_HOMEPAGE_URL}/issues")
+  set(CPACK_DEBIAN_PACKAGE_NAME libheadstart-dev)
+  set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE all)
+  set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+  set(CPACK_RPM_PACKAGE_NAME libheadstart-devel)
+  set(CPACK_RPM_PACKAGE_ARCHITECTURE noarch)
+  include(CPack)
+endif()
