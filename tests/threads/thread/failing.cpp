@@ -47,7 +47,8 @@ TEST(thread, cannot_wait_for_itself) {
   worker.join();
 }
 
-// The limit doesn't hold for root.
+// The limit doesn't hold for root. On macOS it counts programs, not threads.
+#ifdef __linux__
 TEST(thread, says_so_if_the_system_has_none_left) {
   if (geteuid() == 0) {
     return;
@@ -65,4 +66,5 @@ TEST(thread, says_so_if_the_system_has_none_left) {
   CHECK_EQ(*runs, 0);
   CHECK_EQ(runs.use_count(), 1);
 }
+#endif
 #endif

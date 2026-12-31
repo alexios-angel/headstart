@@ -7,7 +7,11 @@
 
 #include "together.hpp"
 
+#ifdef __APPLE__
+#include <mach/mach.h>
+#else
 #include <sys/syscall.h>
+#endif
 
 #include <headstart/detail/target.hpp>
 
@@ -20,15 +24,28 @@ inline constexpr bool has_system = true;
 inline constexpr bool has_system = false;
 #endif
 
-/// The number that Linux has for this thread.
+/// The number that the system has for this thread.
 inline long this_thread() {
 #ifdef __linux__
   return syscall(SYS_gettid);
+#elif defined(__APPLE__)
+  return pthread_mach_thread_np(pthread_self());
 #else
   return 0;
 #endif
 }
-/// Whether a thread of this program sleeps at the moment, as Linux sees it.
+/// Whether a thread of this program sleeps at the moment, as the system sees
+/// it.
+#ifdef __APPLE__
+inline bool is_asleep(long thread) {
+  thread_basic_info about{};
+  mach_msg_type_number_t size = THREAD_BASIC_INFO_COUNT;
+  return thread_info(static_cast<thread_act_t>(thread), THREAD_BASIC_INFO,
+                     reinterpret_cast<thread_info_t>(&about),
+                     &size) == KERN_SUCCESS &&
+         about.run_state == TH_STATE_WAITING;
+}
+#else
 inline bool is_asleep(long thread) {
   char path[64];
   std::snprintf(path, sizeof(path), "/proc/self/task/%ld/stat", thread);
@@ -41,6 +58,7 @@ inline bool is_asleep(long thread) {
   std::fclose(file);
   return found == 1 && state == 'S';
 }
+#endif
 /// Looks at a thread again and again, until it was asleep ten times in a row.
 /// One that only looks busily for something never is.
 inline bool falls_asleep(const long &thread) {

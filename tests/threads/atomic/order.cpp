@@ -46,10 +46,11 @@ int count(const char *what, Act act, Wrong wrong) {
 
 /// Whether QEMU plays an arm64 processor. There a load may pass the store
 /// before it, for std::atomic as well: it does nothing between `stlr` and
-/// `ldar`. A real processor has the number of its maker in this place.
+/// `ldar`. A real processor has the number of its maker in this place. Only
+/// Linux lets a program ask for it.
 bool loads_pass_stores() {
   unsigned long maker = 1;
-#ifdef __aarch64__
+#if defined(__aarch64__) && defined(__linux__)
   __asm__("mrs %0, midr_el1\n lsr %0, %0, #24" : "=r"(maker));
 #endif
   return maker == 0;
