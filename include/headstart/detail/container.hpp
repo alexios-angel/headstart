@@ -167,7 +167,7 @@ class container<Self, T, void, It, ConstIt>
     : public basic_container<Self, T, It, ConstIt> {
 protected:
   template <class U, class... Args>
-  using if_makes = enable_if_t<__is_constructible(U, Args...), int>;
+  using if_makes = enable_if_t<is_constructible_v<U, Args...>, int>;
 };
 
 template <class Self, class T, class Alloc, class It, class ConstIt>

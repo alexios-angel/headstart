@@ -182,9 +182,9 @@ public:
   template <class From,
             enable_if_t<!is_same_v<remove_cvref_t<From>, variant>, int> = 0,
             size_t Index = detail::chosen_type<From, T...>::value,
-            enable_if_t<is_constructible_v<type_at<Index>, From>
-                            &&__is_assignable(type_at<Index> &, From),
-                        int> = 0>
+            bool Yes = is_constructible_v<type_at<Index>, From> &&
+                       __is_assignable(type_at<Index> &, From),
+            enable_if_t<Yes, int> = 0>
   constexpr variant &operator=(From &&from) noexcept(
       is_nothrow_constructible_v<type_at<Index>, From> &&
       detail::assigns_quietly<type_at<Index> &, From>) {

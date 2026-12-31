@@ -84,9 +84,9 @@ template <class First, class Second> struct pair {
   pair(const pair &) = default;
   pair(pair &&) = default;
 
-  template <
-      class T = First, class U = Second,
-      enable_if_t<__is_constructible(T) && __is_constructible(U), int> = 0>
+  template <class T = First, class U = Second,
+            bool Yes = __is_constructible(T) && __is_constructible(U),
+            enable_if_t<Yes, int> = 0>
   constexpr explicit(!detail::is_made_of_nothing<T> ||
                      !detail::is_made_of_nothing<U>)
       pair() noexcept(is_nothrow_constructible_v<T> &&
@@ -94,9 +94,9 @@ template <class First, class Second> struct pair {
       : first(), second() {}
 
   template <class T = First, class U = Second,
-            enable_if_t<__is_constructible(T, const T &) &&
-                            __is_constructible(U, const U &),
-                        int> = 0>
+            bool Yes = __is_constructible(T, const T &) &&
+                       __is_constructible(U, const U &),
+            enable_if_t<Yes, int> = 0>
   constexpr explicit(!is_convertible_v<const T &, T> ||
                      !is_convertible_v<const U &, U>)
       pair(const First &a, const Second &b) noexcept(
@@ -104,10 +104,10 @@ template <class First, class Second> struct pair {
           is_nothrow_constructible_v<Second, const Second &>)
       : first(a), second(b) {}
 
-  template <
-      class T = First, class U = Second,
-      enable_if_t<__is_constructible(First, T) && __is_constructible(Second, U),
-                  int> = 0>
+  template <class T = First, class U = Second,
+            bool Yes = __is_constructible(First, T) &&
+                       __is_constructible(Second, U),
+            enable_if_t<Yes, int> = 0>
   constexpr explicit(!is_convertible_v<T, First> ||
                      !is_convertible_v<U, Second>)
       pair(T &&a, U &&b) noexcept(is_nothrow_constructible_v<First, T> &&
@@ -115,15 +115,15 @@ template <class First, class Second> struct pair {
       : first(static_cast<T &&>(a)), second(static_cast<U &&>(b)) {}
 
   /// From another pair, or from anything else that has two parts.
-  template <
-      class Other,
-      enable_if_t<detail::is_pair_like<remove_cvref_t<Other>> &&
-                      !is_same_v<remove_cvref_t<Other>, pair>,
-                  int> = 0,
-      class T = decltype(get<0>(declval<Other>())),
-      class U = decltype(get<1>(declval<Other>())),
-      enable_if_t<__is_constructible(First, T) && __is_constructible(Second, U),
-                  int> = 0>
+  template <class Other,
+            enable_if_t<detail::is_pair_like<remove_cvref_t<Other>> &&
+                            !is_same_v<remove_cvref_t<Other>, pair>,
+                        int> = 0,
+            class T = decltype(get<0>(declval<Other>())),
+            class U = decltype(get<1>(declval<Other>())),
+            bool Yes = __is_constructible(First, T) &&
+                       __is_constructible(Second, U),
+            enable_if_t<Yes, int> = 0>
   constexpr explicit(!is_convertible_v<T, First> ||
                      !is_convertible_v<U, Second>)
       pair(Other &&other) noexcept(is_nothrow_constructible_v<First, T> &&
@@ -162,10 +162,9 @@ template <class First, class Second> struct pair {
       enable_if_t<detail::is_pair_like<remove_cvref_t<Other>> &&
                       !is_same_v<remove_cvref_t<Other>, pair>,
                   int> = 0,
-      enable_if_t<
-          __is_assignable(First &, decltype(get<0>(declval<Other>()))) &&
-              __is_assignable(Second &, decltype(get<1>(declval<Other>()))),
-          int> = 0>
+      bool Yes = __is_assignable(First &, decltype(get<0>(declval<Other>()))) &&
+                 __is_assignable(Second &, decltype(get<1>(declval<Other>()))),
+      enable_if_t<Yes, int> = 0>
   constexpr pair &operator=(Other &&other) {
     first = get<0>(static_cast<Other &&>(other));
     second = get<1>(static_cast<Other &&>(other));
@@ -193,11 +192,11 @@ template <class First, class Second> struct pair {
             enable_if_t<detail::is_pair_like<remove_cvref_t<Other>> &&
                             !is_same_v<remove_cvref_t<Other>, pair>,
                         int> = 0,
-            enable_if_t<__is_assignable(const First &,
-                                        decltype(get<0>(declval<Other>()))) &&
-                            __is_assignable(const Second &,
-                                            decltype(get<1>(declval<Other>()))),
-                        int> = 0>
+            bool Yes = __is_assignable(const First &,
+                                       decltype(get<0>(declval<Other>()))) &&
+                       __is_assignable(const Second &,
+                                       decltype(get<1>(declval<Other>()))),
+            enable_if_t<Yes, int> = 0>
   constexpr const pair &operator=(Other &&other) const {
     first = get<0>(static_cast<Other &&>(other));
     second = get<1>(static_cast<Other &&>(other));

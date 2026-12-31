@@ -38,10 +38,11 @@ public:
                                      int> = 0>
   constexpr reverse_iterator(const reverse_iterator<Other> &other)
       : current(other.base()) {}
-  template <class Other, enable_if_t<!is_same_v<Other, It> &&
-                                         is_convertible_v<const Other &, It> &&
-                                         __is_assignable(It &, const Other &),
-                                     int> = 0>
+  template <class Other,
+            bool Yes = !is_same_v<Other, It> &&
+                       is_convertible_v<const Other &, It> &&
+                       __is_assignable(It &, const Other &),
+            enable_if_t<Yes, int> = 0>
   constexpr reverse_iterator &operator=(const reverse_iterator<Other> &other) {
     current = other.base();
     return *this;

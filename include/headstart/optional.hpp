@@ -151,8 +151,8 @@ constexpr auto swap(optional<T> &a,
 
 /// An optional with a copy of this value. The number keeps it out of
 /// make_optional<int &>(i), which means the next one.
-template <int = 0, class T,
-          enable_if_t<__is_constructible(decay_t<T>, T), int> = 0>
+template <int = 0, class T, bool Yes = __is_constructible(decay_t<T>, T),
+          enable_if_t<Yes, int> = 0>
 [[nodiscard]] constexpr optional<decay_t<T>> make_optional(T &&value) {
   return optional<decay_t<T>>(in_place, static_cast<T &&>(value));
 }

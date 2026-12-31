@@ -62,10 +62,11 @@ public:
                                      int> = 0>
   constexpr move_iterator(const move_iterator<Other> &other)
       : current_(other.base()) {}
-  template <class Other, enable_if_t<!is_same_v<Other, It> &&
-                                         is_convertible_v<const Other &, It> &&
-                                         __is_assignable(It &, const Other &),
-                                     int> = 0>
+  template <class Other,
+            bool Yes = !is_same_v<Other, It> &&
+                       is_convertible_v<const Other &, It> &&
+                       __is_assignable(It &, const Other &),
+            enable_if_t<Yes, int> = 0>
   constexpr move_iterator &operator=(const move_iterator<Other> &other) {
     current_ = other.base();
     return *this;

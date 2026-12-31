@@ -265,7 +265,8 @@ public:
       enable_if_t<!is_same_v<remove_cvref_t<U>, optional> &&
                       !(detail::is_scalar_type<T> && is_same_v<T, decay_t<U>>),
                   int> = 0,
-      enable_if_t<__is_constructible(T, U) && __is_assignable(T &, U), int> = 0>
+      bool Yes = __is_constructible(T, U) && __is_assignable(T &, U),
+      enable_if_t<Yes, int> = 0>
   constexpr optional &operator=(U &&from) {
     this->take(true, static_cast<U &&>(from));
     return *this;
@@ -391,13 +392,13 @@ public:
   }
   /// This optional, or what the function gives if it has no value.
   template <class F,
-            enable_if_t<__is_constructible(T, const T &) && is_invocable_v<F>,
-                        int> = 0>
+            bool Yes = is_invocable_v<F> && __is_constructible(T, const T &),
+            enable_if_t<Yes, int> = 0>
   constexpr optional or_else(F &&f) const & {
     return this->full ? *this : static_cast<F &&>(f)();
   }
-  template <class F,
-            enable_if_t<__is_constructible(T, T) && is_invocable_v<F>, int> = 0>
+  template <class F, bool Yes = is_invocable_v<F> && __is_constructible(T, T),
+            enable_if_t<Yes, int> = 0>
   constexpr optional or_else(F &&f) && {
     return this->full ? static_cast<optional &&>(*this)
                       : static_cast<F &&>(f)();

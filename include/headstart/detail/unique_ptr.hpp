@@ -189,7 +189,8 @@ public:
       : owner(other.release(), static_cast<E &&>(other.get_deleter())) {}
 
   template <class U, class E,
-            enable_if_t<fits<U, E> &&__is_assignable(D &, E &&), int> = 0>
+            bool Yes = fits<U, E> && __is_assignable(D &, E &&),
+            enable_if_t<Yes, int> = 0>
   HEADSTART_CONSTEXPR20 unique_ptr &
   operator=(unique_ptr<U, E> &&other) noexcept {
     reset(other.release());
@@ -271,7 +272,8 @@ public:
       : owner(other.release(), static_cast<E &&>(other.get_deleter())) {}
 
   template <class U, class E,
-            enable_if_t<fits<U, E> &&__is_assignable(D &, E &&), int> = 0>
+            bool Yes = fits<U, E> && __is_assignable(D &, E &&),
+            enable_if_t<Yes, int> = 0>
   HEADSTART_CONSTEXPR20 unique_ptr &
   operator=(unique_ptr<U, E> &&other) noexcept {
     this->replace(other.release());

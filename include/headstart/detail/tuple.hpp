@@ -65,8 +65,8 @@ public:
 
   /// The same as each of the constructors above, and every part that wants an
   /// allocator gets this one.
-  template <class Alloc, class... U,
-            enable_if_t<__is_constructible(tuple, U...), int> = 0>
+  template <class Alloc, class... U, bool Yes = __is_constructible(tuple, U...),
+            enable_if_t<Yes, int> = 0>
   constexpr explicit(!detail::is_implicit<void, tuple, U...>)
       tuple(allocator_arg_t, const Alloc &alloc, U &&...values)
       : parts(typename detail::tuple_source<tuple, U...>::type{},
