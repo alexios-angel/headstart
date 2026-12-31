@@ -176,6 +176,12 @@ class cartesian_product_view<First, V...>::iterator
     return ((headstart::get<I>(places_) == ranges::end(base<I>())) || ...);
   }
   template <size_t... I>
+  constexpr bool is_at(const iterator &other,
+                       index_sequence<I...> /*all*/) const {
+    return ((headstart::get<I>(places_) == headstart::get<I>(other.places_)) &&
+            ...);
+  }
+  template <size_t... I>
   constexpr bool has_empty(index_sequence<I...> /*others*/) const {
     return (ranges::empty(base<I + 1>()) || ...);
   }
@@ -315,7 +321,7 @@ public:
                                                  const iterator &b)
     requires equality_comparable<iterator_t<first>>
   {
-    return a.places_ == b.places_;
+    return a.is_at(b, all());
   }
   [[nodiscard]] friend constexpr bool operator==(const iterator &it,
                                                  default_sentinel_t) {
@@ -325,7 +331,7 @@ public:
                                                 const iterator &b)
     requires(strength == level::random_access)
   {
-    return a.places_ < b.places_;
+    return a - b < 0;
   }
 #if HEADSTART_SPACESHIP
   template <same_as<iterator> It>
