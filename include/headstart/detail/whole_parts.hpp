@@ -17,13 +17,14 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-/// x < y, where both may be a NaN. In a constant
-/// GCC 10 and 11 refuse the operator.
+/// x < y, where both may be a NaN. In a constant GCC 10 and 11 refuse the
+/// operator, and for Visual Studio a NaN is less than every number and every
+/// number less than a NaN. It is right about > and >=.
 template <class T> constexpr bool is_less(T x, T y) noexcept {
 #if HEADSTART_GCC == 10 || HEADSTART_GCC == 11
   return __builtin_isless(x, y);
 #else
-  return x < y;
+  return y > x;
 #endif
 }
 
@@ -344,7 +345,8 @@ template <class T> constexpr int find_kind(T value) noexcept {
 /// lerp(). Between numbers of opposite signs no step can get too large, and
 /// otherwise the last step holds the result inside.
 template <class T> constexpr T find_between(T a, T b, T part) noexcept {
-  if ((a <= 0 && b >= 0) || (a >= 0 && b <= 0)) {
+  // Not a <= 0, because a may be a NaN. See is_less().
+  if ((0 >= a && b >= 0) || (a >= 0 && 0 >= b)) {
     return (part * b) + ((1 - part) * a);
   }
   if (part == 1) {
@@ -352,9 +354,9 @@ template <class T> constexpr T find_between(T a, T b, T part) noexcept {
   }
   const T result = a + (part * (b - a));
   if ((part > 1) == (b > a)) {
-    return b < result ? result : b;
+    return detail::is_less(b, result) ? result : b;
   }
-  return result < b ? result : b;
+  return detail::is_less(result, b) ? result : b;
 }
 
 /// The digits of a text as a number: decimal, with 0x hexadecimal, and with 0

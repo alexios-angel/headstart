@@ -101,7 +101,7 @@ template <class T> class uniform_real_parameters : public two_parameters<T, T> {
 
 public:
   constexpr explicit uniform_real_parameters(T a = 0, T b = 1) : base(a, b) {
-    HEADSTART_EXPECT(a <= b && b - a <= (numeric_limits<T>::max)(),
+    HEADSTART_EXPECT(b >= a && (numeric_limits<T>::max)() >= b - a,
                      "a is larger than b, or too far away");
   }
   [[nodiscard]] constexpr T a() const { return this->first_number; }
