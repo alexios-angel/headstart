@@ -197,6 +197,8 @@ TEST(string, numbers_that_are_too_large) {
 
 namespace {
 /// Whether both libraries read the same from a text, or fail in the same way.
+/// After a failure the count stays as it was, but libc++'s stoi() writes it
+/// before it sees that a number is too large for an int.
 template <class Ours, class Theirs>
 bool same_answer(const std::string &text, int base, Ours ours, Theirs theirs) {
   hs::size_t count = 0;
@@ -208,7 +210,7 @@ bool same_answer(const std::string &text, int base, Ours ours, Theirs theirs) {
   const int std_error =
       std_error_of([&] { return std_value = theirs(text, &std_count, base); });
   const bool same =
-      error == std_error && count == std_count &&
+      error == std_error && count == (error == 0 ? std_count : 0) &&
       (value == std_value || (value != value && std_value != std_value));
   if (!same) {
     std::printf("\"%s\" with base %d is different\n", text.c_str(), base);

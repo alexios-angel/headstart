@@ -20,7 +20,7 @@ void compare_numbers(Ours ours, Std theirs, int count = 2000) {
   CHECK_EQ(different, 0);
 }
 
-template <class Ours, class Std> void compare_engine() {
+template <class Ours, class Std> void compare_with_numbers() {
   using number = typename Std::result_type;
   static_assert(std::is_same<typename Ours::result_type, number>::value, "");
   CHECK(Ours::min() == Std::min() && Ours::max() == Std::max());
@@ -29,9 +29,21 @@ template <class Ours, class Std> void compare_engine() {
     compare_numbers(Ours(static_cast<number>(seed)),
                     Std(static_cast<number>(seed)));
   }
+}
+template <class Ours, class Std> void compare_engine() {
+  compare_with_numbers<Ours, Std>();
   hs::seed_seq seeds{3, 1, 4, 1, 5, 9, 2, 6};
   std::seed_seq std_seeds{3, 1, 4, 1, 5, 9, 2, 6};
   compare_numbers(Ours(seeds), Std(std_seeds));
+}
+/// For engines with the modulus 0, which stands for all numbers of their type.
+/// libc++ divides by it when the seeds come from an object.
+template <class Ours, class Std> void compare_engine_of_all_numbers() {
+#ifdef _LIBCPP_VERSION
+  compare_with_numbers<Ours, Std>();
+#else
+  compare_engine<Ours, Std>();
+#endif
 }
 
 using u16 = std::uint16_t;
@@ -58,12 +70,13 @@ TEST(random, linear_engines_are_the_same_as_std) {
   // With seeds from an object libstdc++ cuts their sum to 16 bits too early.
   compare_numbers(hs::linear_congruential_engine<u16, 45, 7, 1009>(50000),
                   std::linear_congruential_engine<u16, 45, 7, 1009>(50000));
-  compare_engine<hs::linear_congruential_engine<u16, 25173, 13849, 0>,
-                 std::linear_congruential_engine<u16, 25173, 13849, 0>>();
-  compare_engine<
+  compare_engine_of_all_numbers<
+      hs::linear_congruential_engine<u16, 25173, 13849, 0>,
+      std::linear_congruential_engine<u16, 25173, 13849, 0>>();
+  compare_engine_of_all_numbers<
       hs::linear_congruential_engine<u32, 1664525, 1013904223, 0>,
       std::linear_congruential_engine<u32, 1664525, 1013904223, 0>>();
-  compare_engine<
+  compare_engine_of_all_numbers<
       hs::linear_congruential_engine<u64, 6364136223846793005, 11, 0>,
       std::linear_congruential_engine<u64, 6364136223846793005, 11, 0>>();
 }
