@@ -144,8 +144,9 @@ protected:
   /// Keeps a constructor out if the containers don't take this allocator. It is
   /// also there without one.
   template <class... A>
-  using if_fits =
-      enable_if_t<sizeof...(A) < 2 && (Rows::template takes<A> && ...), int>;
+  static constexpr bool fits =
+      sizeof...(A) < 2 && (Rows::template takes<A> && ...);
+  template <class... A> using if_fits = enable_if_t<fits<A...>, int>;
 
 public:
   using typename layers::const_iterator;
