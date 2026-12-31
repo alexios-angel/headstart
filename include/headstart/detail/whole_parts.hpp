@@ -377,15 +377,19 @@ constexpr uint64 read_payload(const char *text) noexcept {
 /// A NaN with a number in its lowest bits, where they can be reached. In a
 /// constant GCC 10 can't reach them.
 template <class T> constexpr T make_nan(const char *text) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    if (HEADSTART_GCC != 10 || !__builtin_is_constant_evaluated()) {
-      constexpr uint64 quiet = uint64{1} << (mantissa_bits<T> - 2U);
-      const uint64 bits = detail::read_payload(text) & (quiet - 1);
-      return detail::put_together<T>({bits + (3 * quiet), infinite_exponent<T>},
-                                     false);
-    }
+#if HEADSTART_GCC == 10
+  if (__builtin_is_constant_evaluated()) {
+    return not_a_number<T>;
   }
-  return not_a_number<T>;
+#endif
+  if constexpr (mantissa_bits<T> <= 53) {
+    constexpr uint64 quiet = uint64{1} << (mantissa_bits<T> - 2U);
+    const uint64 bits = detail::read_payload(text) & (quiet - 1);
+    return detail::put_together<T>({bits + (3 * quiet), infinite_exponent<T>},
+                                   false);
+  } else {
+    return not_a_number<T>;
+  }
 }
 
 } // namespace detail

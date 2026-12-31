@@ -489,8 +489,10 @@ protected:
   template <class... Args>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> emplace_at(spot at,
                                                         Args &&...args) {
-    if (is_unique && at.equal != nullptr) {
-      return {iterator(at.equal), false};
+    if constexpr (is_unique) {
+      if (at.equal != nullptr) {
+        return {iterator(at.equal), false};
+      }
     }
     make_room();
     links *const made =
@@ -531,16 +533,22 @@ private:
   }
   /// Whether an element is the first one with its key. Only that one is in the
   /// index.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 bool is_first(const links *at) const {
-    if (is_unique || at->before == nullptr) {
+  [[nodiscard]] HEADSTART_CONSTEXPR20 bool
+  is_first([[maybe_unused]] const links *at) const {
+    if constexpr (is_unique) {
       return true;
+    } else {
+      return at->before == nullptr || !have_same_key(at->before, at);
     }
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 bool have_same_key(const links *a,
+                                                         const links *b) const {
     if constexpr (keeps_hash) {
-      if (at->hash.bits != at->before->hash.bits) {
-        return true;
+      if (a->hash.bits != b->hash.bits) {
+        return false;
       }
     }
-    return !detail::truth(equal_(key_of(at->before), key_of(at)));
+    return detail::truth(equal_(key_of(a), key_of(b)));
   }
   /// The element behind all with the same key. This one is the first of them.
   [[nodiscard]] HEADSTART_CONSTEXPR20 links *behind_equal(links *at) const {
@@ -660,7 +668,7 @@ private:
     links *const next = one->after;
     bool is_free = true;
     if (entry.in != nullptr) {
-      if (!is_unique && next != nullptr && !is_first(next)) {
+      if (next != nullptr && !is_first(next)) {
         entry.in->place[entry.at] = next;
       } else {
         is_free = index::leave(entry);
@@ -674,8 +682,10 @@ private:
   }
   /// Puts a node there, or leaves it to its owner if another one is in the way.
   HEADSTART_CONSTEXPR20 pair<iterator, bool> link(spot at, node_type &made) {
-    if (is_unique && at.equal != nullptr) {
-      return {iterator(at.equal), false};
+    if constexpr (is_unique) {
+      if (at.equal != nullptr) {
+        return {iterator(at.equal), false};
+      }
     }
     make_room();
     return {iterator(put(at, made.take())), true};

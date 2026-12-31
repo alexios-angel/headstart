@@ -95,8 +95,10 @@ template <
     enable_if_t<detail::saturates<To> && detail::saturates<From>, int> = 0>
 [[nodiscard]] constexpr To saturating_cast(From value) noexcept {
   const bool is_negative = detail::has_sign<From> && value < 0;
-  if (is_negative && !detail::has_sign<To>) {
-    return To(0);
+  if constexpr (!detail::has_sign<To>) {
+    if (is_negative) {
+      return To(0);
+    }
   }
   const auto result = static_cast<To>(value);
   // It is the same number if it comes back unchanged with the same sign.

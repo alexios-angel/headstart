@@ -120,10 +120,12 @@ constexpr It place_first(It first, It last, Compare &less) {
 /// or -4. Then a processor guesses well, and large elements should rather stay
 /// where they are.
 template <bool Light, class It, class Compare>
-constexpr It place_pivot(It first, It last, int ups, Compare &less) {
-  constexpr bool may_stay = Light && !is_simple<iter_value<It>>;
-  if (may_stay && (ups == 4 || ups == -4)) {
-    return detail::place_first<false>(first, last, less);
+constexpr It place_pivot(It first, It last, [[maybe_unused]] int ups,
+                         Compare &less) {
+  if constexpr (Light && !is_simple<iter_value<It>>) {
+    if (ups == 4 || ups == -4) {
+      return detail::place_first<false>(first, last, less);
+    }
   }
   return detail::place_first<Light>(first, last, less);
 }

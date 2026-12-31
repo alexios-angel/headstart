@@ -48,7 +48,7 @@ constexpr void take_seeds(Seeds &seeds, UInt (&to)[Count]) {
   seeds.generate(row + 0, row + (Count * words));
   for (size_t i = 0; i < Count; ++i) {
     unsigned long long sum = row[i * words];
-    if (words > 1) {
+    if constexpr (words > 1) {
       sum |= static_cast<unsigned long long>(row[(i * words) + words - 1])
              << 32U;
     }
@@ -387,7 +387,7 @@ public:
                    : static_cast<uint_least32_t>(value % 2147483563));
     for (UInt &number : state_) {
       unsigned long long sum = source();
-      if (W > 32) {
+      if constexpr (W > 32) {
         sum |= static_cast<unsigned long long>(source()) << 32U;
       }
       number = static_cast<UInt>(sum) & max();
