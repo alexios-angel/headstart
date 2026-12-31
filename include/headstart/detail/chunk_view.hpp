@@ -19,12 +19,21 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace ranges {
 
+// Names for what each form takes. clang 11 and 12 end with a fault of their own
+// when they compare the concepts themselves to find the narrower form.
+namespace detail_chunk {
+template <class V> inline constexpr bool can_read = input_range<V> && view<V>;
+template <class V> inline constexpr bool can_reread = false;
+template <forward_range V> inline constexpr bool can_reread<V> = true;
+template <class V>
+concept source = can_read<V>;
+} // namespace detail_chunk
+
 /// Cuts a range into parts of the same size. The last one may be smaller.
 ///
 /// This one is for a range that is read once. All its iterators share one
 /// place, so a part is gone as soon as the next one begins.
-template <input_range V>
-  requires view<V>
+template <detail_chunk::source V>
 class chunk_view : public view_interface<chunk_view<V>> {
   class iterator;
   class part;
@@ -78,8 +87,7 @@ public:
 template <class R>
 chunk_view(R &&, range_difference_t<R>) -> chunk_view<views::all_t<R>>;
 
-template <input_range V>
-  requires view<V>
+template <detail_chunk::source V>
 class chunk_view<V>::iterator
     : public detail_walk::stepping<iterator, range_difference_t<V>,
                                    detail::level::input, detail::level::none> {
@@ -139,8 +147,7 @@ public:
 };
 
 /// The part that the iterator of the view is in.
-template <input_range V>
-  requires view<V>
+template <detail_chunk::source V>
 class chunk_view<V>::part : public view_interface<part> {
   chunk_view *parent_;
 
@@ -162,8 +169,7 @@ public:
   }
 };
 
-template <input_range V>
-  requires view<V>
+template <detail_chunk::source V>
 class chunk_view<V>::part_iterator
     : public detail_walk::stepping<part_iterator, range_difference_t<V>,
                                    detail::level::input, detail::level::none> {
@@ -231,8 +237,8 @@ public:
 
 /// The same for a range that can be read again: each part is a view of its
 /// own, and stays.
-template <forward_range V>
-  requires view<V>
+template <detail_chunk::source V>
+  requires detail_chunk::can_reread<V>
 class chunk_view<V> : public view_interface<chunk_view<V>> {
   // It is defined here, because clang 14 can't do that outside of a class that
   // stands for some types only.

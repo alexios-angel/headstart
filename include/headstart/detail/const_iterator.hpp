@@ -138,18 +138,27 @@ operator-(const End &end, const basic_const_iterator<It> &it) {
   return end - it.base();
 }
 
+namespace detail {
+/// Whether < works for them. It has a name, because clang 11 and 12 end with a
+/// fault of their own when they compare its concepts to choose an operator.
+template <class It, class Other> inline constexpr bool has_order_with = false;
+template <random_access_iterator It, class Other>
+inline constexpr bool has_order_with<It, Other> =
+    totally_ordered_with<It, Other>;
+} // namespace detail
+
 // NOLINTBEGIN(bugprone-macro-parentheses): the signs are operators.
 #define HEADSTART_CONST_ORDER(sign)                                            \
-  template <random_access_iterator It, class Other>                            \
+  template <class It, class Other>                                             \
     requires(!same_as<Other, basic_const_iterator<It>>) &&                     \
-            totally_ordered_with<It, Other>                                    \
+            detail::has_order_with<It, Other>                                  \
   [[nodiscard]] constexpr bool operator sign(                                  \
       const basic_const_iterator<It> &it, const Other &other) {                \
     return it.base() sign other;                                               \
   }                                                                            \
-  template <class Other, random_access_iterator It>                            \
+  template <class Other, class It>                                             \
     requires(!detail::is_basic_const<Other>) &&                                \
-            totally_ordered_with<It, Other>                                    \
+            detail::has_order_with<It, Other>                                  \
   [[nodiscard]] constexpr bool operator sign(                                  \
       const Other &other, const basic_const_iterator<It> &it) {                \
     return other sign it.base();                                               \
@@ -162,8 +171,8 @@ HEADSTART_CONST_ORDER(<=);
 HEADSTART_CONST_ORDER(>=);
 #undef HEADSTART_CONST_ORDER
 #if HEADSTART_SPACESHIP
-template <random_access_iterator It, class Other>
-  requires(!detail::is_basic_const<Other>) && totally_ordered_with<It, Other>
+template <class It, class Other>
+  requires(!detail::is_basic_const<Other>) && detail::has_order_with<It, Other>
 [[nodiscard]] constexpr auto operator<=>(const basic_const_iterator<It> &it,
                                          const Other &other)
     -> detail::three_way_of<It, Other> {
