@@ -1,7 +1,6 @@
 #include "check.hpp"
 #include "listed.hpp"
 
-#include <headstart/cstdint.hpp>
 #include <headstart/random.hpp>
 
 namespace hs = headstart;
@@ -120,10 +119,11 @@ CONSTEXPR_TEST(random, poisson_numbers) {
 // that of the numbers here, as clang turns no `long` in a list into another
 // one.
 CONSTEXPR_TEST(random, very_large_counts) {
-  CHECK(becomes(hs::poisson_distribution<hs::int64_t>(1e15),
+  using large = decltype(999999960145891);
+  CHECK(becomes(hs::poisson_distribution<large>(1e15),
                 {999999960145891, 999999982179056, 999999954677647,
                  999999981046271, 999999955304359, 1000000042644294}));
-  CHECK(becomes(hs::binomial_distribution<hs::int64_t>(1000000000000000, 0.3),
+  CHECK(becomes(hs::binomial_distribution<large>(1000000000000000, 0.3),
                 {299999981742472, 299999991834787, 299999979238501,
                  299999991315813, 299999979525464, 300000019535223}));
 }
