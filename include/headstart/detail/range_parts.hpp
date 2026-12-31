@@ -90,12 +90,12 @@ struct finds_last_word : for_word {
                                    const Calls &calls) {
     const auto same = calls.forth();
     if constexpr (bidirectional_iterator<A>) {
-      const A end = ranges::next(a, a_end);
+      const A goal = ranges::next(a, a_end);
       if (b == b_end) {
-        return {end, end};
+        return {goal, goal};
       }
       return detail_algorithms::as_range(
-          detail::find_last_word(a, end, b, b_end, same));
+          detail::find_last_word(a, goal, b, b_end, same));
     } else {
       if (b == b_end) {
         ranges::advance(a, a_end);
@@ -124,14 +124,14 @@ struct finds_run {
     identity same;
     const auto is_same = detail_algorithms::compose(f, by, same);
     const auto passes = [&](const It &it) { return is_same(*it, value); };
-    const auto end = detail_algorithms::end_of(first, last);
+    const auto goal = detail_algorithms::end_of(first, last);
     if constexpr (random_access_iterator<It> &&
-                  same_as<It, decay_t<decltype(end)>>) {
-      const It found = detail::find_run(first, end, count, passes);
-      return {found, found == end ? end : found + count};
+                  same_as<It, decay_t<decltype(goal)>>) {
+      const It found = detail::find_run(first, goal, count, passes);
+      return {found, found == goal ? goal : found + count};
     } else {
       return detail_algorithms::as_range(
-          detail::walk_to_run(first, end, count, passes));
+          detail::walk_to_run(first, goal, count, passes));
     }
   }
   template <forward_range R, class F = ranges::equal_to, class By = identity,

@@ -27,20 +27,20 @@ constexpr bool equal_parts(const tuple_parts<index_sequence<I...>, T...> &a,
 }
 /// Looks at one part of each and says whether the order is known now.
 template <class T, class U>
-constexpr bool decides(const T &a, const U &b, bool &is_less) {
-  is_less = static_cast<bool>(a < b);
-  return is_less || static_cast<bool>(b < a);
+constexpr bool decides(const T &a, const U &b, bool &is_first) {
+  is_first = static_cast<bool>(a < b);
+  return is_first || static_cast<bool>(b < a);
 }
 template <size_t... I, class... T, class... U>
 constexpr bool less_parts(const tuple_parts<index_sequence<I...>, T...> &a,
                           const tuple_parts<index_sequence<I...>, U...> &b) {
-  bool is_less = false;
+  bool is_first = false;
   static_cast<void>(
       (detail::decides(static_cast<const tuple_leaf<I, T> &>(a).value,
                        static_cast<const tuple_leaf<I, U> &>(b).value,
-                       is_less) ||
+                       is_first) ||
        ...));
-  return is_less;
+  return is_first;
 }
 } // namespace detail
 

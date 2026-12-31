@@ -646,14 +646,14 @@ private:
     if constexpr (keeps_hash) {
       made->hash = at.hash;
     }
-    const bool has_equal = !is_unique && at.equal != nullptr;
-    links *const before = has_equal ? at.equal : last_;
-    links *const after = has_equal ? before->after : nullptr;
+    const bool joins_equal = !is_unique && at.equal != nullptr;
+    links *const before = joins_equal ? at.equal : last_;
+    links *const after = joins_equal ? before->after : nullptr;
     made->before = before;
     made->after = after;
     (before != nullptr ? before->after : first_) = made;
     (after != nullptr ? after->before : last_) = made;
-    if (!has_equal) {
+    if (!joins_equal) {
       index_.enter(at.hash, made);
     }
     ++size_;

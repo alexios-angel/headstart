@@ -76,8 +76,8 @@ struct copies_back {
       indirectly_copyable<It, Out>;
   template <class It, class S, class Out>
   static constexpr in_out_result<It, Out> run(It first, const S &last, Out to) {
-    const It end = ranges::next(first, last);
-    return {end, headstart::copy_backward(first, end, to)};
+    const It goal = ranges::next(first, last);
+    return {goal, headstart::copy_backward(first, goal, to)};
   }
 };
 struct moves_back {
@@ -87,15 +87,15 @@ struct moves_back {
       indirectly_movable<It, Out>;
   template <class It, class S, class Out>
   static constexpr in_out_result<It, Out> run(It first, const S &last, Out to) {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     if constexpr (moves_plainly<It, It>) {
-      return {end, headstart::move_backward(first, end, to)};
+      return {goal, headstart::move_backward(first, goal, to)};
     } else {
-      for (It it = end; it != first;) {
+      for (It it = goal; it != first;) {
         --it;
         *--to = ranges::iter_move(it);
       }
-      return {end, to};
+      return {goal, to};
     }
   }
 };

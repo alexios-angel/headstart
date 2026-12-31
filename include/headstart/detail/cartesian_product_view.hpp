@@ -224,11 +224,11 @@ class cartesian_product_view<First, V...>::iterator
     if constexpr (I == 0) {
       at += static_cast<step>(n);
     } else if (n != 0) {
-      const auto begin = ranges::begin(base<I>());
-      const distance there = static_cast<distance>(at - begin) + n;
+      const auto from = ranges::begin(base<I>());
+      const distance there = static_cast<distance>(at - from) + n;
       const distance rest = there % size<I>();
       const distance round = rest < 0 ? rest + size<I>() : rest;
-      at = begin + static_cast<step>(round);
+      at = from + static_cast<step>(round);
       jump<I - 1>((there - round) / size<I>());
     }
   }
