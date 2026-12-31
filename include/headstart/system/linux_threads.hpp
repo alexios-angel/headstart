@@ -77,7 +77,7 @@ namespace detail::threads {
 
 HEADSTART_KEPT int begin(size_t *made, const void *, void *(*run)(void *),
                          void *with) {
-  start::nobody_joins.give_back_the_dead();
+  start::nobody_joins.give_back_the_dead(start::give_back);
   start::thread_state *const thread = start::make_thread();
   if (thread == nullptr) {
     return static_cast<int>(errc::resource_unavailable_try_again);

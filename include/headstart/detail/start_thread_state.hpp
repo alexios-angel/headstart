@@ -71,9 +71,6 @@ inline thread_state *state_of(size_t number) {
   return reinterpret_cast<thread_state *>(number);
 }
 
-/// Gives the stack of a thread that is over back to the system.
-inline void give_back(thread_state *thread);
-
 /// Threads that nobody will join. None of them can give its own stack back, so
 /// the next thread that begins does it for those that are over.
 class lone_threads {
@@ -84,14 +81,15 @@ public:
     newest_ = thread;
     lock_.unlock();
   }
-  void give_back_the_dead() {
+  /// The function gives the memory of one thread back to the system.
+  void give_back_the_dead(void (*give_back)(thread_state *)) {
     lock_.lock(atoms::no_end{});
     thread_state **link = &newest_;
     while (*link != nullptr) {
       thread_state *const thread = *link;
       if (__atomic_load_n(&thread->alive, __ATOMIC_ACQUIRE) == 0) {
         *link = thread->next;
-        start::give_back(thread);
+        give_back(thread);
       } else {
         link = &thread->next;
       }
