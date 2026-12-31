@@ -30,6 +30,11 @@ template <> inline constexpr int mantissa_bits<decltype(0.0bf16)> = 8;
 #if HEADSTART_GCC && defined(__STDCPP_FLOAT128_T__)
 template <> inline constexpr int mantissa_bits<_Float128> = 113;
 #endif
+/// The type that a processor's instructions take for a T of 24 or 53 bits. A
+/// long double has 53 where it is the same as a double, on macOS with arm64 for
+/// one.
+template <class T>
+using processor_float = conditional_t<mantissa_bits<T> == 24, float, double>;
 /// Whether a number is the sum of two doubles, as a long double of PowerPC. The
 /// compiler gives it 106 bits.
 template <class T> inline constexpr bool is_pair = mantissa_bits<T> == 106;

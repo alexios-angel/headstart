@@ -225,7 +225,7 @@ template <class T> constexpr T find_sqrt(T x) noexcept {
 #ifdef HEADSTART_ARCH_MATH
   if constexpr (mantissa_bits<T> == 24 || mantissa_bits<T> == 53) {
     if (!__builtin_is_constant_evaluated()) {
-      return arch::square_root(x);
+      return arch::square_root(processor_float<T>(x));
     }
   }
 #endif

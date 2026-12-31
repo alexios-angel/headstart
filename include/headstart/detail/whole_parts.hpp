@@ -253,7 +253,8 @@ template <class T> constexpr T multiply_and_add(T x, T y, T z) noexcept {
     // What a NaN looks like differs between processors.
     T result = not_a_number<T>;
     if (!__builtin_is_constant_evaluated()) {
-      result = detail::fuse(x, y, z);
+      using own = processor_float<T>;
+      result = detail::fuse(own(x), own(y), own(z));
     }
     if (!detail::is_nan(result)) {
       return result;
