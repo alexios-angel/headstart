@@ -1,6 +1,8 @@
 #include "check.hpp"
 #include "hard_numbers.hpp"
 
+#include <headstart/cmath.hpp>
+
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -175,7 +177,7 @@ constexpr void reads_nan(const char *text, int size, int length, double sign) {
   CHECK(result.ec == good);
   CHECK_EQ(static_cast<int>(result.ptr - text), length);
   CHECK(value != value);
-  CHECK_EQ(__builtin_copysign(1.0, value), sign);
+  CHECK_EQ(hs::copysign(1.0, value), sign);
 }
 CONSTEXPR_TEST(read_float, not_a_number) {
   reads_nan("nan", 3, 3, 1);

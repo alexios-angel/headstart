@@ -2,6 +2,7 @@
 #include "../kinds.hpp"
 
 #include <headstart/algorithm.hpp>
+#include <headstart/cmath.hpp>
 #include <headstart/functional.hpp>
 
 #include <algorithm>
@@ -104,7 +105,7 @@ CONSTEXPR_TEST(algorithm, sorts_both_zeros_stably) {
       kinds::holds(row, {-2., -1., -0.5, 0., 0., 0., 0., 0., 0., 0.5, 1., 2.}));
   const bool is_negative[] = {true, false, false, true, false, true};
   for (int i = 0; i < 6; ++i) {
-    CHECK_EQ(__builtin_copysign(1.0, row[i + 3]) < 0, is_negative[i]);
+    CHECK_EQ(hs::signbit(row[i + 3]), is_negative[i]);
   }
 }
 TEST(algorithm, sorts_every_size_stably) { // Too many steps for a constant.

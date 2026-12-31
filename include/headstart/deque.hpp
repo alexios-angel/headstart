@@ -206,7 +206,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
     const bool ends_page = left_on_page(end_) <= 1;
-    if (__builtin_expect(ends_page, 0)) {
+    if (HEADSTART_RARELY(ends_page)) {
       make_room_behind(1);
     }
     T *const made = end_.at;
@@ -222,7 +222,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_front(Args &&...args) {
     const bool begins_page = room_in_front() == 0;
-    if (__builtin_expect(begins_page, 0)) {
+    if (HEADSTART_RARELY(begins_page)) {
       make_room_in_front(1);
     }
     T *const made = begins_page ? first_.away(-1).at : first_.at - 1;

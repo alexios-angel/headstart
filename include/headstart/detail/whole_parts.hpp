@@ -27,20 +27,6 @@ template <class T> constexpr bool is_less(T x, T y) noexcept {
 #endif
 }
 
-template <class T> constexpr T absolute(T value) noexcept {
-#if !HEADSTART_MSVC
-  if constexpr (is_same_v<T, double>) {
-    return __builtin_fabs(value);
-  } else if constexpr (is_same_v<T, float>) {
-    return __builtin_fabsf(value);
-  } else if constexpr (is_same_v<T, long double>) {
-    return __builtin_fabsl(value);
-  } else
-#endif
-  {
-    return detail::is_negative(value) ? -value : value;
-  }
-}
 /// The first number with the sign of the second.
 template <class T> constexpr T with_sign_of(T value, T sign) noexcept {
 #if !HEADSTART_MSVC

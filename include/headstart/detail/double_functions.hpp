@@ -65,7 +65,7 @@ template <class T>
 HEADSTART_ALWAYS_INLINE bool round_both(double lower, double upper,
                                         T &result) noexcept {
   if constexpr (mantissa_bits<T> < 53) {
-    const double step = __builtin_fabs(upper) * 0x1p-52;
+    const double step = detail::absolute(upper) * 0x1p-52;
     lower -= step;
     upper += step;
   }
@@ -214,17 +214,18 @@ HEADSTART_ALWAYS_INLINE bool pow_in_doubles(double x, double y, double y_half,
   const double half = detail::upper_half(log.high);
   const double first = y_half * half;
   // This is false for a NaN, too.
-  if (!(__builtin_fabs(first) < (mantissa_bits<T> == 53 ? 512 : 64))) {
+  if (!(detail::absolute(first) < (mantissa_bits<T> == 53 ? 512 : 64))) {
     return false;
   }
-  return detail::raise_e<T>(
-      y * log.high,
-      {
-          first,
-          (y - y_half) * half,
-          y * (((log.high - half) + log.low) + log.last),
-      },
-      Large ? 0x1.44p-61 + (__builtin_fabs(y) * 0x1p-68) : 0x1.62p-61, result);
+  return detail::raise_e<T>(y * log.high,
+                            {
+                                first,
+                                (y - y_half) * half,
+                                y * (((log.high - half) + log.low) + log.last),
+                            },
+                            Large ? 0x1.44p-61 + (detail::absolute(y) * 0x1p-68)
+                                  : 0x1.62p-61,
+                            result);
 }
 
 /// sin(r) - r, where r is at most pi / 1024. It is off by 1 / 2^73.
@@ -268,7 +269,7 @@ template <class T>
 HEADSTART_ALWAYS_INLINE bool sin_in_doubles(T x, uint64 more,
                                             T &result) noexcept {
   const double number = x;
-  if (!(__builtin_fabs(number) < 1024)) {
+  if (!(detail::absolute(number) < 1024)) {
     return false;
   }
   const double shifted = (number * 0x1.45f306dc9c883p+7) + 0x1.8p52;
