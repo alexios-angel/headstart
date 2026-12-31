@@ -165,7 +165,12 @@ CONSTEXPR_TEST(cstring, explains_errors) {
   CHECK(hs::strcmp(hs::strerror(0), "No error") == 0);
   for (const meaning &each : meanings) {
     const auto code = static_cast<int>(each.code);
-    const bool is_shared = code == 11 || code == 35 || code == 95; // by two
+    // Two names of one error in Linux, whose texts all systems have.
+    const bool is_shared =
+        each.code == hs::errc::not_supported ||
+        each.code == hs::errc::operation_not_supported ||
+        each.code == hs::errc::operation_would_block ||
+        each.code == hs::errc::resource_unavailable_try_again;
     CHECK(is_shared || hs::strcmp(hs::strerror(code), each.text) == 0);
   }
   CHECK(hs::strcmp(hs::strerror(2), "No such file or directory") == 0);

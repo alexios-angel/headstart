@@ -23,7 +23,9 @@ static_assert(looks_like_std<int>);
 static_assert(looks_like_std<long long>);
 static_assert(looks_like_std<double>);
 static_assert(looks_like_std<void *>);
+#ifdef __GLIBCXX__ // libc++ makes it as large as the next number
 static_assert(looks_like_std<three_bytes>);
+#endif
 
 using number = hs::atomic<int>;
 static_assert(hs::is_same_v<number::value_type, int>);

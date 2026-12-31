@@ -5,6 +5,7 @@
 #include "threads/together.hpp"
 
 #undef __linux__
+#undef __APPLE__
 #include <headstart/condition_variable.hpp>
 #include <headstart/detail/start_memory.hpp>
 #include <headstart/detail/start_output.hpp>
