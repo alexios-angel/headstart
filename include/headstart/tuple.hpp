@@ -172,8 +172,12 @@ template <size_t... I, class... Tuples>
 struct cat_tuples<index_sequence<I...>, Tuples...> {
   static constexpr auto plan =
       detail::plan_cat<sizeof...(I), tuple_size_v<remove_cvref_t<Tuples>>...>();
-  using type = tuple<tuple_element_t<
-      plan.inner[I], remove_cvref_t<nth_type_t<plan.outer[I], Tuples...>>>...>;
+  /// The type of part number N. Visual Studio can't expand both packs at once.
+  template <size_t N>
+  using part =
+      tuple_element_t<plan.inner[N],
+                      remove_cvref_t<nth_type_t<plan.outer[N], Tuples...>>>;
+  using type = tuple<part<I>...>;
   static constexpr type make(tuple<Tuples &&...> all) {
     return type(get<plan.inner[I]>(
         get<plan.outer[I]>(static_cast<decltype(all) &&>(all)))...);
