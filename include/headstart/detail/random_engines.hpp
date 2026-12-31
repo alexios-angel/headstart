@@ -410,7 +410,7 @@ public:
     const UInt from = state_[next_ < S ? next_ + R - S : next_ - S];
     const UInt less = state_[next_];
     const auto result =
-        static_cast<UInt>(from - less - (carry_ ? 1U : 0U)) & max();
+        static_cast<UInt>(0U + from - less - (carry_ ? 1U : 0U)) & max();
     // The sum only fits if there is a bit to spare.
     carry_ = W < sizeof(UInt) * 8 ? from < less + (carry_ ? 1U : 0U)
              : carry_             ? from <= less
