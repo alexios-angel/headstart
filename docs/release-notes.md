@@ -1,8 +1,11 @@
 # Release notes
 
-## 0.1.0, not released yet
+## 0.1.0
 
 The first version. [status.md](status.md) lists what it has.
+
+- It works on Linux and macOS. **Visual Studio can't compile it yet**, and on Windows only clang was
+  tried, with programs that have no library.
 
 - `sin`, `exp`, `pow` and all others of `<cmath>` work in a constant, and return the number that is
   nearest to the exact result. The C library's functions are off by one unit in the last place at
@@ -20,7 +23,8 @@ The first version. [status.md](status.md) lists what it has.
   | System | Processor | Flags of the linker | Tried |
   |---|---|---|---|
   | Linux | x86-64 | `-nostdlib -static` | ran for real |
-  | Linux | arm64, ppc64le, riscv64, s390x | `-nostdlib -static` | ran in QEMU |
+  | Linux | arm64 | `-nostdlib -static` | ran for real |
+  | Linux | ppc64le, riscv64, s390x | `-nostdlib -static` | ran in QEMU |
   | Linux | i386 | `-nostdlib -static`, and `-lgcc` behind the files | ran for real |
   | Linux | armv7 | the same | ran in QEMU |
   | Windows | x86-64 | `-nostdlib -Wl,/subsystem:console -lkernel32` | ran in wine |
@@ -50,7 +54,7 @@ The first version. [status.md](status.md) lists what it has.
   each line at once.
 - `<atomic>` works for every type whose bytes can be copied, and no program has to be linked with
   libatomic.
-  - Only x86-64 was tried on a real processor. On arm64 and all others it has only run in QEMU so
+  - Its tests ran on real processors of x86-64 and arm64. On all others they have only run in QEMU so
     far, which can't show every mistake in the order of what other threads see.
 - An `exception_ptr` keeps the same exceptions as std's, so a handler may use either. A program
   without a C++ library doesn't have it.
@@ -65,13 +69,12 @@ The first version. [status.md](status.md) lists what it has.
   names what it waits for.
   - A wait with an end takes any duration and point in time that has the members of those in
     `<chrono>`, so also those of `std`.
-  - As with `<atomic>`, only x86-64 was tried on a real processor.
+  - As with `<atomic>`, only x86-64 and arm64 were tried on a real processor.
   - Only on Linux, Windows and macOS with x86-64 or arm64, and on Linux with i386, armv7, ppc64le,
     riscv64 or s390x, does a thread sleep while it waits, and only there does a wait with an end
     last as long as it says. Elsewhere it looks again and again, for a time that has nothing to do
     with a clock.
-  - What asks Windows was only built by clang and has only run in wine so far, for x86-64. What asks
-    macOS was only linked, for arm64, and has never run.
+  - What asks Windows was only built by clang and has only run in wine so far, for x86-64.
   - On macOS a thread falls asleep in `__ulock_wait()`, which Apple's manual doesn't describe. Apple
     may refuse a program for its store because of that.
   - `native_handle()` is missing. The locks are Headstart's own and not those of a C library.
@@ -81,10 +84,10 @@ The first version. [status.md](status.md) lists what it has.
   a token to stop.
 - `<thread>` begins threads of the system. A constant has only one thread, so a new one does its
   work at once there. One that waits for something that comes later is an error.
-  - Threads were tried for real on Linux with x86-64, and with i386 in programs without a C library.
-    Its other processors ran in QEMU. On Windows threads have only run in wine, in a program without
-    a C library. What macOS is asked for was only linked. With cl.exe or 32 bits no thread can begin
-    on Windows yet: the constructor throws a `system_error`.
+  - Threads were tried for real on Linux with x86-64 and arm64, and on macOS with arm64. Linux's other
+    processors ran in QEMU. On Windows threads have only run in wine, in a program without a C
+    library. With 32 bits no thread can begin on Windows yet: the constructor throws a
+    `system_error`.
   - The numbers of threads have no `formatter`, because there is no `<format>` yet.
 - `<system_error>` works in a constant since C++20.
 - `ranges::fold_left_first`, `fold_left_first_with_iter` and `fold_right_last` need C++23, as in

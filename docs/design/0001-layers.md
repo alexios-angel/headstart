@@ -5,7 +5,7 @@
 A header of the usual standard libraries reads tens of thousands of lines, because each one builds
 on many others. They need a libc, and much of what they do can't happen in a constant. Headstart
 has to be quick to compile, free of anything below it, and usable in constants, with GCC 10,
-clang 11, MSVC 14.28 and everything newer.
+clang 11, Xcode 16 and everything newer.
 
 ## Layers
 

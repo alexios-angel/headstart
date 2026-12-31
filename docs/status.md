@@ -72,24 +72,29 @@ Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`
 
 ## What it doesn't reach yet
 
-Each goal got a limit before the first line was written. A program outside of this repository
-measures them. For commit 6159028 it said that 15 of 28 limits are kept. These are the others:
+**Visual Studio can't compile Headstart yet.** The code was written with MSVC 14.28 in mind, and CI
+has tried it with 14.29 and 14.4: most files fail. There are no atomics for it, its name for the
+processor isn't known, and some templates are too much for it. Whoever wants to help can start CI's
+two jobs for it by hand, see [AGENTS.md](../AGENTS.md).
+
+Each goal got a limit before the first line was written, and a program outside of this repository
+measures them on Linux. On 30 December 2026 it said that 17 of 28 limits are kept. That was before
+the views of C++23, the flat containers, the distributions of `<random>` and `<thread>` came in.
+These are the others:
 
 | goal | measured | limit | why |
 |---|---|---|---|
 | the header that costs most, as a share of std's | 0.85 | 0.5 | `<cstring>`. std's has only declarations there, ours has the code that works in a constant. |
-| headers that need one of std's: what they cost on top | 45.2 million instructions | 45 | |
 | ten programs: time to compile, as a share of std's | 4.76 | 0.5 | Two need `<chrono>` and `<format>` and count ten times. The other eight take about half without optimization and two thirds with `-O2`. |
-| operations that are slower than with std | 100 | 0 | 90 need `<random>` or `<format>`. The ten others are `push_back`, `resize`, copies of small vectors and clang's `find` in numbers. |
-| groups of fast operations: times as fast as std | 1.36 | 1.5 | With GCC alone it is 1.70. |
-| constexpr functions in C++17 | 88.4 % | 90 % | Most of the others need memory or a destructor in a constant. |
-| tests of libc++ that fail without a reason that is written down | 714 of 4,128 | 0 | More than half are about views. |
-| random programs that agree with std | 8 of 10 | 10 | `<format>` is missing. In `<cmath>` 15,735 of 11,400,000 results differ. MPFR says for each of them that ours is the nearest number. |
+| operations that are slower than with std | 98 | 0 | Nearly all of them were missing then: they need `<random>` or `<format>`, and count as slower. The rest are `push_back`, `resize`, copies of small vectors and clang's `find` in numbers. |
+| groups of fast operations: times as fast as std | 1.35 | 1.5 | |
+| constexpr functions in C++17 | 89.6 % | 90 % | Most of the others need memory or a destructor in a constant. |
+| tests of libc++ that fail without a reason that is written down | 553 of 4,128 | 0 | More than half were about views that are there now. |
+| random programs that agree with std | 8 of 10 | 10 | `<format>` is missing. In `<cmath>` one result in 700 differs. MPFR says for each of them that ours is the nearest number. |
 | tasks in constants that keep to the usual limits | 76 of 80 | 80 | `<format>` |
 | big inputs: longest time to compile | 120 s | 30 s | `<format>` counts as 120 s. |
 | big inputs: most memory | 6.2 GB | 1 GB | GCC needs it for a map made of 5,000 pairs. It needs as much for std's. |
 | the weakest part of the score for maintenance | 0.47 | 0.5 | The program sees fewer comments above declarations than there are. |
-| tests of one area after a change to its header | 15.4 s | 10 s | Other programs ran beside it. |
 
 ## Known faults
 
