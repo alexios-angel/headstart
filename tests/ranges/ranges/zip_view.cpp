@@ -152,7 +152,7 @@ static_assert(same_as<decltype(hr::zip_view(hs::declval<int (&)[2]>())),
 #if HEADSTART_ASKS_STD
 static_assert(std::random_access_iterator<place>);
 #endif
-#if HEADSTART_ASKS_STD && __cpp_lib_ranges_zip
+#if HEADSTART_ASKS_STD && HEADSTART_STD_MAKES_TUPLES && __cpp_lib_ranges_zip
 template <class... It> consteval bool is_like_std() {
   return like_std::have_alike_parts<
       hr::zip_view<hr::subrange<It>...>,

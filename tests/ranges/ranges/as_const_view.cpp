@@ -1,6 +1,7 @@
 // The same elements, but only to read them.
 // needs: c++20
 #include "../../algorithms/kinds.hpp"
+#include "like_std.hpp"
 
 #include <headstart/array.hpp>
 #include <headstart/ranges.hpp>
@@ -8,7 +9,7 @@
 #include <headstart/string_view.hpp>
 #include <headstart/utility.hpp>
 
-#include <ranges>
+#include <array>
 
 namespace hs = headstart;
 namespace hr = headstart::ranges;
@@ -120,7 +121,7 @@ CONSTEXPR_TEST(ranges, every_view_has_cbegin_and_cend) {
   CHECK(odd.cend() == odd.end());
 }
 
-#if __cpp_lib_ranges_as_const
+#if HEADSTART_ASKS_STD && __cpp_lib_ranges_as_const
 template <class R>
 using seen_by_std = decltype(std::views::as_const(std::declval<R>()));
 /// Whether both libraries choose the same kind of view for a range of theirs.

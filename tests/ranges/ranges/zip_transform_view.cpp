@@ -114,7 +114,7 @@ static_assert(
     same_as<decltype(hr::zip_transform_view(sum(), numbers(), numbers())),
             hr::zip_transform_view<sum, numbers, numbers>>);
 
-#if HEADSTART_ASKS_STD && __cpp_lib_ranges_zip
+#if HEADSTART_ASKS_STD && HEADSTART_STD_MAKES_TUPLES && __cpp_lib_ranges_zip
 template <class F, class... It> consteval bool is_like_std() {
   return like_std::are_alike<
       hr::zip_transform_view<F, hr::subrange<It>...>,
