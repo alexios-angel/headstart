@@ -180,9 +180,14 @@ extern "C" __declspec(noreturn) void __fastfail(unsigned);
 #define HEADSTART_ALWAYS_INLINE __forceinline
 #define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #define HEADSTART_TAG(name)
+// Visual Studio 2019 can't even read the question, because it has a keyword in
+// it. So this is no single condition with &&.
+#if HEADSTART_MSVC >= 1930
 #if __has_cpp_attribute(msvc::constexpr)
 #define HEADSTART_MSVC_CONSTEXPR [[msvc::constexpr]]
-#else
+#endif
+#endif
+#ifndef HEADSTART_MSVC_CONSTEXPR
 #define HEADSTART_MSVC_CONSTEXPR
 #endif
 #else
