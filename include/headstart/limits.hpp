@@ -90,7 +90,11 @@ struct limits_of<T, true, false> : limits_of<T, false, false> {
     }
   }
   [[nodiscard]] static constexpr T(min)() noexcept {
-    return is_signed ? static_cast<T>(-(max)() - 1) : static_cast<T>(0);
+    if constexpr (is_signed) {
+      return static_cast<T>(-(max)() - 1);
+    } else {
+      return static_cast<T>(0);
+    }
   }
   [[nodiscard]] static constexpr T lowest() noexcept { return (min)(); }
 };

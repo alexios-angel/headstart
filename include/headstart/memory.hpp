@@ -31,7 +31,8 @@ template <size_t N, class T>
 /// in there, and takes the bytes in between off the room.
 inline void *align(size_t alignment, size_t bytes, void *&pointer,
                    size_t &room) noexcept {
-  const size_t skipped = -reinterpret_cast<size_t>(pointer) & (alignment - 1);
+  const size_t skipped =
+      (0 - reinterpret_cast<size_t>(pointer)) & (alignment - 1);
   if (room < skipped || room - skipped < bytes) {
     return nullptr;
   }
