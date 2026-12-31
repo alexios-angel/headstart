@@ -13,7 +13,8 @@ template <class D, hs::size_t Count>
 constexpr bool makes(D distribution, const double (&parts)[Count],
                      typename D::result_type expected) {
   listed_parts random{parts};
-  return distribution(random) == expected && random.next == parts + Count;
+  return is_promised(distribution(random), expected) &&
+         random.next == parts + Count;
 }
 
 } // namespace

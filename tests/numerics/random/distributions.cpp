@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "listed.hpp"
 
 #include <headstart/cstdint.hpp>
 #include <headstart/random.hpp>
@@ -13,7 +14,7 @@ constexpr bool becomes(D distribution,
                        const typename D::result_type (&numbers)[Count]) {
   hs::mt19937 random;
   for (const auto number : numbers) {
-    if (distribution(random) != number) {
+    if (!is_promised(distribution(random), number)) {
       return false;
     }
   }

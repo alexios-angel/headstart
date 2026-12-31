@@ -1,6 +1,8 @@
 #ifndef HEADSTART_TESTS_NUMERICS_RANDOM_LISTED_HPP
 #define HEADSTART_TESTS_NUMERICS_RANDOM_LISTED_HPP
 
+#include <headstart/type_traits.hpp>
+
 /// \file
 /// Generators whose numbers a test can choose.
 
@@ -23,5 +25,17 @@ struct listed_parts {
   }
   const double *next;
 };
+
+/// Whether a distribution gave the number that it always gives. i386 calculates
+/// with more digits than a double has, so there the last ones may differ.
+template <class T> constexpr bool is_promised(T number, T expected) {
+#if defined(__FLT_EVAL_METHOD__) && __FLT_EVAL_METHOD__ == 2
+  if constexpr (headstart::is_floating_point_v<T>) {
+    const T off = number < expected ? expected - number : number - expected;
+    return off <= (expected < 0 ? -expected : expected) * T(1e-13);
+  }
+#endif
+  return number == expected;
+}
 
 #endif

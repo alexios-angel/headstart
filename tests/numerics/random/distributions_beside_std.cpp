@@ -31,11 +31,14 @@ int count_different(Ours ours, Std theirs, double tolerance) {
   // Both have taken as many numbers.
   return random() == std_random() ? different : 2000;
 }
-/// With generators of 32 and of 64 random bits, and one of other numbers.
+/// With generators of 32 and of 64 random bits, and one of other numbers. For
+/// 64 bits libstdc++ goes another way where it has no __int128.
 template <class Ours, class Std> void compare_whole(Ours ours, Std theirs) {
   CHECK_EQ((count_different<hs::mt19937, std::mt19937>(ours, theirs, 0)), 0);
+#ifdef __SIZEOF_INT128__
   CHECK_EQ((count_different<hs::mt19937_64, std::mt19937_64>(ours, theirs, 0)),
            0);
+#endif
   CHECK_EQ(
       (count_different<hs::minstd_rand, std::minstd_rand>(ours, theirs, 0)), 0);
 }
