@@ -445,7 +445,9 @@ private:
     const letter_read first = detail::read_letter(at_, end_);
     if (end_ - at_ > first.units && is_align(at_[first.units])) {
       need(first.good && *at_ != '{', the_fill_is_no_character);
-      for (int i = 0; i < first.units; ++i) {
+      // No character has more units than that, but GCC 16 doesn't know it.
+      constexpr int most = sizeof(spec.fill) / sizeof(Char);
+      for (int i = 0; i < first.units && i < most; ++i) {
         spec.fill[i] = *at_++;
       }
       spec.fill_size = static_cast<unsigned char>(first.units);
