@@ -23,10 +23,11 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-// Say to a constructor that there is no content yet, or that a function gives
-// it.
+// Say to a constructor that there is no content yet, or that a function or
+// another object gives it.
 struct unmade {};
 struct from_call {};
+struct from_other {};
 
 /// Whether a union is changed by writing all of it, which is possible in
 /// constants of C++17, too.
@@ -148,7 +149,8 @@ template <class... T> struct members_of {
                              (__is_trivially_assignable(T &, T) && ...));
 };
 
-/// The Base with all its layers.
+/// What ends the content goes around all other layers. If a copy throws, the
+/// layers below it end, and there is no content yet that one could end.
 template <class Base, class Members, bool = Members::all_end>
 struct with_members {
   using ends = Base;
@@ -159,7 +161,7 @@ template <class Base, class Members> struct with_members<Base, Members, false> {
 // A type that can't be copied or moved is so without a layer, but its
 // assignment has to be taken away where the bytes alone would allow it.
 template <class Base, class Members>
-using special_members = typename add_layer<Members::move_assign>::template to<
+using copied_and_moved = typename add_layer<Members::move_assign>::template to<
     move_assigning,
     typename add_layer<Members::copy_assign>::template to<
         copy_assigning,
@@ -169,12 +171,14 @@ using special_members = typename add_layer<Members::move_assign>::template to<
                 moving,
                 typename add_layer<
                     Members::copy == way::never ? way::bytes : Members::copy>::
-                    template to<copying,
-                                typename with_members<Base, Members>::ends,
-                                Members::copy>,
+                    template to<copying, Base, Members::copy>,
                 Members::move>,
         Members::copy_assign>,
     Members::move_assign>;
+/// The Base with all its layers.
+template <class Base, class Members>
+using special_members =
+    typename with_members<copied_and_moved<Base, Members>, Members>::ends;
 
 } // namespace detail
 } // namespace HEADSTART_ABI

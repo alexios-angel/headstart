@@ -5,6 +5,10 @@
 - An `unordered_multiset` or `unordered_multimap` that is moved to another allocator keeps equal keys
   together. In 0.1.0 it can lose track of them if a key changes when it is moved away, as a string
   does. After such elements are erased, a search for their key reads memory that was given back.
+- If the copy of a value or of an error throws, for instance because there is no memory, a new
+  `expected` ends nothing. In 0.1.0 it ends a value that was never made, so a `pair` of two strings
+  can give the memory of the first one back twice. The same goes for a move that throws and for an
+  `expected` of other types.
 - A string that is made from two iterators or a range gives its memory back if one of them throws. In
   0.1.0 that memory is lost.
 - In a program without a C library on Linux, a thread doesn't begin if the system has no memory to
