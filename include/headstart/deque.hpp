@@ -2,10 +2,10 @@
 #define HEADSTART_DEQUE_HPP
 
 #include "detail/allocator_rows.hpp"
+#include "detail/container_layers.hpp"
 #include "detail/copy.hpp"
 #include "detail/fill.hpp"
 #include "detail/from_range.hpp"
-#include "detail/front_sequence.hpp"
 #include "detail/page_iterator.hpp"
 #include "detail/pmr.hpp"
 #include "detail/rotate.hpp"
@@ -21,115 +21,46 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 
-/// Elements in a row that grows at both ends.
-///
-///     hs::deque<int> line{2, 3};
-///     line.push_front(1);
-///     line.push_back(4);
-///
-/// They are on pages, see page_iterator.hpp. An element that comes to an end
-/// moves no other one, so a pointer to an element stays right. If it comes
-/// between others, those on the shorter side make way.
-template <class T, class Alloc = allocator<T>>
-class deque
-    : public detail::front_sequence<
-          detail::sequence<deque<T, Alloc>, T, Alloc, detail::page_iterator<T>,
-                           detail::page_iterator<const T>>> {
-  using base = detail::front_sequence<
-      detail::sequence<deque, T, Alloc, detail::page_iterator<T>,
-                       detail::page_iterator<const T>>>;
+namespace detail {
+
+/// What is special about a deque: where its elements are, and how they come and
+/// go. container_layers.hpp adds what all sequences have.
+template <class T, class Alloc> class deque_elements {
   using traits = allocator_traits<Alloc>;
   using slot_alloc = typename traits::template rebind_alloc<T *>;
   using slot_traits = allocator_traits<slot_alloc>;
-  using row = detail::growing_row<Alloc, T>;
-  using spot = detail::page_place<T>;
-  template <class, class, class, class, class> friend class detail::container;
-  template <class, class, class, class, class> friend class detail::sequence;
-  template <class> friend class detail::front_sequence;
   static_assert(is_same_v<typename traits::value_type, T>,
                 "the allocator of a deque<T> is one for T");
 
 public:
-  using typename base::const_iterator;
-  using typename base::iterator;
-  using typename base::pointer;
-  using typename base::size_type;
-  /// Nothing points into the deque itself, so its bytes can go elsewhere.
-  using headstart_moves_as_bytes =
-      conditional_t<__is_trivially_copyable(Alloc), deque, void>;
+  using value_type = T;
+  using reference = T &;
+  using const_reference = const T &;
+  using iterator = page_iterator<T>;
+  using const_iterator = page_iterator<const T>;
+  using reverse_iterator = headstart::reverse_iterator<iterator>;
+  using const_reverse_iterator = headstart::reverse_iterator<const_iterator>;
+  using allocator_type = Alloc;
+  using size_type = typename traits::size_type;
+  using difference_type = typename traits::difference_type;
+  using pointer = typename traits::pointer;
+  using const_pointer = typename traits::const_pointer;
 
-  /// An empty deque has no memory.
-  template <class A = Alloc, detail::if_begin<A> = 0>
-  HEADSTART_CONSTEXPR20 deque() noexcept(is_nothrow_constructible_v<Alloc>)
+  template <class A = Alloc, if_begin<A> = 0>
+  HEADSTART_CONSTEXPR20
+  deque_elements() noexcept(is_nothrow_constructible_v<Alloc>)
       : alloc_() {}
-  explicit HEADSTART_CONSTEXPR20 deque(const Alloc &alloc) noexcept
+  HEADSTART_CONSTEXPR20 deque_elements(const Alloc &alloc) noexcept
       : alloc_(alloc) {}
-  /// This many elements, made of nothing. Numbers are 0.
-  explicit HEADSTART_CONSTEXPR20 deque(size_type count,
-                                       const Alloc &alloc = Alloc())
-      : deque(alloc) {
-    resize(count);
+  HEADSTART_CONSTEXPR20 deque_elements(deque_elements &&other) noexcept
+      : first_(other.first_), end_(other.end_), slots_(other.slots_),
+        slot_count_(other.slot_count_),
+        alloc_(static_cast<Alloc &&>(other.alloc_)) {
+    other.forget();
   }
-  /// This many copies of one value.
-  // The count isn't a size_type for the same reason as in a vector.
-  HEADSTART_CONSTEXPR20 deque(size_t count, const T &value,
-                              const Alloc &alloc = Alloc())
-      : deque(alloc) {
-    resize(count, value);
-  }
-  /// Copies of the elements from the first to the last.
-  template <class From, detail::if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 deque(From first, From last,
-                              const Alloc &alloc = Alloc())
-      : deque(alloc) {
-    append_from(first, last);
-  }
-  HEADSTART_CONSTEXPR20 deque(std::initializer_list<T> list,
-                              const Alloc &alloc = Alloc())
-      : deque(list.begin(), list.end(), alloc) {}
-  /// Copies of the elements of a range.
-  template <class Range, detail::if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 deque(from_range_t /*tag*/, Range &&range,
-                              const Alloc &alloc = Alloc())
-      : deque(alloc) {
-    append_from(headstart::begin(range), headstart::end(range));
-  }
+  deque_elements(const deque_elements &) = delete;
+  deque_elements &operator=(const deque_elements &) = delete;
 
-  HEADSTART_CONSTEXPR20 deque(const deque &other)
-      : deque(other.begin(), other.end(),
-              traits::select_on_container_copy_construction(other.alloc_)) {}
-  HEADSTART_CONSTEXPR20 deque(const deque &other,
-                              const type_identity_t<Alloc> &alloc)
-      : deque(other.begin(), other.end(), alloc) {}
-  /// The other deque is empty afterwards.
-  HEADSTART_CONSTEXPR20 deque(deque &&other) noexcept
-      : alloc_(static_cast<Alloc &&>(other.alloc_)) {
-    swap_elements(other);
-  }
-  HEADSTART_CONSTEXPR20 deque(deque &&other,
-                              const type_identity_t<Alloc> &alloc)
-      : deque(alloc) {
-    if (this->shares_memory_with(other)) {
-      swap_elements(other);
-    } else {
-      this->move_elements(other);
-    }
-  }
-  HEADSTART_CONSTEXPR20 ~deque() { give_back(); }
-
-  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
-  HEADSTART_CONSTEXPR20 deque &operator=(const deque &other) {
-    return this->assign_copy(other);
-  }
-  HEADSTART_CONSTEXPR20 deque &
-  operator=(deque &&other) noexcept(traits::is_always_equal::value) {
-    return this->assign_moved(other);
-  }
-  HEADSTART_CONSTEXPR20 deque &operator=(std::initializer_list<T> list) {
-    assign_from(list.begin(), list.end());
-    return *this;
-  }
-  using base::assign;
   /// Takes this many copies of a value in place of the old elements.
   HEADSTART_CONSTEXPR20 void assign(size_type count, const T &value) {
     const size_type kept = count < size() ? count : size();
@@ -138,7 +69,7 @@ public:
                        headstart::fill(first, last, value);
                      });
     cut(size() - kept);
-    append(count - kept, deque::same(value));
+    append(count - kept, deque_elements::same(value));
   }
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
@@ -160,7 +91,7 @@ public:
   }
   /// Gives back the memory that no element needs.
   HEADSTART_CONSTEXPR20 void shrink_to_fit() noexcept {
-    if (this->empty()) {
+    if (begin() == end()) {
       give_back();
     } else {
       free_spare_pages(0);
@@ -171,7 +102,7 @@ public:
     if (count <= size()) {
       cut(size() - count);
     } else {
-      append(count - size(), deque::same());
+      append(count - size(), deque_elements::same());
     }
   }
   /// Cuts elements off at the end, or adds copies of a value.
@@ -179,7 +110,7 @@ public:
     if (count <= size()) {
       cut(size() - count);
     } else {
-      append(count - size(), deque::same(value));
+      append(count - size(), deque_elements::same(value));
     }
   }
 
@@ -206,16 +137,17 @@ public:
   /// Makes an element of these arguments behind the last one.
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
-    const bool ends_page = left_on_page(end_) <= 1;
+    T *made = end_.at;
+    const bool ends_page = end_.limit - made <= 1;
     if (HEADSTART_RARELY(ends_page)) {
       make_room_behind(1);
+      made = end_.at;
     }
-    T *const made = end_.at;
     traits::construct(alloc_, made, static_cast<Args &&>(args)...);
     if (ends_page) {
       end_.pass(1);
     } else {
-      ++end_.at;
+      end_.at = made + 1;
     }
     return *made;
   }
@@ -235,9 +167,20 @@ public:
     }
     return *made;
   }
+  HEADSTART_CONSTEXPR20 void push_front(const T &value) {
+    emplace_front(value);
+  }
+  HEADSTART_CONSTEXPR20 void push_front(T &&value) {
+    emplace_front(static_cast<T &&>(value));
+  }
+  /// Adds the elements of a range in front of the first one, in their order.
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 void prepend_range(Range &&range) {
+    insert_from(begin(), headstart::begin(range), headstart::end(range));
+  }
   /// Takes the last element away.
   HEADSTART_CONSTEXPR20 void pop_back() noexcept {
-    HEADSTART_EXPECT(!this->empty(), "pop_back() of an empty deque");
+    HEADSTART_EXPECT(begin() != end(), "pop_back() of an empty deque");
     if (end_.at == end_.limit - page_length()) {
       leave_last_page();
     }
@@ -246,7 +189,7 @@ public:
   }
   /// Takes the first element away.
   HEADSTART_CONSTEXPR20 void pop_front() noexcept {
-    HEADSTART_EXPECT(!this->empty(), "pop_front() of an empty deque");
+    HEADSTART_EXPECT(begin() != end(), "pop_front() of an empty deque");
     traits::destroy(alloc_, first_.at);
     ++first_.at;
     if (first_.at == first_.limit) {
@@ -264,7 +207,6 @@ public:
     emplace_behind(before, static_cast<Args &&>(args)...);
     return begin() + before;
   }
-  using base::insert;
   /// Adds this many copies of a value in front of the element at `where`.
   HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, size_type count,
                                         const T &value) {
@@ -273,7 +215,6 @@ public:
     return begin() + before;
   }
 
-  using base::erase;
   /// Takes these elements away, and gives the place of the one behind them.
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator first,
                                        const_iterator last) {
@@ -286,22 +227,10 @@ public:
   /// Takes all elements away and keeps a page.
   HEADSTART_CONSTEXPR20 void clear() noexcept { cut(size()); }
 
-  // A row at a time is faster than what the layers below do.
-  [[nodiscard]] friend HEADSTART_CONSTEXPR20 bool operator==(const deque &a,
-                                                             const deque &b) {
-    const ptrdiff_t count = a.end_.behind(a.first_);
-    bool is_same = count == b.end_.behind(b.first_);
-    if (is_same) {
-      detail::each_row(a.first_, count, b.first_,
-                       [&](const T *first, const T *last, const T *other) {
-                         is_same =
-                             is_same && headstart::equal(first, last, other);
-                       });
-    }
-    return is_same;
-  }
+protected:
+  using row = growing_row<Alloc, T>;
+  using spot = page_place<T>;
 
-private:
   // Functions, because Visual Studio asks for a constant before T is complete.
   static constexpr size_type page_length() noexcept {
     return detail::page_length<T>;
@@ -323,7 +252,7 @@ private:
     }
   }
 
-  // For the layers below.
+  // For the layers above.
   HEADSTART_CONSTEXPR20 void give_back() noexcept {
     if (slots_ != nullptr) {
       end_elements(first_, end_.behind(first_));
@@ -332,22 +261,36 @@ private:
         free_page(*page);
       }
       free_slots();
-      slots_ = nullptr;
-      slot_count_ = 0;
-      first_ = {};
-      end_ = {};
+      forget();
     }
   }
-  HEADSTART_CONSTEXPR20 void swap_elements(deque &other) noexcept {
+  /// What it has belongs to somebody else now, or to nobody.
+  HEADSTART_CONSTEXPR20 void forget() noexcept {
+    first_ = {};
+    end_ = {};
+    slots_ = nullptr;
+    slot_count_ = 0;
+  }
+  HEADSTART_CONSTEXPR20 void swap_elements(deque_elements &other) noexcept {
     detail::swap_values(first_, other.first_);
     detail::swap_values(end_, other.end_);
     detail::swap_values(slots_, other.slots_);
     detail::swap_values(slot_count_, other.slot_count_);
   }
+  HEADSTART_CONSTEXPR20 void copy_elements(const deque_elements &other) {
+    assign_from(other.begin(), other.end());
+  }
+  HEADSTART_CONSTEXPR20 void move_elements(deque_elements &other) {
+    clear();
+    for (T &value : other) {
+      emplace_back(static_cast<T &&>(value));
+    }
+  }
   template <class From, class End>
   HEADSTART_CONSTEXPR20 void append_from(From first, End last) {
     if constexpr (detail::level_of<From> >= detail::level::forward) {
-      append(detail::count_between(first, last), deque::next_of(first));
+      append(detail::count_between(first, last),
+             deque_elements::next_of(first));
     } else {
       for (; first != last; ++first) {
         emplace_back(*first);
@@ -367,7 +310,7 @@ private:
                                            End last) {
     if constexpr (detail::level_of<From> >= detail::level::forward) {
       insert_made(before, detail::count_between(first, last),
-                  deque::next_of(first));
+                  deque_elements::next_of(first));
     } else {
       const auto old = end() - begin();
       append_from(first, last);
@@ -379,11 +322,11 @@ private:
   HEADSTART_CONSTEXPR20 void overwrite(From &from, size_type count) {
     detail::each_row(first_, static_cast<ptrdiff_t>(count), first_,
                      [&](T *to, T *end, T * /*to*/) {
-                       deque::each_piece(from, static_cast<size_type>(end - to),
-                                         [&](auto first, auto last) {
-                                           to =
-                                               headstart::copy(first, last, to);
-                                         });
+                       deque_elements::each_piece(
+                           from, static_cast<size_type>(end - to),
+                           [&](auto first, auto last) {
+                             to = headstart::copy(first, last, to);
+                           });
                      });
   }
   template <class From, class End>
@@ -471,10 +414,10 @@ private:
   HEADSTART_CONSTEXPR20 void insert_same(ptrdiff_t before, size_type count,
                                          const T &value) {
     if (before == end() - begin()) {
-      append(count, deque::same(value));
+      append(count, deque_elements::same(value));
     } else {
       const detail::temporary<Alloc, T> copy(alloc_, value);
-      insert_made(before, count, deque::same(copy.value));
+      insert_made(before, count, deque_elements::same(copy.value));
     }
   }
   /// Those on the shorter side close the gap.
@@ -512,8 +455,8 @@ private:
   /// They are copies of the next elements of a range.
   template <class From> static HEADSTART_CONSTEXPR20 auto next_of(From &first) {
     return [&](row &made, size_type count) {
-      deque::each_piece(first, count,
-                        [&](auto from, auto end) { made.add_from(from, end); });
+      deque_elements::each_piece(
+          first, count, [&](auto from, auto end) { made.add_from(from, end); });
     };
   }
   /// Adds elements at the end.
@@ -548,13 +491,13 @@ private:
   /// Raw memory between two elements, for new ones. If it isn't full of them
   /// when it goes, those that made way move back.
   struct hole {
-    deque &owner;
+    deque_elements &owner;
     bool is_in_front; ///< Whether those before it made way.
     ptrdiff_t moved;
     ptrdiff_t count;
     ptrdiff_t made = 0;
 
-    HEADSTART_CONSTEXPR20 hole(deque &in, bool in_front, ptrdiff_t way,
+    HEADSTART_CONSTEXPR20 hole(deque_elements &in, bool in_front, ptrdiff_t way,
                                ptrdiff_t room)
         : owner(in), is_in_front(in_front), moved(way), count(room) {
       const auto needed = static_cast<size_type>(count);
@@ -726,7 +669,7 @@ private:
   }
   /// Gets the first page if there is none. The elements begin at this place.
   HEADSTART_CONSTEXPR20 void begin_pages(size_type count, size_type at) {
-    if (count > this->max_size() - size()) {
+    if (count > detail::most_elements(alloc_) - size()) {
       detail::raise<length_error>("deque");
     }
     if (slots_ == nullptr) {
@@ -805,6 +748,118 @@ private:
   T **slots_ = nullptr;
   size_type slot_count_ = 0;
   HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+};
+
+} // namespace detail
+
+/// Elements in a row that grows at both ends.
+///
+///     hs::deque<int> line{2, 3};
+///     line.push_front(1);
+///     line.push_back(4);
+///
+/// They are on pages, see page_iterator.hpp. An element that comes to an end
+/// moves no other one, so a pointer to an element stays right. If it comes
+/// between others, those on the shorter side make way.
+template <class T, class Alloc = allocator<T>>
+class deque
+    : public detail::sequence_functions<detail::deque_elements<T, Alloc>> {
+  using elements = detail::deque_elements<T, Alloc>;
+  using base = detail::sequence_functions<elements>;
+  using traits = allocator_traits<Alloc>;
+
+public:
+  using typename base::size_type;
+  /// Nothing points into the deque itself, so its bytes can go elsewhere.
+  using headstart_moves_as_bytes =
+      conditional_t<__is_trivially_copyable(Alloc), deque, void>;
+
+  /// An empty deque has no memory.
+  template <class A = Alloc, detail::if_begin<A> = 0>
+  HEADSTART_CONSTEXPR20 deque() noexcept(is_nothrow_constructible_v<Alloc>)
+      : base{} {}
+  explicit HEADSTART_CONSTEXPR20 deque(const Alloc &alloc) noexcept
+      : base{{{alloc}}} {}
+  /// This many elements, made of nothing. Numbers are 0.
+  explicit HEADSTART_CONSTEXPR20 deque(size_type count,
+                                       const Alloc &alloc = Alloc())
+      : deque(alloc) {
+    this->resize(count);
+  }
+  /// This many copies of one value.
+  // The count isn't a size_type for the same reason as in a vector.
+  HEADSTART_CONSTEXPR20 deque(size_t count, const T &value,
+                              const Alloc &alloc = Alloc())
+      : deque(alloc) {
+    this->resize(count, value);
+  }
+  /// Copies of the elements from the first to the last.
+  template <class From, detail::if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 deque(From first, From last,
+                              const Alloc &alloc = Alloc())
+      : deque(alloc) {
+    this->append_from(first, last);
+  }
+  HEADSTART_CONSTEXPR20 deque(std::initializer_list<T> list,
+                              const Alloc &alloc = Alloc())
+      : deque(list.begin(), list.end(), alloc) {}
+  /// Copies of the elements of a range.
+  template <class Range, detail::if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 deque(from_range_t /*tag*/, Range &&range,
+                              const Alloc &alloc = Alloc())
+      : deque(alloc) {
+    this->append_from(headstart::begin(range), headstart::end(range));
+  }
+
+  HEADSTART_CONSTEXPR20 deque(const deque &other)
+      : deque(other.begin(), other.end(),
+              traits::select_on_container_copy_construction(other.alloc_)) {}
+  HEADSTART_CONSTEXPR20 deque(const deque &other,
+                              const type_identity_t<Alloc> &alloc)
+      : deque(other.begin(), other.end(), alloc) {}
+  /// The other deque is empty afterwards.
+  HEADSTART_CONSTEXPR20 deque(deque &&other) noexcept
+      : base{{{static_cast<elements &&>(other)}}} {}
+  HEADSTART_CONSTEXPR20 deque(deque &&other,
+                              const type_identity_t<Alloc> &alloc)
+      : deque(alloc) {
+    if (detail::share_memory(this->alloc_, other.alloc_)) {
+      this->swap_elements(other);
+    } else {
+      this->move_elements(other);
+    }
+  }
+  HEADSTART_CONSTEXPR20 ~deque() { this->give_back(); }
+
+  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
+  HEADSTART_CONSTEXPR20 deque &operator=(const deque &other) {
+    this->assign_copy(other);
+    return *this;
+  }
+  HEADSTART_CONSTEXPR20 deque &
+  operator=(deque &&other) noexcept(traits::is_always_equal::value) {
+    this->assign_moved(other);
+    return *this;
+  }
+  HEADSTART_CONSTEXPR20 deque &operator=(std::initializer_list<T> list) {
+    this->assign_from(list.begin(), list.end());
+    return *this;
+  }
+
+  // A row at a time is faster than what the layers below do.
+  [[nodiscard]] friend HEADSTART_CONSTEXPR20 bool operator==(const deque &a,
+                                                             const deque &b) {
+    const ptrdiff_t count = a.end_.behind(a.first_);
+    bool is_same = count == b.end_.behind(b.first_);
+    if (is_same) {
+      detail::each_row(a.first_, count, b.first_,
+                       [&](const T *first, const T *last, const T *other) {
+                         is_same =
+                             is_same && headstart::equal(first, last, other);
+                       });
+    }
+    return is_same;
+  }
 };
 
 template <class From, class Alloc = allocator<detail::iter_value<From>>,
