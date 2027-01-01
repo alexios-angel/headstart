@@ -244,6 +244,21 @@ template <class T> void compare_with_std(const std::string &text) {
   }
 }
 
+/// The exact middle between a number and the next one has to become the one
+/// whose last bit is 0. In the std of Visual Studio 2019 it is the other one at
+/// times, so this doesn't ask std.
+template <class T> void reads_middle(const std::string &text, T number) {
+  const bool is_even = detail::take_apart(number).mantissa % 2 == 0;
+  const T nearest = is_even ? number : hs::nextafter(number, 2 * number);
+  const bool fits = nearest - nearest == 0;
+  const char *const last = text.data() + text.size();
+  T value = 7;
+  const hs::from_chars_result result = hs::from_chars(text.data(), last, value);
+  CHECK(result.ptr == last);
+  CHECK(result.ec == (fits ? good : range));
+  CHECK_EQ(value, fits ? nearest : T(7));
+}
+
 /// The exact text of the middle between a number and the next one, and texts
 /// that are a little more and a little less.
 template <class T> void compare_middles(unsigned row) {
@@ -261,8 +276,9 @@ template <class T> void compare_middles(unsigned row) {
   const size_t digits = exact.find('e');
   const std::string exponent = exact.substr(digits);
   const std::string start = exact.substr(0, digits);
-  compare_with_std<T>(exact);
-  compare_with_std<T>(start + "000" + exponent);
+  const bool has_point = start.find('.') != std::string::npos;
+  reads_middle(exact, number);
+  reads_middle(start + (has_point ? "000" : ".000") + exponent, number);
   compare_with_std<T>(start + "0000000000000000000000001" + exponent);
   compare_with_std<T>(start.substr(0, digits - 1) + "49999" + exponent);
   compare_with_std<T>(start.substr(0, 20) + exponent);
