@@ -136,6 +136,11 @@ protected:
   static constexpr bool swaps_quietly() noexcept {
     return Rows::swaps_quietly() && is_nothrow_swappable_v<Less>;
   }
+  /// Whether the constructor without arguments never throws. The containers
+  /// say so, too, because Visual Studio 2019 doesn't always find it out.
+  [[nodiscard]] static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Rows> && is_nothrow_constructible_v<Less>;
+  }
   using rows = Rows;
   using in_order =
       conditional_t<is_unique, sorted_unique_t, sorted_equivalent_t>;
@@ -161,9 +166,7 @@ public:
       conditional_t<is_set, Less, pair_compare<const_reference, Less>>;
 
   template <class R = Rows, if_begin<R, Less> = 0>
-  HEADSTART_CONSTEXPR20 flat() noexcept(is_nothrow_constructible_v<Rows> &&
-                                        is_nothrow_constructible_v<Less>)
-      : rows_(), less_() {}
+  HEADSTART_CONSTEXPR20 flat() noexcept(begins_quietly()) : rows_(), less_() {}
   explicit HEADSTART_CONSTEXPR20 flat(const Less &less)
       : rows_(), less_(less) {}
   template <class A, if_fits<A> = 0>

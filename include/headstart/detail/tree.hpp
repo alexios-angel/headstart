@@ -71,6 +71,12 @@ class tree : public reversible_container<
   };
 
 protected:
+  /// Whether the constructor without arguments never throws. The containers
+  /// say so, too, because Visual Studio 2019 doesn't always find it out.
+  [[nodiscard]] static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Less> &&
+           is_nothrow_constructible_v<Alloc>;
+  }
   template <class K>
   using key_arg =
       typename key_argument<is_transparent<Less>>::template type<K, Key>;
@@ -87,8 +93,7 @@ public:
 
   /// An empty container has no memory.
   template <class A = Alloc, if_begin<Less, A> = 0>
-  HEADSTART_CONSTEXPR20 tree() noexcept(is_nothrow_constructible_v<Less> &&
-                                        is_nothrow_constructible_v<Alloc>)
+  HEADSTART_CONSTEXPR20 tree() noexcept(begins_quietly())
       : alloc_(Alloc()), less_() {}
   explicit HEADSTART_CONSTEXPR20 tree(const Less &less,
                                       const Alloc &alloc = Alloc())

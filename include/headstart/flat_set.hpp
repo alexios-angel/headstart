@@ -98,7 +98,7 @@ public:
   using typename layers::key_compare;
   using container_type = decltype(rows::keys);
 
-  flat_keys() = default;
+  flat_keys() noexcept(layers::begins_quietly()) = default;
   /// Takes these keys, which may be in any order.
   explicit HEADSTART_CONSTEXPR20
   flat_keys(container_type keys, const key_compare &less = key_compare())
@@ -159,7 +159,7 @@ class flat_set
 public:
   using layers::layers;
   using layers::operator=;
-  flat_set() = default;
+  flat_set() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_set{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_set(std::initializer_list<Key> values)
       : layers(values) {}
@@ -218,7 +218,7 @@ class flat_multiset
 public:
   using layers::layers;
   using layers::operator=;
-  flat_multiset() = default;
+  flat_multiset() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_multiset{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_multiset(std::initializer_list<Key> values)
       : layers(values) {}

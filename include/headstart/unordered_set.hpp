@@ -37,7 +37,7 @@ class unordered_set
 public:
   using layers::layers;
   using layers::operator=;
-  unordered_set() = default;
+  unordered_set() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_set{a, b}` has no type. GCC 10
   // wants the hash, too, or it makes a set of sets of `unordered_set{b}`.
   HEADSTART_CONSTEXPR20 unordered_set(std::initializer_list<Key> values,
@@ -89,7 +89,7 @@ class unordered_multiset
 public:
   using layers::layers;
   using layers::operator=;
-  unordered_multiset() = default;
+  unordered_multiset() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_multiset{a, b}` has no type. GCC
   // 10 wants the hash, too, or it makes a set of sets of
   // `unordered_multiset{b}`.

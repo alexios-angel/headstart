@@ -136,6 +136,15 @@ class table : public container<
   };
 
 protected:
+  /// Whether the constructor without arguments never throws. The containers
+  /// say so, too, because Visual Studio 2019 doesn't always find it out.
+  [[nodiscard]] static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Hash> &&
+           is_nothrow_constructible_v<Hash, const Hash &> &&
+           is_nothrow_constructible_v<Equal> &&
+           is_nothrow_constructible_v<Equal, const Equal &> &&
+           is_nothrow_constructible_v<Alloc>;
+  }
   template <class K>
   using key_arg =
       typename key_argument<is_transparent<Hash> &&
@@ -157,13 +166,7 @@ public:
 
   /// An empty container has no memory, and no buckets.
   template <class A = Alloc, if_begin<Hash, Equal, A> = 0>
-  HEADSTART_CONSTEXPR20
-  table() noexcept(is_nothrow_constructible_v<Hash> &&
-                   is_nothrow_constructible_v<Hash, const Hash &> &&
-                   is_nothrow_constructible_v<Equal> &&
-                   is_nothrow_constructible_v<Equal, const Equal &> &&
-                   is_nothrow_constructible_v<Alloc>)
-      : table(Alloc()) {}
+  HEADSTART_CONSTEXPR20 table() noexcept(begins_quietly()) : table(Alloc()) {}
   /// One with at least this many buckets.
   explicit HEADSTART_CONSTEXPR20
   table(size_type count, const Hash &hash = Hash(),

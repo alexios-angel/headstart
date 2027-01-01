@@ -173,7 +173,7 @@ public:
     mapped_container_type values;
   };
 
-  flat_pairs() = default;
+  flat_pairs() noexcept(layers::begins_quietly()) = default;
   /// Takes these keys, which may be in any order, and the value of each one.
   HEADSTART_CONSTEXPR20 flat_pairs(key_container_type keys,
                                    mapped_container_type values,
@@ -299,7 +299,7 @@ class flat_map
 public:
   using layers::layers;
   using layers::operator=;
-  flat_map() = default;
+  flat_map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_map{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_map(std::initializer_list<pair<Key, T>> values)
       : layers(values) {}
@@ -377,7 +377,7 @@ class flat_multimap
 public:
   using layers::layers;
   using layers::operator=;
-  flat_multimap() = default;
+  flat_multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   flat_multimap(std::initializer_list<pair<Key, T>> values) : layers(values) {}
