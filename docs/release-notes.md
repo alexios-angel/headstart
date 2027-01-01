@@ -5,6 +5,8 @@
 - An `unordered_multiset` or `unordered_multimap` that is moved to another allocator keeps equal keys
   together. In 0.1.0 it can lose track of them if a key changes when it is moved away, as a string
   does. After such elements are erased, a search for their key reads memory that was given back.
+- A string that is made from two iterators or a range gives its memory back if one of them throws. In
+  0.1.0 that memory is lost.
 
 ## 0.1.0
 
