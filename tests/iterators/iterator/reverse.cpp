@@ -120,8 +120,11 @@ CONSTEXPR_TEST(iterator, access_from_the_back) {
 
 namespace {
 /// How many of the functions promise for a container that they don't throw.
-template <class C> constexpr int count_promises(C b) {
-  const C &c = b;
+template <class C> constexpr int count_promises(C container) {
+  // A reference, because in C++17 Visual Studio 2019 says that a call never
+  // throws if it could be a constant.
+  C &b = container;
+  const C &c = container;
   const bool promises[] = {
       noexcept(hs::begin(b)),  noexcept(hs::begin(c)),   noexcept(hs::end(b)),
       noexcept(hs::end(c)),    noexcept(hs::cbegin(c)),  noexcept(hs::cend(c)),
