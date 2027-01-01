@@ -106,14 +106,16 @@ CONSTEXPR_TEST(algorithm, shuffles_with_all_generators) {
     CHECK(moved >= 5);
   });
 }
-// Nobody can copy an array, but the rows of a table can change places.
+// Nobody can copy an array, but the rows of a table can change places. In a
+// constant Visual Studio takes the name of the first row for the whole table,
+// and (&row)[0] is that row for every compiler, see docs/not-constexpr.md.
 CONSTEXPR_TEST(algorithm, shuffles_the_rows_of_a_table) {
   int table[4][2] = {{1, 10}, {2, 20}, {3, 30}, {4, 40}};
   hs::shuffle(table, table + 4, wide_random());
   int sum = 0;
   for (const auto &row : table) {
-    sum += row[0];
-    CHECK_EQ(row[1], 10 * row[0]);
+    sum += (&row)[0][0];
+    CHECK_EQ((&row)[0][1], 10 * (&row)[0][0]);
   }
   CHECK_EQ(sum, 10);
 }

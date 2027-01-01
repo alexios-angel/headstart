@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_RANGE_TO_HPP
 
 #include "all_view.hpp"
+#include "array_types.hpp"
 #include "from_range.hpp"
 #include "range_adaptor.hpp"
 #include "transform_view.hpp"
@@ -82,7 +83,13 @@ template <class C, class R> constexpr void fill(C &container, R &range) {
 /// Makes the containers inside of a container.
 template <class C> struct makes_inner {
   template <class R> [[nodiscard]] constexpr C operator()(R &&range) const {
-    return ranges::to<C>(static_cast<R &&>(range));
+    if constexpr (is_bounded_array_v<remove_reference_t<R>>) {
+      // `range` itself. In a constant, Visual Studio takes that name for the
+      // whole table if it is the first row.
+      return ranges::to<C>((&range)[0]);
+    } else {
+      return ranges::to<C>(static_cast<R &&>(range));
+    }
   }
 };
 
