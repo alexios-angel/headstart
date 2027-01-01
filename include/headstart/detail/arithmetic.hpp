@@ -59,7 +59,8 @@ inline constexpr bool is_float = is_one_of<T, float,
                                            double, long double>;
 
 /// Whether a type of numbers has negative ones.
-template <class T> inline constexpr bool has_sign = static_cast<T>(-1) < T(0);
+template <class T>
+inline constexpr bool has_sign = static_cast<T>(-1) < static_cast<T>(0);
 
 template <class T> constexpr bool is_nan(T value) noexcept {
   return value != value; // NOLINT(misc-redundant-expression)
