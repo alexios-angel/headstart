@@ -21,6 +21,17 @@ namespace detail {
 /// Stands for a type. Only its address says something.
 template <class T> HEADSTART_ONE_PER_PROGRAM inline constexpr char mark_of = 0;
 
+class shared_count;
+/// What a kind of count does at the end. This is a table and no virtual
+/// functions, because Visual Studio can't end an object in one of its own
+/// virtual functions in a constant.
+struct count_ways {
+  void (*end_object)(shared_count &) noexcept;
+  void (*end_count)(shared_count &) noexcept;
+  /// The mark of the deleter's type, if there is a deleter.
+  const char *deleter;
+};
+
 /// Counts the owners of an object, and who only watches it. All owners
 /// together count as one who watches.
 class shared_count {
@@ -35,7 +46,7 @@ public:
   }
   HEADSTART_CONSTEXPR20 void remove_owner() noexcept {
     if (detail::count_down(owners_) == 0) {
-      end_object();
+      ways_->end_object(*this);
       remove_watcher();
     }
   }
@@ -44,28 +55,24 @@ public:
   }
   HEADSTART_CONSTEXPR20 void remove_watcher() noexcept {
     if (detail::count_down(watchers_) == 0) {
-      end_count();
+      ways_->end_count(*this);
     }
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 int owners() const noexcept {
     return detail::count_of(owners_);
   }
-  /// The mark of the deleter's type, if there is a deleter.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 virtual const char *
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const char *
   deleter_mark() const noexcept {
-    return nullptr;
+    return ways_->deleter;
   }
 
 protected:
-  // GCC 10 wants a body, or it finds no constexpr constructor.
-  // NOLINTNEXTLINE(modernize-use-equals-default)
-  HEADSTART_CONSTEXPR20 shared_count() noexcept {}
+  HEADSTART_CONSTEXPR20 explicit shared_count(const count_ways &ways) noexcept
+      : ways_(&ways) {}
   ~shared_count() = default;
 
 private:
-  HEADSTART_CONSTEXPR20 virtual void end_object() noexcept = 0;
-  HEADSTART_CONSTEXPR20 virtual void end_count() noexcept = 0;
-
+  const count_ways *ways_;
   int owners_ = 1;
   int watchers_ = 1;
 };
@@ -127,15 +134,11 @@ HEADSTART_CONSTEXPR20 void end_count_with(Count *count,
 /// A count that knows how its object ends.
 template <class D> class count_with_deleter : public shared_count {
 public:
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const char *
-  deleter_mark() const noexcept final {
-    return &mark_of<D>;
-  }
   [[nodiscard]] HEADSTART_CONSTEXPR20 D &deleter() noexcept { return deleter_; }
 
 protected:
-  HEADSTART_CONSTEXPR20 explicit count_with_deleter(D &deleter)
-      : deleter_(static_cast<D &&>(deleter)) {}
+  HEADSTART_CONSTEXPR20 count_with_deleter(const count_ways &ways, D &deleter)
+      : shared_count(ways), deleter_(static_cast<D &&>(deleter)) {}
   ~count_with_deleter() = default;
 
 private:
@@ -148,15 +151,18 @@ class count_beside final : public count_with_deleter<D> {
 public:
   HEADSTART_CONSTEXPR20 count_beside(const Alloc &alloc, Pointer object,
                                      D &deleter)
-      : count_with_deleter<D>(deleter), object_(object), alloc_(alloc) {}
+      : count_with_deleter<D>(ways, deleter), object_(object), alloc_(alloc) {}
 
 private:
-  HEADSTART_CONSTEXPR20 void end_object() noexcept override {
-    this->deleter()(object_);
+  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count) noexcept {
+    auto &self = static_cast<count_beside &>(count);
+    self.deleter()(self.object_);
   }
-  HEADSTART_CONSTEXPR20 void end_count() noexcept override {
-    detail::end_count_with(this, alloc_);
+  static HEADSTART_CONSTEXPR20 void end_count(shared_count &count) noexcept {
+    auto &self = static_cast<count_beside &>(count);
+    detail::end_count_with(&self, self.alloc_);
   }
+  static constexpr count_ways ways = {end_object, end_count, &mark_of<D>};
 
   Pointer object_;
   HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
@@ -233,7 +239,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 explicit count_around(const Alloc &alloc,
                                               Args &&...args)
-      : alloc_(alloc) {
+      : shared_count(ways), alloc_(alloc) {
     auto maker = detail::maker_from<Maker>(alloc);
     detail::make_shared_part(maker, object(), static_cast<Args &&>(args)...);
   }
@@ -247,13 +253,16 @@ public:
   }
 
 private:
-  HEADSTART_CONSTEXPR20 void end_object() noexcept override {
-    auto maker = detail::maker_from<Maker>(alloc_);
-    allocator_traits<Maker>::destroy(maker, object());
+  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count) noexcept {
+    auto &self = static_cast<count_around &>(count);
+    auto maker = detail::maker_from<Maker>(self.alloc_);
+    allocator_traits<Maker>::destroy(maker, self.object());
   }
-  HEADSTART_CONSTEXPR20 void end_count() noexcept override {
-    detail::end_count_with(this, alloc_);
+  static HEADSTART_CONSTEXPR20 void end_count(shared_count &count) noexcept {
+    auto &self = static_cast<count_around &>(count);
+    detail::end_count_with(&self, self.alloc_);
   }
+  static constexpr count_ways ways = {end_object, end_count, nullptr};
 
   union {
     T value;
@@ -313,7 +322,7 @@ public:
   template <class... Value>
   HEADSTART_CONSTEXPR20 count_of_row(const Alloc &alloc, T *first, size_t count,
                                      const Value &...value)
-      : first_(first), count_(count), alloc_(alloc) {
+      : shared_count(ways), first_(first), count_(count), alloc_(alloc) {
     auto maker = detail::maker_from<Maker>(alloc);
     made_row<Maker, T> made{maker, first_, 0};
     for (; made.count != count_; ++made.count) {
@@ -327,15 +336,17 @@ public:
   }
 
 private:
-  HEADSTART_CONSTEXPR20 void end_object() noexcept override {
-    auto maker = detail::maker_from<Maker>(alloc_);
-    made_row<Maker, T> made{maker, first_, count_};
+  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count) noexcept {
+    auto &self = static_cast<count_of_row &>(count);
+    auto maker = detail::maker_from<Maker>(self.alloc_);
+    made_row<Maker, T> made{maker, self.first_, self.count_};
   }
-  HEADSTART_CONSTEXPR20 void end_count() noexcept override {
+  static HEADSTART_CONSTEXPR20 void end_count(shared_count &count) noexcept {
+    auto &self = static_cast<count_of_row &>(count);
 #if HEADSTART_CONSTANT_MEMORY
     if (__builtin_is_constant_evaluated()) {
-      allocator<T>().deallocate(first_, count_);
-      detail::end_count_with(this, alloc_);
+      allocator<T>().deallocate(self.first_, self.count_);
+      detail::end_count_with(&self, self.alloc_);
       return;
     }
 #endif
@@ -343,13 +354,15 @@ private:
     using unit = typename memory::unit;
     using own = typename allocator_traits<Alloc>::template rebind_alloc<unit>;
     using pointer = typename allocator_traits<own>::pointer;
-    own units(alloc_);
-    const size_t size = memory::in_front + memory::units_of(count_ * sizeof(T));
-    auto &first = *reinterpret_cast<unit *>(this);
-    detail::unmake(*this);
+    own units(self.alloc_);
+    const size_t size =
+        memory::in_front + memory::units_of(self.count_ * sizeof(T));
+    auto &first = *reinterpret_cast<unit *>(&self);
+    detail::unmake(self);
     allocator_traits<own>::deallocate(
         units, pointer_traits<pointer>::pointer_to(first), size);
   }
+  static constexpr count_ways ways = {end_object, end_count, nullptr};
 
   T *first_;
   size_t count_;
