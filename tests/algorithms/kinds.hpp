@@ -22,7 +22,7 @@ template <class T, class Tag> struct walker {
   using difference_type = hs::ptrdiff_t;
   using pointer = T *;
   using reference = T &;
-  static constexpr level kind = hs::detail::level_of<walker>;
+  static constexpr level kind() { return hs::detail::level_of<walker>; }
 
   T *place = nullptr;
 
@@ -38,28 +38,28 @@ template <class T, class Tag> struct walker {
     return old;
   }
   constexpr walker &operator--() {
-    static_assert(kind >= level::bidirectional);
+    static_assert(kind() >= level::bidirectional);
     --place;
     return *this;
   }
   constexpr walker operator--(int) {
-    static_assert(kind >= level::bidirectional);
+    static_assert(kind() >= level::bidirectional);
     const walker old = *this;
     --place;
     return old;
   }
   constexpr walker &operator+=(difference_type n) {
-    static_assert(kind >= level::random_access);
+    static_assert(kind() >= level::random_access);
     place += n;
     return *this;
   }
   constexpr walker &operator-=(difference_type n) {
-    static_assert(kind >= level::random_access);
+    static_assert(kind() >= level::random_access);
     place -= n;
     return *this;
   }
   constexpr T &operator[](difference_type n) const {
-    static_assert(kind >= level::random_access);
+    static_assert(kind() >= level::random_access);
     return place[n];
   }
   friend constexpr walker operator+(walker it, difference_type n) {
@@ -73,10 +73,10 @@ template <class T, class Tag> struct walker {
   }
   friend constexpr difference_type operator-(walker a, walker b)
 #if HEADSTART_CONCEPTS
-    requires(kind >= level::random_access) // A concept asks for it.
+    requires(kind() >= level::random_access) // A concept asks for it.
 #endif
   {
-    static_assert(kind >= level::random_access);
+    static_assert(kind() >= level::random_access);
     return a.place - b.place;
   }
   friend constexpr bool operator==(walker a, walker b) {
@@ -86,7 +86,7 @@ template <class T, class Tag> struct walker {
     return a.place != b.place;
   }
   friend constexpr bool operator<(walker a, walker b) {
-    static_assert(kind >= level::random_access);
+    static_assert(kind() >= level::random_access);
     return a.place < b.place;
   }
   friend constexpr bool operator>(walker a, walker b) { return b < a; }

@@ -3,6 +3,8 @@
 
 #include <headstart/system_error.hpp>
 
+#include <cstdlib>
+
 namespace hs = headstart;
 
 CONSTEXPR_20_TEST(error_code, is_no_error_at_first) {
@@ -100,7 +102,7 @@ TEST(error_code, has_a_hash) {
 struct last_words {
   ~last_words() {
     if (hs::make_error_code(hs::errc::io_error).message().empty()) {
-      __builtin_abort();
+      std::abort();
     }
   }
 };

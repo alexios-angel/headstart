@@ -33,7 +33,8 @@ constexpr void destroy_at(T *place, detail::never<Never>...) {
 }
 /// Ends all objects from the first to the last.
 template <class It, class... Never>
-constexpr void destroy(It first, It last, detail::never<Never>...) {
+constexpr void destroy([[maybe_unused]] It first, [[maybe_unused]] It last,
+                       detail::never<Never>...) {
   if constexpr (!detail::ends_as_bytes<detail::iter_value<It>>) {
     for (; first != last; ++first) {
       detail::unmake(*first);

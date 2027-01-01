@@ -92,11 +92,18 @@ template <class It> struct pointer_member<It, void_t<typename It::pointer>> {
 
 template <class It> using iter_reference = decltype(*declval<It &>());
 
+#if HEADSTART_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4180) // A const function: that is what is asked here.
+#endif
 /// Whether a type is one of an object, to which a pointer is an iterator. void
 /// and functions aren't.
 template <class T>
 inline constexpr bool is_object_type =
     is_const_v<const T> && !is_same_v<const volatile T, const volatile void>;
+#if HEADSTART_MSVC
+#pragma warning(pop)
+#endif
 } // namespace detail
 
 #if HEADSTART_CONCEPTS

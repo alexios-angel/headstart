@@ -48,7 +48,7 @@ template <class T> struct fancy {
   constexpr T *operator->() const { return plain; }
   static constexpr fancy pointer_to(T &object) { return {&object}; }
 };
-template <class T, class U> inline constexpr bool same = __is_same(T, U);
+template <class T, class U> inline constexpr bool same = hs::is_same_v<T, U>;
 } // namespace
 
 using few = hs::allocator_traits<smallest<int>>;

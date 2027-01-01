@@ -150,10 +150,15 @@ TEST(cmath, nan_like_std) {
        {"", "1", "0x12aB", "010", "09", "zz", "8589934593"}) {
     const double x = hs::nan(text);
     const double y = std::nan(text);
-    EXPECT_EQ(std::memcmp(&x, &y, sizeof(x)), 0) << text;
     const float z = hs::nanf(text);
     const float w = std::nanf(text);
+#ifdef _MSC_VER // Its std doesn't read the text, so the bits are other ones.
+    EXPECT_TRUE(std::isnan(x) && std::signbit(x) == std::signbit(y)) << text;
+    EXPECT_TRUE(std::isnan(z) && std::signbit(z) == std::signbit(w)) << text;
+#else
+    EXPECT_EQ(std::memcmp(&x, &y, sizeof(x)), 0) << text;
     EXPECT_EQ(std::memcmp(&z, &w, sizeof(z)), 0) << text;
+#endif
   }
 }
 

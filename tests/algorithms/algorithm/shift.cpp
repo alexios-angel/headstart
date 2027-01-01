@@ -25,7 +25,9 @@ CONSTEXPR_TEST(algorithm, swaps_elements) {
   });
 }
 
-// Nobody can copy an array, but the rows of a table can change places.
+// Nobody can copy an array, but the rows of a table can change places. In a
+// constant Visual Studio takes the name of the first row for the whole table,
+// and (&row)[0] is that row for every compiler, see docs/not-constexpr.md.
 CONSTEXPR_TEST(algorithm, swaps_the_rows_of_a_table) {
   int table[4][2] = {{1, 10}, {2, 20}, {3, 30}, {4, 40}};
   hs::reverse(table, table + 4);
@@ -34,11 +36,11 @@ CONSTEXPR_TEST(algorithm, swaps_the_rows_of_a_table) {
   CHECK(hs::swap_ranges(table, table + 2, table + 2) == table + 4);
   CHECK(table[0][0] == 2 && table[1][1] == 10 && table[2][1] == 30);
   const auto is_less = [](const int (&a)[2], const int (&b)[2]) {
-    return a[0] < b[0];
+    return (&a)[0][0] < (&b)[0][0];
   };
   CHECK(hs::next_permutation(table, table + 4, is_less));
   CHECK(table[1][0] == 1 && table[2][0] == 4 && table[3][1] == 30);
-  const auto is_odd = [](const int (&row)[2]) { return row[0] % 2 == 1; };
+  const auto is_odd = [](const int (&row)[2]) { return (&row)[0][0] % 2 == 1; };
   CHECK(hs::partition(table, table + 4, is_odd) == table + 2);
   CHECK(is_odd(table[0]) && is_odd(table[1]) && !is_odd(table[2]));
 }

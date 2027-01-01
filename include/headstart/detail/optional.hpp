@@ -265,7 +265,8 @@ public:
       enable_if_t<!is_same_v<remove_cvref_t<U>, optional> &&
                       !(detail::is_scalar_type<T> && is_same_v<T, decay_t<U>>),
                   int> = 0,
-      enable_if_t<__is_constructible(T, U) && __is_assignable(T &, U), int> = 0>
+      bool Yes = __is_constructible(T, U) && __is_assignable(T &, U),
+      enable_if_t<Yes, int> = 0>
   constexpr optional &operator=(U &&from) {
     this->take(true, static_cast<U &&>(from));
     return *this;
@@ -356,22 +357,27 @@ public:
     }                                                                          \
     return static_cast<T __VA_ARGS__>(this->room.value);                       \
   }                                                                            \
+  /* These two don't choose with ?:, out of which Visual Studio moves what a   \
+     function gives. */                                                        \
   /* Calls the function with the value. It has to give an optional. */         \
   template <class F> constexpr auto and_then(F &&f) __VA_ARGS__ {              \
     using result = remove_cvref_t<invoke_result_t<F, T __VA_ARGS__>>;          \
     static_assert(detail::is_optional<result>,                                 \
                   "the function for and_then has to give an optional");        \
-    return this->full                                                          \
-               ? detail::invoke(static_cast<F &&>(f),                          \
-                                static_cast<T __VA_ARGS__>(this->room.value))  \
-               : result();                                                     \
+    if (!this->full) {                                                         \
+      return result();                                                         \
+    }                                                                          \
+    return detail::invoke(static_cast<F &&>(f),                                \
+                          static_cast<T __VA_ARGS__>(this->room.value));       \
   }                                                                            \
   /* Makes an optional of what the function gives for the value. */            \
   template <class F> constexpr auto transform(F &&f) __VA_ARGS__ {             \
     using result = optional<remove_cv_t<invoke_result_t<F, T __VA_ARGS__>>>;   \
-    return this->full ? result(detail::from_call{}, static_cast<F &&>(f),      \
-                               static_cast<T __VA_ARGS__>(this->room.value))   \
-                      : result();                                              \
+    if (!this->full) {                                                         \
+      return result();                                                         \
+    }                                                                          \
+    return result(detail::from_call{}, static_cast<F &&>(f),                   \
+                  static_cast<T __VA_ARGS__>(this->room.value));               \
   }
   HEADSTART_OPTIONAL_ACCESS(&)
   HEADSTART_OPTIONAL_ACCESS(const &)
@@ -391,13 +397,13 @@ public:
   }
   /// This optional, or what the function gives if it has no value.
   template <class F,
-            enable_if_t<__is_constructible(T, const T &) && is_invocable_v<F>,
-                        int> = 0>
+            bool Yes = is_invocable_v<F> && __is_constructible(T, const T &),
+            enable_if_t<Yes, int> = 0>
   constexpr optional or_else(F &&f) const & {
     return this->full ? *this : static_cast<F &&>(f)();
   }
-  template <class F,
-            enable_if_t<__is_constructible(T, T) && is_invocable_v<F>, int> = 0>
+  template <class F, bool Yes = is_invocable_v<F> && __is_constructible(T, T),
+            enable_if_t<Yes, int> = 0>
   constexpr optional or_else(F &&f) && {
     return this->full ? static_cast<optional &&>(*this)
                       : static_cast<F &&>(f)();

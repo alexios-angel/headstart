@@ -31,17 +31,17 @@ template <class T, size_t N> inline constexpr size_t length_of<T[N]> = N;
 
 /// Makes an object and its count, and gives the first owner. For an array the
 /// first argument is its length.
-template <class T, class Alloc, class Maker, class... Args>
-[[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
-share(const Alloc &alloc, const Maker &maker, Args &&...args) {
+template <class T, class Maker, class Alloc, class... Args>
+[[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T> share(const Alloc &alloc,
+                                                        Args &&...args) {
   using object = remove_cv_t<remove_extent_t<T>>;
   if constexpr (is_array_v<T>) {
     return share_access::own<T>(count_of_row<object, Alloc, Maker>::make(
-        alloc, maker, static_cast<Args &&>(args)...));
+        alloc, static_cast<Args &&>(args)...));
   } else {
     return share_access::own<T>(
         detail::make_count<count_around<object, Alloc, Maker>>(
-            alloc, maker, static_cast<Args &&>(args)...));
+            alloc, static_cast<Args &&>(args)...));
   }
 }
 } // namespace detail
@@ -51,54 +51,53 @@ share(const Alloc &alloc, const Maker &maker, Args &&...args) {
 template <class T, class Alloc, class... Args, detail::if_one<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared(const Alloc &alloc, Args &&...args) {
-  return detail::share<T>(alloc, detail::maker_of<T, Alloc>(alloc),
-                          static_cast<Args &&>(args)...);
+  return detail::share<T, detail::maker_of<T, Alloc>>(
+      alloc, static_cast<Args &&>(args)...);
 }
 /// Makes an array for shared_ptr<T[N]>. Numbers are 0.
 template <class T, class Alloc, detail::if_array<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared(const Alloc &alloc) {
-  return detail::share<T>(alloc, detail::maker_of<T, Alloc>(alloc),
-                          detail::length_of<T>);
+  return detail::share<T, detail::maker_of<T, Alloc>>(alloc,
+                                                      detail::length_of<T>);
 }
 /// Makes an array with copies of one value.
 template <class T, class Alloc, detail::if_array<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared(const Alloc &alloc, const remove_extent_t<T> &value) {
-  return detail::share<T>(alloc, detail::maker_of<T, Alloc>(alloc),
-                          detail::length_of<T>,
-                          detail::same_everywhere<remove_extent_t<T>>{value});
+  return detail::share<T, detail::maker_of<T, Alloc>>(
+      alloc, detail::length_of<T>,
+      detail::same_everywhere<remove_extent_t<T>>{value});
 }
 /// Makes an array of this length for shared_ptr<T[]>. Numbers are 0.
 template <class T, class Alloc, detail::if_row<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared(const Alloc &alloc, size_t count) {
-  return detail::share<T>(alloc, detail::maker_of<T, Alloc>(alloc), count);
+  return detail::share<T, detail::maker_of<T, Alloc>>(alloc, count);
 }
 template <class T, class Alloc, detail::if_row<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared(const Alloc &alloc, size_t count,
                 const remove_extent_t<T> &value) {
-  return detail::share<T>(alloc, detail::maker_of<T, Alloc>(alloc), count,
-                          detail::same_everywhere<remove_extent_t<T>>{value});
+  return detail::share<T, detail::maker_of<T, Alloc>>(
+      alloc, count, detail::same_everywhere<remove_extent_t<T>>{value});
 }
 /// The same without a value: a number may be anything.
 template <class T, class Alloc, detail::if_sized<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared_for_overwrite(const Alloc &alloc) {
   if constexpr (is_array_v<T>) {
-    return detail::share<T>(alloc, detail::own_maker<T>(), detail::length_of<T>,
-                            detail::left_empty());
+    return detail::share<T, detail::own_maker<T>>(alloc, detail::length_of<T>,
+                                                  detail::left_empty());
   } else {
-    return detail::share<T>(alloc, detail::own_maker<T>(),
-                            detail::left_empty());
+    return detail::share<T, detail::own_maker<T>>(alloc, detail::left_empty());
   }
 }
 template <class T, class Alloc, detail::if_row<T> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 shared_ptr<T>
 allocate_shared_for_overwrite(const Alloc &alloc, size_t count) {
-  return detail::share<T>(alloc, detail::own_maker<T>(), count,
-                          detail::left_empty());
+  return detail::share<T, detail::own_maker<T>>(alloc, count,
+                                                detail::left_empty());
 }
 
 /// The same as allocate_shared(), with memory of `new`.

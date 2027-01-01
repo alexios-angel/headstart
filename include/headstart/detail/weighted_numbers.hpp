@@ -250,7 +250,7 @@ private:
     }
     double sum = 0;
     for (size_t i = 0; i + 1 < points_.size(); ++i) {
-      HEADSTART_EXPECT(points_[i] < points_[i + 1], "a point is out of order");
+      HEADSTART_EXPECT(points_[i + 1] > points_[i], "a point is out of order");
       sum += IsLinear ? area(i) : densities_[i];
     }
     for (size_t i = 0; i < densities_.size(); ++i) {

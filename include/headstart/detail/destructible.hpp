@@ -49,6 +49,16 @@ inline constexpr bool ends_as_bytes =
 #else
     is_destructible_v<T> && __has_trivial_destructor(T);
 #endif
+
+#if HEADSTART_MSVC
+/// Names the type of a call that ends a T. Nobody knows it before the function
+/// is there, so Visual Studio now writes the destructor too, if it is one that
+/// the compiler makes. It forgets that for a T in a union, and then no constant
+/// can end the class with the union.
+template <class T> constexpr auto end_one(T *one) { one->~T(); }
+template <class T>
+using end_is_written = decltype(detail::end_one(static_cast<T *>(nullptr)));
+#endif
 } // namespace detail
 
 } // namespace HEADSTART_ABI

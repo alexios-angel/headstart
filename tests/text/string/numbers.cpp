@@ -5,6 +5,7 @@
 #include <headstart/limits.hpp>
 #include <headstart/string.hpp>
 
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -244,6 +245,20 @@ std::string some_text(same::random &r, const char *letters, unsigned count) {
   }
   return text;
 }
+
+/// The text for std. If no digit is behind "0x", the number is 0 and ends in
+/// front of the x. Visual Studio's library finds no number there, so it gets
+/// another letter in place of the x.
+std::string for_std(std::string text, [[maybe_unused]] int base) {
+#if defined(_MSC_VER)
+  const std::size_t x = text.find('x');
+  if ((base == 0 || base == 16) && x != std::string::npos &&
+      std::isxdigit(static_cast<unsigned char>(text[x + 1])) == 0) {
+    text[x] = 'z';
+  }
+#endif
+  return text;
+}
 } // namespace
 
 #define HEADSTART_READS_THE_SAME(name)                                         \
@@ -253,7 +268,7 @@ std::string some_text(same::random &r, const char *letters, unsigned count) {
         return hs::name(t, n, b);                                              \
       },                                                                       \
       [](const std::string &t, std::size_t *n, int b) {                        \
-        return std::name(t, n, b);                                             \
+        return std::name(for_std(t, b), n, b);                                 \
       })
 // Without b, because C's functions only know 0b since C23.
 TEST(string, whole_numbers_are_the_same_as_in_std) {

@@ -61,6 +61,16 @@ template <class T> struct counting {
     return !(a == b);
   }
 };
+
+// A count has a pointer to its functions and two numbers. Its allocators are
+// empty and take no room.
+template <class T, template <class, class, class> class Count>
+inline constexpr hs::size_t size_of_count =
+    sizeof(Count<T, hs::allocator<T>, hs::allocator<T>>);
+static_assert(size_of_count<int *, hs::detail::count_around> ==
+              (2 * sizeof(int *)) + 8);
+static_assert(size_of_count<int, hs::detail::count_of_row> ==
+              (3 * sizeof(int *)) + 8);
 } // namespace
 
 CONSTEXPR_20_TEST(memory, make_shared_passes_arguments) {
@@ -157,11 +167,19 @@ struct breaks {
   breaks &operator=(const breaks &) = delete;
   ~breaks() { --*alive; }
 };
+// A variable, because Visual Studio warns of what follows a call that never
+// returns.
+volatile bool memory_is_gone = true;
 template <class T> struct has_none {
   using value_type = T;
   has_none() = default;
   template <class U> explicit has_none(const has_none<U> & /*other*/) {}
-  T *allocate(hs::size_t /*count*/) { throw 1; }
+  T *allocate(hs::size_t /*count*/) {
+    if (memory_is_gone) {
+      throw 1;
+    }
+    return nullptr;
+  }
   void deallocate(T * /*place*/, hs::size_t /*count*/) {}
 };
 template <class F> bool throws(F f) {

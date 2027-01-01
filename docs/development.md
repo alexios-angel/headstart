@@ -63,6 +63,8 @@ Each of these has cost somebody an hour. `./check` finds most of them, but not w
   a template parameter it works.
 - `member_()` for an empty member with `HEADSTART_NO_UNIQUE_ADDRESS` at the front of a class clears
   the whole object in a constant of GCC 12. Leave it out, or put the member last.
+- Such a member at the front of a class whose base isn't empty makes Visual Studio 2022 put the next
+  member over the base, without a warning. Begin with a member that has a size.
 - In a constant, clang 11 ends a parameter that was handed over by value as it was at the start.
   Take a `T &&` if the function moves something out of it.
 - clang 11 and GCC before 13 can't read a `mutable` member in a constant.

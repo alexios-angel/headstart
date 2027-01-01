@@ -32,8 +32,8 @@
 ///                                 False if it has no memory for that
 ///     none(alloc...)              rows without elements
 ///     made_of(rows, alloc...)     the same elements, with an allocator
-///     stays_whole                 whether nothing else has changed then
-///     max_size(), takes<Alloc>, swaps_quietly
+///     stays_whole()               whether nothing else has changed then
+///     max_size(), takes<Alloc>, begins_quietly(), swaps_quietly()
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
@@ -133,8 +133,14 @@ public:
 protected:
   static constexpr bool is_set = is_same_v<key_type, value_type>;
   static constexpr bool is_unique = !Many::value;
-  static constexpr bool swaps_quietly =
-      Rows::swaps_quietly && is_nothrow_swappable_v<Less>;
+  static constexpr bool swaps_quietly() noexcept {
+    return Rows::swaps_quietly() && is_nothrow_swappable_v<Less>;
+  }
+  /// Whether the constructor without arguments never throws. The containers
+  /// say so, too, because Visual Studio 2019 doesn't always find it out.
+  [[nodiscard]] static constexpr bool begins_quietly() noexcept {
+    return Rows::begins_quietly() && is_nothrow_constructible_v<Less>;
+  }
   using rows = Rows;
   using in_order =
       conditional_t<is_unique, sorted_unique_t, sorted_equivalent_t>;
@@ -144,8 +150,9 @@ protected:
   /// Keeps a constructor out if the containers don't take this allocator. It is
   /// also there without one.
   template <class... A>
-  using if_fits =
-      enable_if_t<sizeof...(A) < 2 && (Rows::template takes<A> && ...), int>;
+  static constexpr bool fits =
+      sizeof...(A) < 2 && (Rows::template takes<A> && ...);
+  template <class... A> using if_fits = enable_if_t<fits<A...>, int>;
 
 public:
   using typename layers::const_iterator;
@@ -158,9 +165,8 @@ public:
   using value_compare =
       conditional_t<is_set, Less, pair_compare<const_reference, Less>>;
 
-  HEADSTART_CONSTEXPR20 flat() noexcept(is_nothrow_constructible_v<Rows> &&
-                                        is_nothrow_constructible_v<Less>)
-      : rows_(), less_() {}
+  template <class R = Rows, if_begin<R, Less> = 0>
+  HEADSTART_CONSTEXPR20 flat() noexcept(begins_quietly()) : rows_(), less_() {}
   explicit HEADSTART_CONSTEXPR20 flat(const Less &less)
       : rows_(), less_(less) {}
   template <class A, if_fits<A> = 0>
@@ -262,7 +268,7 @@ public:
     add_from(values.begin(), values.end());
     return this->self();
   }
-  HEADSTART_CONSTEXPR20 void swap(Self &other) noexcept(swaps_quietly) {
+  HEADSTART_CONSTEXPR20 void swap(Self &other) noexcept(swaps_quietly()) {
     order_guard<flat> guard(*this);
     order_guard<flat> other_guard(other);
     rows_.each([](auto &a, auto &b) { detail::swap_values(a, b); },
@@ -272,7 +278,7 @@ public:
     other_guard.leave();
   }
   friend HEADSTART_CONSTEXPR20 void swap(Self &a,
-                                         Self &b) noexcept(swaps_quietly) {
+                                         Self &b) noexcept(swaps_quietly()) {
     a.swap(b);
   }
 
@@ -589,11 +595,13 @@ private:
   /// For an order_guard. The number is the one of an element that couldn't be
   /// inserted, or -1 if something else has failed.
   HEADSTART_CONSTEXPR20 void repair(ptrdiff_t number) noexcept {
-    if (Rows::stays_whole && number >= 0) {
-      rows_.take_back(number);
-    } else {
-      clear();
+    if constexpr (Rows::stays_whole()) {
+      if (number >= 0) {
+        rows_.take_back(number);
+        return;
+      }
     }
+    clear();
   }
 
   Rows rows_;

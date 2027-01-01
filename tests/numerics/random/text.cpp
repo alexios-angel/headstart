@@ -1,6 +1,7 @@
 #include "check.hpp"
 
 #include <headstart/random.hpp>
+#include <headstart/type_traits.hpp>
 
 #include <sstream>
 #include <string>
@@ -44,11 +45,11 @@ struct number_stream {
   constexpr void setstate(bool fails) { failed = failed || fails; }
 
   friend constexpr void operator<<(number_stream &, char) {}
-  template <class T, hs::enable_if_t<(T(-1) > T(0)), int> = 0>
+  template <class T, hs::enable_if_t<hs::is_unsigned_v<T>, int> = 0>
   friend constexpr void operator<<(number_stream &to, const T &x) {
     to.row[to.end++] = x;
   }
-  template <class T, hs::enable_if_t<(T(-1) > T(0)), int> = 0>
+  template <class T, hs::enable_if_t<hs::is_unsigned_v<T>, int> = 0>
   friend constexpr void operator>>(number_stream &from, T &x) {
     if (from.begin == from.end) {
       from.failed = true;

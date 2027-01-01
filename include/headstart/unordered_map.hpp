@@ -45,7 +45,7 @@ class unordered_map
 public:
   using layers::layers;
   using layers::operator=;
-  unordered_map() = default;
+  unordered_map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_map{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   unordered_map(std::initializer_list<pair<const Key, T>> values)
@@ -105,7 +105,7 @@ class unordered_multimap
 public:
   using layers::layers;
   using layers::operator=;
-  unordered_multimap() = default;
+  unordered_multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   unordered_multimap(std::initializer_list<pair<const Key, T>> values)

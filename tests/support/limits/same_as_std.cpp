@@ -33,8 +33,8 @@ template <class T> constexpr void facts_agree() {
   CHECK_EQ(ours::has_infinity, theirs::has_infinity);
   CHECK_EQ(ours::has_quiet_NaN, theirs::has_quiet_NaN);
   CHECK_EQ(ours::has_signaling_NaN, theirs::has_signaling_NaN);
-  if (ours::digits !=
-      106) { // Two doubles as one number aren't what it asks for.
+  // Two doubles as one number aren't what it asks for.
+  if constexpr (ours::digits != 106) {
     CHECK_EQ(ours::is_iec559, theirs::is_iec559);
   }
   CHECK_EQ(ours::is_bounded, theirs::is_bounded);

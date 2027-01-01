@@ -24,6 +24,9 @@ template <class Links, class T> struct node : Links {
   union {
     T value;
   };
+#if HEADSTART_MSVC
+  using ended = end_is_written<T>; // See destructible.hpp.
+#endif
 
   HEADSTART_CONSTEXPR20 node() noexcept {}
   HEADSTART_CONSTEXPR20 ~node() {}

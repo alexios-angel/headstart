@@ -151,9 +151,9 @@ template <auto Function> [[nodiscard]] constexpr auto not_fn() noexcept {
 }
 /// A function that has its first arguments already.
 template <class F, class... Args,
-          enable_if_t<__is_constructible(decay_t<F>, F) &&
-                          (__is_constructible(decay_t<Args>, Args) && ...),
-                      int> = 0>
+          bool Yes = __is_constructible(decay_t<F>, F) &&
+                     (__is_constructible(decay_t<Args>, Args) && ...),
+          enable_if_t<Yes, int> = 0>
 [[nodiscard]] constexpr auto bind_front(F &&function, Args &&...args) {
   return detail::call_wrapper<detail::call_front<index_sequence_for<Args...>>,
                               decay_t<F>, decay_t<Args>...>(
@@ -168,9 +168,9 @@ template <auto Function, class... Args>
 }
 /// A function that has its last arguments already.
 template <class F, class... Args,
-          enable_if_t<__is_constructible(decay_t<F>, F) &&
-                          (__is_constructible(decay_t<Args>, Args) && ...),
-                      int> = 0>
+          bool Yes = __is_constructible(decay_t<F>, F) &&
+                     (__is_constructible(decay_t<Args>, Args) && ...),
+          enable_if_t<Yes, int> = 0>
 [[nodiscard]] constexpr auto bind_back(F &&function, Args &&...args) {
   return detail::call_wrapper<detail::call_back<index_sequence_for<Args...>>,
                               decay_t<F>, decay_t<Args>...>(

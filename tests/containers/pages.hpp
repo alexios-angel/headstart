@@ -27,6 +27,7 @@ struct alignas(128) large {
   friend constexpr unsigned long long number(const large &a) {
     return static_cast<unsigned long long>(a.value) + 1000;
   }
+  PADDED
 };
 
 /// The numbers from `first` to `last`, where the front half comes from the

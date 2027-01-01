@@ -28,10 +28,10 @@ template <class Core> struct sorter {
             class F = ranges::less, class By = identity>
     requires sortable<It, F, By>
   constexpr It operator()(It first, S last, F f = {}, By by = {}) const {
-    const It end = ranges::next(first, last);
-    Core::run(detail_algorithms::enter(first), detail_algorithms::enter(end),
+    const It goal = ranges::next(first, last);
+    Core::run(detail_algorithms::enter(first), detail_algorithms::enter(goal),
               detail_algorithms::ask_order<It>(f, by));
-    return end;
+    return goal;
   }
   template <random_access_range R, class F = ranges::less, class By = identity>
     requires sortable<iterator_t<R>, F, By>
@@ -79,11 +79,11 @@ template <class Core> struct sorter_with_middle {
     requires(Core::template fits<It>) && sortable<It, F, By>
   constexpr It operator()(It first, It middle, S last, F f = {},
                           By by = {}) const {
-    const It end = ranges::next(middle, last);
+    const It goal = ranges::next(middle, last);
     Core::run(detail_algorithms::enter(first), detail_algorithms::enter(middle),
-              detail_algorithms::enter(end),
+              detail_algorithms::enter(goal),
               detail_algorithms::ask_order<It>(f, by));
-    return end;
+    return goal;
   }
   template <bidirectional_range R, class F = ranges::less, class By = identity>
     requires(Core::template fits<iterator_t<R>>) &&
@@ -126,7 +126,7 @@ struct sorting_copier {
   operator()(It first, S last, Out to, End to_last, F f = {}, ByA by_a = {},
              ByB by_b = {}) const {
     const auto forth = two_sided<F, ByA, ByB>{f, by_a, by_b}.forth();
-    const auto end = detail::copy_smallest(
+    const auto border = detail::copy_smallest(
         first, last, detail_algorithms::enter(to),
         detail_algorithms::enter(ranges::next(to, to_last)),
         [&forth](auto &&x, auto &&copy) {
@@ -135,7 +135,7 @@ struct sorting_copier {
         },
         detail_algorithms::ask_order<Out>(f, by_b));
     ranges::advance(first, last); // Without any room nobody has read them.
-    return {static_cast<It &&>(first), detail_algorithms::leave(end)};
+    return {static_cast<It &&>(first), detail_algorithms::leave(border)};
   }
   template <input_range R, random_access_range Out, class F = ranges::less,
             class ByA = identity, class ByB = identity>

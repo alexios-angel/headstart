@@ -50,3 +50,21 @@ CONSTEXPR_TEST(cmath, lerp) {
   CHECK_SAME(hs::lerp(1.0L, 2.0L, 0.5L), 1.5L);
   CHECK_SAME(hs::lerp(1, 2.0F, 0.5F), 1.5);
 }
+// GCC 10 and 11 refuse to compare a NaN in a constant.
+#if HEADSTART_GCC == 10 || HEADSTART_GCC == 11
+TEST(cmath, lerp_from_nan) {
+#else
+CONSTEXPR_TEST(cmath, lerp_from_nan) {
+#endif
+  CHECK_SAME(hs::lerp(not_a_number, 5.0, 1.0), 5.0);
+}
+// The difference between the ends is a NaN. Only Visual Studio works out one in
+// a constant.
+#if HEADSTART_MSVC
+CONSTEXPR_TEST(cmath, lerp_through_nan) {
+#else
+TEST(cmath, lerp_through_nan) {
+#endif
+  CHECK_SAME(hs::lerp(inf, inf, 0.5), inf);
+  CHECK_SAME(hs::lerp(-inf, -inf, 2.0), -inf);
+}

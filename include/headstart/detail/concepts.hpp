@@ -21,7 +21,11 @@ inline namespace HEADSTART_ABI {
 
 namespace detail {
 template <class T, class U>
+#if HEADSTART_MSVC
+concept same_way = is_same_v<T, U>;
+#else
 concept same_way = __is_same(T, U);
+#endif
 
 template <class T> using read_only = const remove_reference_t<T> &;
 /// T &, or T itself for void.
@@ -93,12 +97,10 @@ concept copy_constructible =
 
 namespace ranges {
 namespace detail_swap {
-// It hides the general one, because only a type's own is wanted here.
-#if HEADSTART_GCC && __GNUC__ < 12
-template <class T> void swap(T &, T &) = delete;
-#else
-void swap() = delete;
-#endif
+// It hides the general one, because only a type's own is wanted here. It has
+// no body. With `= delete`, GCC 10 and 11 and Visual Studio would find no
+// other either.
+void swap();
 template <class T>
 concept is_class_or_enum = __is_class(T) || __is_union(T) || __is_enum(T);
 template <class T, class U>

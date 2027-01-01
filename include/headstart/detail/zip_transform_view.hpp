@@ -32,6 +32,15 @@ inline constexpr level strength_of_results =
     : !is_reference_v<result<F, R...>>
         ? level::input
         : detail_walk::least(detail_walk::old_strength<R>...);
+
+template <class Self, bool Const, class F, class... V>
+using called = detail_walk::called_together<
+    Self, tuple<iterator_t<detail::maybe_const<Const, V>>...>,
+    index_sequence_for<V...>, speaker<detail::maybe_const<Const, V>...>,
+    strength<detail::maybe_const<Const, V>...>,
+    strength_of_results<detail::maybe_const<Const, F>,
+                        detail::maybe_const<Const, V>...>,
+    detail::maybe_const<Const, F>>;
 } // namespace detail_zip
 
 /// What a function gives for the first elements of all ranges, then for the
@@ -42,8 +51,8 @@ template <move_constructible F, class... V>
 class zip_transform_view : public view_interface<zip_transform_view<F, V...>> {
   template <bool Const> class iterator;
   template <bool Const>
-  using sentinel = detail_zip::ends<iterator<Const>, iterator<!Const>, Const,
-                                    detail::maybe_const<Const, V>...>;
+  using sentinel =
+      detail_zip::ends<iterator<Const>, iterator<!Const>, Const, V...>;
   using rows = zip_view<V...>;
 
   HEADSTART_NO_UNIQUE_ADDRESS detail::movable_box<F> function_;
@@ -105,15 +114,9 @@ template <move_constructible F, class... V>
   requires(sizeof...(V) > 0 && detail_packs::are_input_views<V...>) &&
           detail::is_object<F> && detail_zip::calls<F, V...>
 template <bool Const>
+// The parentheses are for Visual Studio 2022, as in zip_view.
 class zip_transform_view<F, V...>::iterator
-    : public detail_walk::called_together<
-          iterator<Const>, tuple<iterator_t<detail::maybe_const<Const, V>>...>,
-          index_sequence_for<V...>,
-          detail_zip::speaker<detail::maybe_const<Const, V>...>,
-          detail_zip::strength<detail::maybe_const<Const, V>...>,
-          detail_zip::strength_of_results<detail::maybe_const<Const, F>,
-                                          detail::maybe_const<Const, V>...>,
-          detail::maybe_const<Const, F>> {
+    : public detail_zip::called<iterator<(Const)>, (Const), F, V...> {
   using above = typename iterator::called_together;
   using all_places = tuple<iterator_t<detail::maybe_const<Const, V>>...>;
 

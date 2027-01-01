@@ -154,7 +154,9 @@ constexpr unsigned least(unsigned a, unsigned b) { return a < b ? a : b; }
 template <class C> constexpr auto at(C &c, unsigned index) {
   return std::next(c.begin(), static_cast<typename C::difference_type>(index));
 }
-template <class C, class I> constexpr u64 where(const C &c, I it) {
+// The place comes as a reference: with a copy, Visual Studio 2019 reads
+// c.begin() before the call that gives the place, and takes the old beginning.
+template <class C, class I> constexpr u64 where(const C &c, const I &it) {
   return static_cast<u64>(
       std::distance(c.begin(), typename C::const_iterator(it)));
 }

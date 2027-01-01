@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_ROTATE_HPP
 #define HEADSTART_DETAIL_ROTATE_HPP
 
+#include "array_types.hpp"
 #include "blocks.hpp"
 #include "contiguous.hpp"
 #include "swap.hpp"
@@ -25,6 +26,10 @@ template <class A, class B> constexpr void swap_places(const A &a, const B &b) {
     const iter_value<A> old = *a;
     *a = *b;
     *b = old;
+  } else if constexpr (is_bounded_array_v<iter_value<A>>) {
+    // *a and *b. In a constant, Visual Studio takes that for the whole table
+    // if it is the first row of one.
+    detail::swap_values((&*a)[0], (&*b)[0]);
   } else {
     detail::swap_values(*a, *b);
   }

@@ -24,8 +24,8 @@ template <class Core> struct writer {
   template <input_iterator It, sentinel_for<It> S, weakly_incrementable Out>
     requires(Core::template fits<It, Out>)
   constexpr in_out_result<It, Out> operator()(It first, S last, Out to) const {
-    const auto end = detail_algorithms::end_of(first, last);
-    return Core::run(static_cast<It &&>(first), end, static_cast<Out &&>(to));
+    const auto goal = detail_algorithms::end_of(first, last);
+    return Core::run(static_cast<It &&>(first), goal, static_cast<Out &&>(to));
   }
   template <input_range R, weakly_incrementable Out>
     requires(Core::template fits<iterator_t<R>, Out>)
@@ -76,8 +76,8 @@ struct copies_back {
       indirectly_copyable<It, Out>;
   template <class It, class S, class Out>
   static constexpr in_out_result<It, Out> run(It first, const S &last, Out to) {
-    const It end = ranges::next(first, last);
-    return {end, headstart::copy_backward(first, end, to)};
+    const It goal = ranges::next(first, last);
+    return {goal, headstart::copy_backward(first, goal, to)};
   }
 };
 struct moves_back {
@@ -87,15 +87,15 @@ struct moves_back {
       indirectly_movable<It, Out>;
   template <class It, class S, class Out>
   static constexpr in_out_result<It, Out> run(It first, const S &last, Out to) {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     if constexpr (moves_plainly<It, It>) {
-      return {end, headstart::move_backward(first, end, to)};
+      return {goal, headstart::move_backward(first, goal, to)};
     } else {
-      for (It it = end; it != first;) {
+      for (It it = goal; it != first;) {
         --it;
         *--to = ranges::iter_move(it);
       }
-      return {end, to};
+      return {goal, to};
     }
   }
 };
@@ -105,8 +105,11 @@ struct copies_turned {
       bidirectional_iterator<It> && indirectly_copyable<It, Out>;
   template <class It, class S, class Out>
   static constexpr in_out_result<It, Out> run(It first, const S &last, Out to) {
-    const It end = ranges::next(first, last);
-    return {end, headstart::reverse_copy(first, end, static_cast<Out &&>(to))};
+    const It goal = ranges::next(first, last);
+    return {
+        goal,
+        headstart::reverse_copy(first, goal, static_cast<Out &&>(to)),
+    };
   }
 };
 
@@ -133,8 +136,8 @@ struct rotating_copier {
     requires indirectly_copyable<It, Out>
   constexpr in_out_result<It, Out> operator()(It first, It middle, S last,
                                               Out to) const {
-    const auto end = detail_algorithms::end_of(middle, last);
-    auto front = copies::run(middle, end, static_cast<Out &&>(to));
+    const auto goal = detail_algorithms::end_of(middle, last);
+    auto front = copies::run(middle, goal, static_cast<Out &&>(to));
     auto back = copies::run(first, middle, static_cast<Out &&>(front.out));
     return {static_cast<It &&>(front.in), static_cast<Out &&>(back.out)};
   }

@@ -95,8 +95,8 @@ template <class Core> struct with_test {
     requires(Core::template fits<It>)
   [[nodiscard]] constexpr auto operator()(It first, S last, Test test,
                                           By by = {}) const {
-    const auto end = detail_algorithms::end_of(first, last);
-    return Core::run(static_cast<It &&>(first), end,
+    const auto goal = detail_algorithms::end_of(first, last);
+    return Core::run(static_cast<It &&>(first), goal,
                      detail_algorithms::compose(test, by));
   }
   template <input_range R, class By = identity,
@@ -119,8 +119,8 @@ template <class Core> struct with_value {
                                       const T *>
   [[nodiscard]] constexpr auto operator()(It first, S last, const T &value,
                                           By by = {}) const {
-    const auto end = detail_algorithms::end_of(first, last);
-    return Core::run(static_cast<It &&>(first), end, equals<T, By>{value, by});
+    const auto goal = detail_algorithms::end_of(first, last);
+    return Core::run(static_cast<It &&>(first), goal, equals<T, By>{value, by});
   }
   template <input_range R, class By = identity,
             class T = projected_value_t<iterator_t<R>, By>>
@@ -143,8 +143,8 @@ template <class Core> struct with_order {
     requires(Core::template fits<It, F, By>)
   [[nodiscard]] constexpr auto operator()(It first, S last, F f = {},
                                           By by = {}) const {
-    const auto end = detail_algorithms::end_of(first, last);
-    return Core::run(first, end, detail_algorithms::compose(f, by));
+    const auto goal = detail_algorithms::end_of(first, last);
+    return Core::run(first, goal, detail_algorithms::compose(f, by));
   }
   template <forward_range R, class F = typename Core::standard,
             class By = identity>

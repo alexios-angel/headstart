@@ -150,8 +150,9 @@ HEADSTART_CONSTEXPR20 bool leaves(int which) {
   return good;
 }
 // In a constant GCC 11 doesn't find the way from a base back to an object that
-// was made by new.
-#if HEADSTART_GCC == 11
+// was made by new, and Visual Studio makes such an object in another place and
+// copies it from there. See docs/not-constexpr.md.
+#if HEADSTART_GCC == 11 || HEADSTART_MSVC
 TEST(stop_callback, goes_from_any_place) {
 #else
 CONSTEXPR_20_TEST(stop_callback, goes_from_any_place) {
@@ -187,7 +188,7 @@ struct curious {
 
 } // namespace
 
-#if HEADSTART_GCC == 11 // As above.
+#if HEADSTART_GCC == 11 || HEADSTART_MSVC // As above.
 TEST(stop_callback, may_end_itself_and_the_source) {
 #else
 CONSTEXPR_20_TEST(stop_callback, may_end_itself_and_the_source) {

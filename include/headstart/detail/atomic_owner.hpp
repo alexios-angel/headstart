@@ -62,9 +62,11 @@ HEADSTART_CONSTEXPR20 bool same_owner(const Owner &a, const Owner &b) noexcept {
 /// it in a constant as it was handed over, so there it stays as it is.
 template <class Owner>
 HEADSTART_CONSTEXPR20 Owner take_over(Owner &given) noexcept {
-  if (HEADSTART_CLANG_11 && HEADSTART_IN_CONSTANT20) {
+#if HEADSTART_CLANG_11
+  if (HEADSTART_IN_CONSTANT20) {
     return given;
   }
+#endif
   return static_cast<Owner &&>(given);
 }
 

@@ -25,10 +25,11 @@ concept moves_itself =
     (__is_class(remove_cvref_t<It>) || __is_union(remove_cvref_t<It>) ||
      __is_enum(remove_cvref_t<It>)) &&
     requires(It &&it) { iter_move(static_cast<It &&>(it)); };
+/// What `*it` gives. If `it` points to an array, Visual Studio takes the type
+/// of the pointer for that of `*static_cast<It &&>(it)`.
+template <class It> using element = decltype(*declval<It>());
 template <class It>
-concept gives_object = requires(It &&it) {
-  requires is_lvalue_reference_v<decltype(*static_cast<It &&>(it))>;
-};
+concept gives_object = is_lvalue_reference_v<element<It>>;
 // Whether there is a * at all is asked below, where the function says what it
 // returns. A pointer that gives no object is one to void, and clang before 16
 // only warns of a * for that.
@@ -50,16 +51,14 @@ struct mover {
     requires(!moves_itself<It>) && gives_object<It>
   [[nodiscard]] constexpr auto operator()(It &&it) const
       noexcept(noexcept(*static_cast<It &&>(it)))
-          -> remove_reference_t<decltype(*static_cast<It &&>(it))> && {
-    return static_cast<
-        remove_reference_t<decltype(*static_cast<It &&>(it))> &&>(
+          -> remove_reference_t<element<It>> && {
+    return static_cast<remove_reference_t<element<It>> &&>(
         *static_cast<It &&>(it));
   }
   template <class It>
     requires(!moves_itself<It>) && may_give_value<It>
   [[nodiscard]] constexpr auto operator()(It &&it) const
-      noexcept(noexcept(*static_cast<It &&>(it)))
-          -> decltype(*static_cast<It &&>(it)) {
+      noexcept(noexcept(*static_cast<It &&>(it))) -> element<It> {
     return *static_cast<It &&>(it);
   }
 };

@@ -105,7 +105,7 @@ constexpr void finish_sorting(It first, It last, Compare &less) {
 }
 /// How many these are at most.
 template <bool Light>
-inline constexpr int few = Light ? static_cast<int>(few_light) : 6;
+inline constexpr int few_left = Light ? static_cast<int>(few_light) : 6;
 
 /// Moves the first element to where it belongs: none before it is greater, and
 /// none behind it is less.
@@ -120,10 +120,12 @@ constexpr It place_first(It first, It last, Compare &less) {
 /// or -4. Then a processor guesses well, and large elements should rather stay
 /// where they are.
 template <bool Light, class It, class Compare>
-constexpr It place_pivot(It first, It last, int ups, Compare &less) {
-  constexpr bool may_stay = Light && !is_simple<iter_value<It>>;
-  if (may_stay && (ups == 4 || ups == -4)) {
-    return detail::place_first<false>(first, last, less);
+constexpr It place_pivot(It first, It last, [[maybe_unused]] int ups,
+                         Compare &less) {
+  if constexpr (Light && !is_simple<iter_value<It>>) {
+    if (ups == 4 || ups == -4) {
+      return detail::place_first<false>(first, last, less);
+    }
   }
   return detail::place_first<Light>(first, last, less);
 }
@@ -161,7 +163,7 @@ template <class Count> constexpr int chances_for(Count count) {
 template <bool Light, class It, class Compare>
 constexpr void sort_parts(It first, It last, Compare &less, int chances,
                           bool is_first) {
-  while (last - first > few<Light>) {
+  while (last - first > few_left<Light>) {
     const auto count = last - first;
     if (chances == 0) {
       heap<It, Compare>(first, last, less).sort_any();

@@ -48,7 +48,7 @@ constexpr void take_seeds(Seeds &seeds, UInt (&to)[Count]) {
   seeds.generate(row + 0, row + (Count * words));
   for (size_t i = 0; i < Count; ++i) {
     unsigned long long sum = row[i * words];
-    if (words > 1) {
+    if constexpr (words > 1) {
       sum |= static_cast<unsigned long long>(row[(i * words) + words - 1])
              << 32U;
     }
@@ -400,7 +400,7 @@ public:
                    : static_cast<uint_least32_t>(value % 2147483563));
     for (UInt &number : state_) {
       unsigned long long sum = source();
-      if (W > 32) {
+      if constexpr (W > 32) {
         sum |= static_cast<unsigned long long>(source()) << 32U;
       }
       number = static_cast<UInt>(sum) & max();
@@ -423,7 +423,7 @@ public:
     const UInt from = state_[next_ < S ? next_ + R - S : next_ - S];
     const UInt less = state_[next_];
     const auto result =
-        static_cast<UInt>(from - less - (carry_ ? 1U : 0U)) & max();
+        static_cast<UInt>(0U + from - less - (carry_ ? 1U : 0U)) & max();
     // The sum only fits if there is a bit to spare.
     carry_ = W < sizeof(UInt) * 8 ? from < less + (carry_ ? 1U : 0U)
              : carry_             ? from <= less

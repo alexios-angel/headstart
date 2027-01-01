@@ -1,6 +1,7 @@
 #ifndef HEADSTART_DETAIL_ITERATOR_CONCEPTS_HPP
 #define HEADSTART_DETAIL_ITERATOR_CONCEPTS_HPP
 
+#include "array_types.hpp"
 #include "concepts.hpp"
 #include "identity.hpp"
 #include "iter_move.hpp"
@@ -317,7 +318,12 @@ struct swapper {
   constexpr void operator()(A &&a, B &&b) const
       noexcept(noexcept(ranges::swap(*static_cast<A &&>(a),
                                      *static_cast<B &&>(b)))) {
-    ranges::swap(*static_cast<A &&>(a), *static_cast<B &&>(b));
+    if constexpr (is_bounded_array_v<remove_reference_t<iter_reference_t<A>>>) {
+      // *a and *b, as in swap_places().
+      ranges::swap((&*a)[0], (&*b)[0]);
+    } else {
+      ranges::swap(*static_cast<A &&>(a), *static_cast<B &&>(b));
+    }
   }
   template <class A, class B>
     requires(!swaps_itself<A, B>) && (!swaps_elements<A, B>) && exchanges<A, B>

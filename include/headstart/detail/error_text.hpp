@@ -126,7 +126,8 @@ template <int = 0>
 [[nodiscard]] constexpr const char *error_text(int code) noexcept {
 #if defined(_WIN32) || defined(__APPLE__)
   constexpr int known = sizeof(linux_errors) - 1;
-  code = code >= 0 && code < known ? linux_errors[code] : -1;
+  // Visual Studio 2019 takes a byte above 127 for a negative number here.
+  code = code >= 0 && code < known ? linux_errors[code] & 0xFF : -1;
 #endif
   const char *at = error_texts;
   const char *const end = error_texts + sizeof(error_texts) - 1;

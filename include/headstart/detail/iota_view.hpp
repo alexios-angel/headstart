@@ -93,8 +93,8 @@ template <class Self> struct ordered {
 
 template <class A, class B>
 using unsigned_of_both =
-    decltype(detail::unsigned_of<decltype(-declval<A>())>() +
-             detail::unsigned_of<decltype(-declval<B>())>());
+    decltype(detail::unsigned_of<decltype(+declval<A>())>() +
+             detail::unsigned_of<decltype(+declval<B>())>());
 } // namespace detail_iota
 
 /// A value and those that follow it, up to another one or without an end.

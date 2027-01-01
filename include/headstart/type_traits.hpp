@@ -156,6 +156,10 @@ template <class T, class U>
 struct is_trivially_assignable
     : bool_constant<is_trivially_assignable_v<T, U>> {};
 
+#if HEADSTART_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4180) // A const function: that is what is asked here.
+#endif
 HEADSTART_TRAIT(is_default_constructible, __is_constructible(T));
 HEADSTART_TRAIT(is_nothrow_default_constructible,
                 is_nothrow_constructible_v<T>);
@@ -187,6 +191,9 @@ HEADSTART_TRAIT(is_nothrow_move_assignable,
 HEADSTART_TRAIT(is_trivially_move_assignable,
                 __is_trivially_assignable(detail::lvalue<T>,
                                           detail::rvalue<T>));
+#if HEADSTART_MSVC
+#pragma warning(pop)
+#endif
 
 HEADSTART_STRUCT(is_destructible);
 HEADSTART_STRUCT(is_nothrow_destructible);
@@ -348,9 +355,16 @@ struct extent : integral_constant<size_t, extent_v<T, Bracket>> {};
     using type = __VA_ARGS__;                                                  \
   };                                                                           \
   template <class T> using name##_t = typename name<T>::type
+#if HEADSTART_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4180) // A const function: that is what is asked here.
+#endif
 HEADSTART_MAKE(add_const, const T);
 HEADSTART_MAKE(add_volatile, volatile T);
 HEADSTART_MAKE(add_cv, const volatile T);
+#if HEADSTART_MSVC
+#pragma warning(pop)
+#endif
 HEADSTART_MAKE(add_lvalue_reference, detail::lvalue<T>);
 HEADSTART_MAKE(add_rvalue_reference, detail::rvalue<T>);
 HEADSTART_MAKE(add_pointer, typename detail::add_star<T>::type);

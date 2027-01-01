@@ -81,8 +81,10 @@ public:
   using headstart_moves_as_bytes =
       conditional_t<__is_trivially_copyable(Alloc), basic_string, void>;
 
+  template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20
-  basic_string() noexcept(is_nothrow_constructible_v<Alloc>) : alloc_() {}
+  basic_string() noexcept(is_nothrow_constructible_v<Alloc>)
+      : alloc_() {}
   explicit HEADSTART_CONSTEXPR20 basic_string(const Alloc &alloc) noexcept
       : alloc_(alloc) {}
   /// So many characters, or all up to a 0.
@@ -665,12 +667,18 @@ private:
     const auto got =
         alloc_traits::allocate_at_least(alloc_, rounded(count) + 1);
     Char *const place = headstart::to_address(got.ptr);
-    if (HEADSTART_IN_CONSTANT20 && !is_same_v<Alloc, allocator<Char>>) {
-      for (size_t i = 0; i < got.count; ++i) {
-        detail::make(place + i);
-      }
+    if constexpr (!is_same_v<Alloc, allocator<Char>>) {
+      begin_all(place, got.count);
     }
     store_.go_outside(place, got.count - 1);
+  }
+  /// In a constant a place has to have a character before one is written there.
+  static HEADSTART_CONSTEXPR20 void begin_all(Char *first, size_t count) {
+    if (HEADSTART_IN_CONSTANT20) {
+      for (size_t i = 0; i < count; ++i) {
+        detail::make(first + i);
+      }
+    }
   }
   HEADSTART_CONSTEXPR20 void give_back() noexcept {
     if (store_.is_outside()) {

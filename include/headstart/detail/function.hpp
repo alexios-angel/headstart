@@ -49,14 +49,23 @@ constexpr R call_kept([[maybe_unused]] const kept_space &space,
   }
 }
 
+// Visual Studio can't find out what is in noexcept(...), so each is there
+// twice.
 template <class T> struct call_signature;
-template <class R, class... Args, bool Quiet>
-struct call_signature<R (*)(Args...) noexcept(Quiet)> {
+template <class R, class... Args> struct call_signature<R (*)(Args...)> {
+  using type = R(Args...);
+};
+template <class R, class... Args>
+struct call_signature<R (*)(Args...) noexcept> {
   using type = R(Args...);
 };
 #define HEADSTART_CALL_SIGNATURE(...)                                          \
-  template <class R, class T, class... Args, bool Quiet>                       \
-  struct call_signature<R (T::*)(Args...) __VA_ARGS__ noexcept(Quiet)> {       \
+  template <class R, class T, class... Args>                                   \
+  struct call_signature<R (T::*)(Args...) __VA_ARGS__> {                       \
+    using type = R(Args...);                                                   \
+  };                                                                           \
+  template <class R, class T, class... Args>                                   \
+  struct call_signature<R (T::*)(Args...) __VA_ARGS__ noexcept> {              \
     using type = R(Args...);                                                   \
   }
 HEADSTART_CALL_SIGNATURE();

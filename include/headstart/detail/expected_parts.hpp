@@ -235,7 +235,7 @@ template <class T, class E> struct expected_storage {
 
   /// Begins a value or an error in a room that is empty.
   template <class Which, class... Args>
-  constexpr void make(Which which, Args &&...args) {
+  constexpr void make([[maybe_unused]] Which which, Args &&...args) {
     if constexpr (is_written_whole<either<T, E>>) {
       room = either<T, E>(which, static_cast<Args &&>(args)...);
     } else if constexpr (is_same_v<Which, in_place_t>) {
