@@ -2,44 +2,60 @@
 
 ## Not released yet
 
-- An `unordered_multiset` or `unordered_multimap` that is moved to another allocator keeps equal keys
-  together. In 0.1.0 it can lose track of them if a key changes when it is moved away, as a string
-  does. After such elements are erased, a search for their key reads memory that was given back.
-- If the copy of a value or of an error throws, for instance because there is no memory, a new
-  `expected` ends nothing. In 0.1.0 it ends a value that was never made, so a `pair` of two strings
-  can give the memory of the first one back twice. The same goes for a move that throws and for an
-  `expected` of other types.
-- A string that is made from two iterators or a range gives its memory back if one of them throws. In
-  0.1.0 that memory is lost.
-- In a program without a C library on Linux, a thread doesn't begin if the system has no memory to
-  close the place below its stack. In 0.1.0 it begins without that, and a stack that gets full runs
-  into other memory.
-- In a program without a C library, the number that guards the stack begins with a zero byte, as with
-  glibc. So a text that goes too far can neither show that number nor write it.
+**Update if your program uses 0.1.0, above all if it reads what other people send it.** Two mistakes in
+0.1.0 can damage the memory of a program while it runs. Most of the time it just ends then, but
+attackers look for such mistakes, too. Take the new headers and compile your whole program again. Your
+own code can stay as it is, because this version only mends mistakes.
+
+The two serious ones:
+
+- **A search can read memory that was given back**, in an `unordered_multiset`. You are hit if you move
+  one with strings, or with other keys that a move empties, to one with another allocator, such as
+  `pmr` with two resources, and if equal keys are erased one by one later. With the usual allocator you
+  are safe. An `unordered_multimap` is hit only if its keys can't be copied.
+- **Memory can be given back twice**, by an `expected`. You are hit if you copy an `expected` whose value
+  or error has several parts that need memory, such as a `pair` of two strings or a class with a
+  `vector` and a name, and if the copy can fail halfway: there is no memory left, or your class throws.
+  A single string or `vector` is safe, and so is an `expected` that is only moved, unless the move of
+  your class throws.
+
+These can stop a program, or give it a wrong number:
+
 - `stod` and `stof` of wide text take only the letters of ASCII for those of a number. In 0.1.0 a
   letter like U+0165, which has an `e` in its lowest byte, counts as one: `L"1\u01655"` is 100000
   instead of 1.
 - `stod("0xinf")` and `stod("0xnan")` are 0, because only the zero is a number there. In 0.1.0 they are
   infinity and NaN.
-- Two iterators of a `cartesian_product` with more than 2^63 elements have the right order with `<=>`,
-  too. In 0.1.0 it compares their distance, which doesn't fit into its type there.
-- With a comparison that is no order, such as `<=`, `equal_range(key)` and `erase(key)` of a
-  `multiset`, a `multimap` and their flat relatives find fewer elements than there are, or none. In
-  0.1.0 they can find a range that ends before it begins, and take away what is no element.
-- `>>` of an engine refuses a text with numbers that the engine can't have, and sets `failbit`. In
-  0.1.0 it takes them. Then `knuth_b` can read and write far behind its table, and a distribution can
-  wait forever for another number than 0.
-- `discrete_distribution` gives no number above `max()` if all weights are 0, and the two piecewise
-  ones don't read behind their points then. `poisson_distribution` and the two binomial ones end if
-  they get NaN. The standard forbids such parameters.
+- A string that is made from two iterators or a range gives its memory back if one of them throws. In
+  0.1.0 that memory is lost.
 - If `compare_exchange_strong` or `_weak` of an `atomic<shared_ptr<T>>` exchanges nothing, the new object
   ends outside of the lock. In 0.1.0 it ends inside, and if its destructor uses the same `atomic`, the
   thread waits forever. The same goes for `atomic_compare_exchange_strong` and its relatives.
 - A wait until a moment that is more than 2^63 nanoseconds ago, such as `time_point::min()`, ends at
   once. In 0.1.0 a `condition_variable`, the mutexes with a time and the semaphores can wait for
   centuries then.
-- The packages and `headstart.hpp` have the licence of compile-time-containers with them, because they
-  contain some of its headers. In 0.1.0 it is missing.
+- In a program without a C library on Linux, a thread doesn't begin if the system has no memory to
+  close the place below its stack. In 0.1.0 it begins without that, and a stack that gets full runs
+  into other memory.
+
+And these need a rare program or another mistake first:
+
+- `>>` of an engine refuses a text with numbers that the engine can't have, and sets `failbit`. In
+  0.1.0 it takes them. Then `knuth_b` can read and write far behind its table, and a distribution can
+  wait forever for another number than 0.
+- `discrete_distribution` gives no number above `max()` if all weights are 0, and the two piecewise
+  ones don't read behind their points then. `poisson_distribution` and the two binomial ones end if
+  they get NaN. The standard forbids such parameters.
+- With a comparison that is no order, such as `<=`, `equal_range(key)` and `erase(key)` of a
+  `multiset`, a `multimap` and their flat relatives find fewer elements than there are, or none. In
+  0.1.0 they can find a range that ends before it begins, and take away what is no element.
+- In a program without a C library, the number that guards the stack begins with a zero byte, as with
+  glibc. So a text that goes too far can neither show that number nor write it.
+- Two iterators of a `cartesian_product` with more than 2^63 elements have the right order with `<=>`,
+  too. In 0.1.0 it compares their distance, which doesn't fit into its type there.
+
+The packages and `headstart.hpp` have the licence of compile-time-containers with them now, because they
+contain some of its headers. In 0.1.0 it is missing.
 
 ## 0.1.0
 
