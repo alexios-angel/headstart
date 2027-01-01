@@ -32,10 +32,11 @@ namespace detail {
 
 // What can be wrong with a text for format(). A constant can't call these
 // functions, so a compiler that finds a mistake says the name of one of them.
-// The number is the place in the text where it was found, from 1.
+// That is why they aren't constexpr in C++26 either, where a constant can
+// throw: GCC 16 only says the type of what was thrown. The number is the place
+// in the text where it was found, from 1.
 #define HEADSTART_MISTAKE(name, text)                                          \
-  [[noreturn]] HEADSTART_COLD inline HEADSTART_CONSTEXPR_THROW void name(      \
-      size_t /*place*/) {                                                      \
+  [[noreturn]] HEADSTART_COLD inline void name(size_t /*place*/) {             \
     detail::raise<format_error>(text);                                         \
   }
 HEADSTART_MISTAKE(a_field_has_no_end, "a { has no }")
