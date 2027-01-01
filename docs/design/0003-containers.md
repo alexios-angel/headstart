@@ -31,9 +31,6 @@ themselves to it. That is less to write. But Visual Studio refuses this cast in 
 container is an element of an array and not the first one, so `rows[1].push_back(x)` was an error there.
 And each call went up to the container and down again.
 
-The containers get these layers one after the other. Those that don't have them yet stand on
-`detail/container.hpp`, which is the old way.
-
 There are so few layers because a constant walks through all of them whenever it looks at a member. With
 six small ones in place of these two, a constant that sorts 1,000 vectors took 14 to 21 % longer.
 
@@ -65,9 +62,10 @@ A `string` has 24 bytes. 16 of them hold up to 15 characters, or a pointer and t
 The other 8 are the size, and its highest bit says which of the two it is. Nothing points into the
 object, so a string moves as bytes.
 
-- **`readable_text`** has everything that only reads: searching, comparing, `starts_with`. `string`
-  and `string_view` both derive from it, so it exists once for each type of characters.
-- **`set_size`** is the only function that writes the size and the 0 at the end.
+- **`readable_text`** has everything that only reads: searching, comparing, `starts_with`. It is one more
+  layer, and both `string` and `string_view` have it above their characters.
+- **`set_size`** writes the size and the 0 at the end, and so does `add` for a single character. Nobody
+  else does.
 - **`make_gap`** makes room in the middle. `insert` and `replace` only fill it.
 - A function that takes a text looks whether the text is a part of the string itself (`may_have`).
   If so, it copies the text first. A constant can't compare two places, so there it always copies.

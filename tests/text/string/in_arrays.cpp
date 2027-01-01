@@ -1,5 +1,5 @@
 // An array of strings or vectors that grow while a constant is worked out.
-#include "check.hpp"
+#include "../in_arrays.hpp"
 
 #include <headstart/array.hpp>
 #include <headstart/string.hpp>
@@ -38,4 +38,37 @@ CONSTEXPR_20_TEST(string, arrays_with_first_values_grow) {
   hs::array<hs::string, 2> more;
   hs::array<hs::vector<int>, 2> others;
   grow(more, others);
+}
+
+CONSTEXPR_20_TEST(string, changes_as_the_second_of_an_array) {
+  hs::string both[2]{{}, {}};
+  hs::string &one = both[1];
+  one.push_back('b');
+  one.insert(one.begin(), 'a');
+  one.insert(2, "de");
+  one.insert(one.begin() + 2, 1, 'c');
+  one.append(3, 'f').append("gh").append_range(hs::string_view("ij"));
+  CHECK(one == "abcdefffghij");
+  one.erase(6, 2);
+  one.erase(one.begin());
+  one.replace(0, 2, "xyz");
+  one.pop_back();
+  CHECK(one == "xyzdefghi");
+  CHECK_EQ(erase(one, 'x'), 1U);
+  one.resize(3);
+  one.reserve(50);
+  CHECK(one.capacity() >= 50U);
+  one.shrink_to_fit();
+  CHECK_EQ(one.c_str()[3], '\0');
+
+  both[0] = one;
+  CHECK(both[0] == one);
+  one.assign("a text that needs memory of its own");
+  one.swap(both[0]);
+  CHECK(one == "yzd");
+  one = static_cast<hs::string &&>(both[0]);
+  CHECK_EQ(one.size(), 35U);
+  both[0].clear();
+  one = "Ada Lovelace";
+  ask_second(both);
 }

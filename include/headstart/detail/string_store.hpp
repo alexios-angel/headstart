@@ -51,6 +51,20 @@ public:
   constexpr void set_size(size_t count) noexcept {
     size_ = count | (size_ & outside);
   }
+  HEADSTART_TRUSTED_WRITES_BEGIN
+  /// Adds a character and a 0 behind it, and says whether there was room.
+  [[nodiscard]] constexpr bool add(Char c) noexcept {
+    const size_t count = size();
+    if (count == room()) {
+      return false;
+    }
+    Char *const end = text() + count;
+    end[0] = c;
+    end[1] = Char();
+    ++size_;
+    return true;
+  }
+  HEADSTART_TRUSTED_WRITES_END
   /// Uses a block for no characters yet.
   constexpr void go_outside(Char *place, size_t room) noexcept {
     detail::make(__builtin_addressof(block), text_block{place, room});

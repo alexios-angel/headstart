@@ -3,7 +3,7 @@
 
 #include "detail/advance.hpp"
 #include "detail/allocator_traits.hpp"
-#include "detail/container.hpp"
+#include "detail/container_layers.hpp"
 #include "detail/from_range.hpp"
 #include "detail/number_text.hpp"
 #include "detail/pmr.hpp"
@@ -21,6 +21,277 @@
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
+namespace detail {
+
+/// The characters of a string, and the memory that they are in. The layers
+/// above add what all containers have, and what can be asked of a text.
+template <class Char, class Traits, class Alloc> class string_elements {
+  using traits = allocator_traits<Alloc>;
+  static_assert(is_same_v<typename Traits::char_type, Char> &&
+                    is_same_v<typename traits::value_type, Char>,
+                "a string, its traits and its allocator have to be for the "
+                "same type of characters");
+
+public:
+  using value_type = Char;
+  using reference = Char &;
+  using const_reference = const Char &;
+  using iterator = Char *;
+  using const_iterator = const Char *;
+  using reverse_iterator = headstart::reverse_iterator<iterator>;
+  using const_reverse_iterator = headstart::reverse_iterator<const_iterator>;
+  using allocator_type = Alloc;
+  using size_type = typename traits::size_type;
+  using difference_type = typename traits::difference_type;
+  using pointer = typename traits::pointer;
+  using const_pointer = typename traits::const_pointer;
+
+  template <class A = Alloc, if_begin<A> = 0>
+  HEADSTART_CONSTEXPR20
+  string_elements() noexcept(is_nothrow_constructible_v<Alloc>)
+      : alloc_() {}
+  HEADSTART_CONSTEXPR20 string_elements(const Alloc &alloc) noexcept
+      : alloc_(alloc) {}
+  /// No characters, but room for so many.
+  HEADSTART_CONSTEXPR20 string_elements(const Alloc &alloc, size_t count)
+      : alloc_(alloc) {
+    if (count > capacity()) {
+      allocate(count);
+    }
+  }
+  /// A short text is copied with all the room that it has inside, because
+  /// always the same number of bytes needs no loop.
+  HEADSTART_CONSTEXPR20 string_elements(const string_elements &other,
+                                        const Alloc &alloc)
+      : store_(other.store_), alloc_(alloc) {
+    if (store_.is_outside()) {
+      copy_outside(other);
+    }
+  }
+  HEADSTART_CONSTEXPR20 string_elements(string_elements &&other) noexcept
+      : store_(other.store_), alloc_(static_cast<Alloc &&>(other.alloc_)) {
+    other.store_ = {};
+  }
+  string_elements(const string_elements &) = delete;
+  string_elements &operator=(const string_elements &) = delete;
+
+  /// The characters as an array, with a 0 behind them.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 Char *data() noexcept {
+    return store_.text();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const Char *data() const noexcept {
+    return store_.text();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const Char *c_str() const noexcept {
+    return store_.text();
+  }
+
+  [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
+    return data();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator begin() const noexcept {
+    return data();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 iterator end() noexcept {
+    return data() + size();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator end() const noexcept {
+    return data() + size();
+  }
+
+  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t size() const noexcept {
+    return store_.size();
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 bool empty() const noexcept {
+    return size() == 0;
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t max_size() const noexcept {
+    return detail::most_elements(alloc_) - 1; // One is for the 0.
+  }
+  /// How many characters there can be before the string needs a new block.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t capacity() const noexcept {
+    return store_.room();
+  }
+  /// Gets memory for this many characters at once, if there isn't enough.
+  HEADSTART_CONSTEXPR20 void reserve(size_t count) {
+    if (count > capacity()) {
+      string_elements larger(alloc_, count);
+      larger.append_text(data(), size());
+      go_on_in(larger);
+    }
+  }
+  /// Gives back the memory that no character needs.
+  HEADSTART_CONSTEXPR20 void shrink_to_fit() {
+    if (store_.is_outside() && rounded(size()) < capacity()) {
+      string_elements smaller(alloc_, size());
+      if (smaller.capacity() < capacity()) {
+        smaller.append_text(data(), size());
+        swap_elements(smaller);
+      }
+      smaller.give_back();
+    }
+  }
+  HEADSTART_CONSTEXPR20 void clear() noexcept { set_size(0); }
+
+  HEADSTART_CONSTEXPR20 void push_back(Char c) {
+    if (!store_.add(c)) {
+      append_in_new_block(__builtin_addressof(c), 1);
+    }
+  }
+  HEADSTART_CONSTEXPR20 void pop_back() noexcept {
+    HEADSTART_EXPECT(size() != 0, "pop_back() of an empty string");
+    set_size(size() - 1);
+  }
+
+protected:
+  // For the layers above.
+  static constexpr int ends_with_0 = 1;
+  HEADSTART_CONSTEXPR20 void give_back() noexcept {
+    if (store_.is_outside()) {
+      Char *const place = data();
+      const size_t room = capacity();
+      if constexpr (is_same_v<pointer, Char *>) {
+        traits::deallocate(alloc_, place, room + 1);
+      } else {
+        traits::deallocate(alloc_, pointer_traits<pointer>::pointer_to(*place),
+                           room + 1);
+      }
+      store_ = {};
+    }
+  }
+  HEADSTART_CONSTEXPR20 void swap_elements(string_elements &other) noexcept {
+    const auto old = store_;
+    store_ = other.store_;
+    other.store_ = old;
+  }
+  /// Takes the characters of another one, and gives its own memory back. No
+  /// function of Traits may throw, so nobody has to do that in between.
+  HEADSTART_CONSTEXPR20 void go_on_in(string_elements &other) noexcept {
+    swap_elements(other);
+    other.give_back();
+  }
+  HEADSTART_CONSTEXPR20 void copy_elements(const string_elements &other) {
+    assign_text(other.data(), other.size());
+  }
+  HEADSTART_CONSTEXPR20 void move_elements(string_elements &other) {
+    assign_text(other.data(), other.size());
+  }
+
+  /// Adds these characters at the end.
+  HEADSTART_CONSTEXPR20 void append_text(const Char *text, size_t count) {
+    const size_t old = size();
+    if (count > capacity() - old) {
+      append_in_new_block(text, count);
+      return;
+    }
+    Traits::copy(set_size(old + count) + old, text, count);
+  }
+  /// Takes these characters in place of the old ones.
+  HEADSTART_CONSTEXPR20 void assign_text(const Char *text, size_t count) {
+    if (count > capacity()) {
+      string_elements fresh(alloc_, count);
+      fresh.append_text(text, count);
+      go_on_in(fresh);
+    } else {
+      Traits::move(data(), text, count); // It may be a part of this string.
+      set_size(count);
+    }
+  }
+  /// The room of a block for so many characters. Memory comes in pieces of 16
+  /// bytes, of which the last one is for the 0.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t
+  rounded(size_t count) const noexcept {
+    const size_t most = max_size();
+    return (count | 15U) < most ? count | 15U : most;
+  }
+  HEADSTART_TRUSTED_WRITES_BEGIN
+  HEADSTART_CONSTEXPR20 Char *set_size(size_t count) noexcept {
+    Char *const place = store_.text();
+    store_.set_size(count);
+    place[count] = Char();
+    return place;
+  }
+  HEADSTART_TRUSTED_WRITES_END
+  /// Makes this empty string one of so many characters, which aren't there yet.
+  HEADSTART_CONSTEXPR20 Char *start(size_t count) {
+    if (count > capacity()) {
+      start_outside(count);
+    }
+    return set_size(count);
+  }
+  /// As a function that is called, it keeps the constructors short. Then a
+  /// compiler sees how long a text is, and copies it without a call.
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
+  start_outside(size_t count) {
+    allocate(count);
+  }
+  HEADSTART_CONSTEXPR20 void allocate(size_t count) {
+    if (count > max_size()) {
+      detail::raise<length_error>("a string can't be so long");
+    }
+    const auto got = traits::allocate_at_least(alloc_, rounded(count) + 1);
+    Char *const place = headstart::to_address(got.ptr);
+    if constexpr (!is_same_v<Alloc, allocator<Char>>) {
+      begin_all(place, got.count);
+    }
+    store_.go_outside(place, got.count - 1);
+  }
+  /// In a constant a place has to have a character before one is written there.
+  static HEADSTART_CONSTEXPR20 void begin_all(Char *first, size_t count) {
+    if (HEADSTART_IN_CONSTANT20) {
+      for (size_t i = 0; i < count; ++i) {
+        detail::make(first + i);
+      }
+    }
+  }
+  /// The size of a new block that has room for so many more characters.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t room_for(size_t more) const {
+    const size_t most = max_size();
+    if (more > most - size()) {
+      detail::raise<length_error>("a string can't be so long");
+    }
+    const size_t needed = size() + more;
+    const size_t usual = capacity() < most / 2 ? 2 * capacity() : most;
+    return needed > usual ? needed : usual;
+  }
+  /// Gets a block of its own for the text of another string, whose block it has
+  /// now. As a function that is called, it keeps short copies short.
+  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
+  copy_outside(const string_elements &other) {
+    store_ = {};
+    if (other.size() > capacity()) {
+      allocate(other.size());
+    }
+    Traits::copy(set_size(other.size()), other.data(), other.size());
+  }
+  HEADSTART_COLD HEADSTART_CONSTEXPR20 void
+  append_in_new_block(const Char *text, size_t count) {
+    string_elements bigger(alloc_, room_for(count));
+    bigger.append_text(data(), size());
+    bigger.append_text(text, count);
+    go_on_in(bigger);
+  }
+  /// Makes room for some characters in place of old ones, and gives the place.
+  HEADSTART_CONSTEXPR20 Char *make_gap(size_t from, size_t old, size_t more) {
+    const size_t before = size();
+    const Char *const tail = data() + from + old;
+    const size_t length = before - from - old;
+    if (more > old && more - old > capacity() - before) {
+      string_elements bigger(alloc_, room_for(more - old));
+      Traits::copy(bigger.data(), data(), from);
+      Traits::copy(bigger.data() + from + more, tail, length);
+      go_on_in(bigger);
+    } else if (more != old) {
+      Traits::move(data() + from + more, tail, length);
+    }
+    return set_size(before - old + more) + from;
+  }
+
+  detail::string_store<Char> store_;
+  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+};
+
+} // namespace detail
 
 /// A text that grows and changes, with a 0 behind its end.
 ///
@@ -31,27 +302,27 @@ inline namespace HEADSTART_ABI {
 /// memory. If something can't be done, the string is as before.
 template <class Char, class Traits = char_traits<Char>,
           class Alloc = allocator<Char>>
-// NOLINTNEXTLINE(misc-multiple-inheritance): both have only functions.
-class HEADSTART_EMPTY_BASES basic_string
-    : public detail::readable_text<basic_string<Char, Traits, Alloc>, Char,
-                                   Traits>,
-      public detail::container<basic_string<Char, Traits, Alloc>, Char, Alloc,
-                               Char *, const Char *> {
+class basic_string
+    : public detail::readable_text<
+          detail::container_functions<
+              detail::string_elements<Char, Traits, Alloc>, false>,
+          Traits> {
+  using elements = detail::string_elements<Char, Traits, Alloc>;
   using base =
-      detail::container<basic_string, Char, Alloc, Char *, const Char *>;
-  using readable = detail::readable_text<basic_string, Char, Traits>;
+      detail::readable_text<detail::container_functions<elements, false>,
+                            Traits>;
+  using base::append_text;
+  using base::assign_text;
+  using base::give_back;
+  using base::make_gap;
+  using base::set_size;
+  using base::start;
+  using base::swap_elements;
   using alloc_traits = allocator_traits<Alloc>;
   using view = basic_string_view<Char, Traits>;
   static constexpr bool moves_quietly =
       alloc_traits::propagate_on_container_move_assignment::value ||
       alloc_traits::is_always_equal::value;
-  friend base;
-  friend readable;
-  static constexpr int ends_with_0 = 1;
-  static_assert(is_same_v<typename Traits::char_type, Char> &&
-                    is_same_v<typename alloc_traits::value_type, Char>,
-                "a string, its traits and its allocator have to be for the "
-                "same type of characters");
 
   /// Keeps a function out for all but iterators of this string, so that 0 is
   /// always the number of a character.
@@ -73,24 +344,30 @@ class HEADSTART_EMPTY_BASES basic_string
 
 public:
   using traits_type = Traits;
+  using base::begin;
+  using base::data;
+  using base::end;
+  using base::npos;
+  using base::push_back;
+  using base::reserve;
+  using base::size;
+  using elements::empty;
+  using elements::max_size;
   using typename base::const_iterator;
   using typename base::iterator;
-  using const_reverse_iterator = headstart::reverse_iterator<const Char *>;
-  using reverse_iterator = headstart::reverse_iterator<Char *>;
-  using readable::npos;
   using headstart_moves_as_bytes =
       conditional_t<__is_trivially_copyable(Alloc), basic_string, void>;
 
   template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20
   basic_string() noexcept(is_nothrow_constructible_v<Alloc>)
-      : alloc_() {}
+      : base{} {}
   explicit HEADSTART_CONSTEXPR20 basic_string(const Alloc &alloc) noexcept
-      : alloc_(alloc) {}
+      : base{{{alloc}}} {}
   /// So many characters, or all up to a 0.
   HEADSTART_CONSTEXPR20 basic_string(const Char *text, size_t count,
                                      const Alloc &alloc = Alloc())
-      : alloc_(alloc) {
+      : base{{{alloc}}} {
     Traits::copy(start(count), text, count);
   }
   template <class A = Alloc, detail::if_allocator<A> = 0>
@@ -102,7 +379,7 @@ public:
   template <class A = Alloc, detail::if_allocator<A> = 0>
   HEADSTART_CONSTEXPR20 basic_string(size_t count, Char c,
                                      const Alloc &alloc = Alloc())
-      : alloc_(alloc) {
+      : base{{{alloc}}} {
     Traits::assign(start(count), count, c);
   }
   /// Everything that a string_view can be made of.
@@ -124,9 +401,9 @@ public:
       : basic_string(static_cast<basic_string &&>(other), from, npos, alloc) {}
   HEADSTART_CONSTEXPR20 basic_string(basic_string &&other, size_t from,
                                      size_t count, const Alloc &alloc = Alloc())
-      : alloc_(alloc) {
+      : base{{{alloc}}} {
     const view part = view(other).substr(from, count);
-    if (this->shares_memory_with(other)) {
+    if (detail::share_memory(this->alloc_, other.alloc_)) {
       other.assign(part);
       swap_elements(other);
     } else {
@@ -152,24 +429,16 @@ public:
   HEADSTART_CONSTEXPR20 basic_string(const basic_string &other)
       : basic_string(other, alloc_traits::select_on_container_copy_construction(
                                 other.alloc_)) {}
-  /// A short text is copied with all the room that it has inside, because
-  /// always the same number of bytes needs no loop.
   HEADSTART_CONSTEXPR20 basic_string(const basic_string &other,
                                      const type_identity_t<Alloc> &alloc)
-      : store_(other.store_), alloc_(alloc) {
-    if (store_.is_outside()) {
-      copy_outside(other);
-    }
-  }
+      : base{{{other, alloc}}} {}
   /// The other string is empty afterwards.
   HEADSTART_CONSTEXPR20 basic_string(basic_string &&other) noexcept
-      : alloc_(static_cast<Alloc &&>(other.alloc_)) {
-    swap_elements(other);
-  }
+      : base{{{static_cast<elements &&>(other)}}} {}
   HEADSTART_CONSTEXPR20 basic_string(basic_string &&other,
                                      const type_identity_t<Alloc> &alloc)
-      : alloc_(alloc) {
-    if (this->shares_memory_with(other)) {
+      : base{{{alloc}}} {
+    if (detail::share_memory(this->alloc_, other.alloc_)) {
       swap_elements(other);
     } else {
       append(other);
@@ -179,11 +448,13 @@ public:
 
   // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
   HEADSTART_CONSTEXPR20 basic_string &operator=(const basic_string &other) {
-    return this->assign_copy(other);
+    this->assign_copy(other);
+    return *this;
   }
   HEADSTART_CONSTEXPR20 basic_string &
   operator=(basic_string &&other) noexcept(moves_quietly) {
-    return this->assign_moved(other);
+    this->assign_moved(other);
+    return *this;
   }
   template <class Text, if_text<Text> = 0>
   HEADSTART_CONSTEXPR20 basic_string &operator=(const Text &text) {
@@ -201,72 +472,10 @@ public:
     return assign(list.begin(), list.size());
   }
 
-  /// The characters as an array, with a 0 behind them.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 Char *data() noexcept {
-    return store_.text();
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const Char *data() const noexcept {
-    return store_.text();
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const Char *c_str() const noexcept {
-    return store_.text();
-  }
   [[nodiscard]] HEADSTART_CONSTEXPR20 operator view() const noexcept {
     return view(data(), size());
   }
 
-  [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
-    return data();
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator begin() const noexcept {
-    return data();
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 iterator end() noexcept {
-    return data() + size();
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const_iterator end() const noexcept {
-    return data() + size();
-  }
-  using readable::rbegin;
-  using readable::rend;
-  [[nodiscard]] HEADSTART_CONSTEXPR20 reverse_iterator rbegin() noexcept {
-    return reverse_iterator(end());
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 reverse_iterator rend() noexcept {
-    return reverse_iterator(begin());
-  }
-
-  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t size() const noexcept {
-    return store_.size();
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 bool empty() const noexcept {
-    return size() == 0;
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t max_size() const noexcept {
-    return base::max_size() - 1; // One is for the 0.
-  }
-  /// How many characters there can be before the string needs a new block.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t capacity() const noexcept {
-    return store_.room();
-  }
-  /// Gets memory for this many characters at once, if there isn't enough.
-  HEADSTART_CONSTEXPR20 void reserve(size_t count) {
-    if (count > capacity()) {
-      basic_string larger = with_room(count);
-      larger.append(*this);
-      swap_elements(larger);
-    }
-  }
-  /// Gives back the memory that no character needs.
-  HEADSTART_CONSTEXPR20 void shrink_to_fit() {
-    if (store_.is_outside() && rounded(size()) < capacity()) {
-      basic_string smaller = with_room(size());
-      if (smaller.capacity() < capacity()) {
-        smaller.append(*this);
-        swap_elements(smaller);
-      }
-    }
-  }
   /// Cuts characters off at the end, or adds copies of one.
   HEADSTART_CONSTEXPR20 void resize(size_t count, Char c = Char()) {
     if (count > size()) {
@@ -284,18 +493,17 @@ public:
     set_size(static_cast<size_t>(
         static_cast<Operation &&>(operation)(data(), +count)));
   }
-  HEADSTART_CONSTEXPR20 void clear() noexcept { set_size(0); }
 
-  using readable::at;
-  using readable::back;
-  using readable::front;
-  using readable::operator[];
+  using base::at;
+  using base::back;
+  using base::front;
+  using base::operator[];
   [[nodiscard]] HEADSTART_CONSTEXPR20 Char &operator[](size_t i) noexcept {
     HEADSTART_EXPECT(i <= size(), "a string has no character with this number");
     return data()[i];
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 Char &at(size_t i) {
-    return const_cast<Char &>(static_cast<const readable *>(this)->at(i));
+    return const_cast<Char &>(static_cast<const base *>(this)->at(i));
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 Char &front() noexcept {
     HEADSTART_EXPECT(size() != 0, "front() of an empty string");
@@ -308,17 +516,12 @@ public:
 
   /// Adds characters at the end.
   HEADSTART_CONSTEXPR20 basic_string &append(const Char *text, size_t count) {
-    const size_t old = size();
-    if (count > capacity() - old) {
-      append_in_new_block(text, count);
-      return *this;
-    }
-    Traits::copy(data() + old, text, count);
-    set_size(old + count);
+    append_text(text, count);
     return *this;
   }
   HEADSTART_CONSTEXPR20 basic_string &append(view text) {
-    return append(text.data(), text.size());
+    append_text(text.data(), text.size());
+    return *this;
   }
   HEADSTART_CONSTEXPR20 basic_string &append(view text, size_t from,
                                              size_t count = npos) {
@@ -351,29 +554,10 @@ public:
   operator+=(std::initializer_list<Char> list) {
     return append(list);
   }
-  HEADSTART_CONSTEXPR20 void push_back(Char c) {
-    const size_t old = size();
-    if (old == capacity()) {
-      append_in_new_block(__builtin_addressof(c), 1);
-      return;
-    }
-    data()[old] = c;
-    set_size(old + 1);
-  }
-  HEADSTART_CONSTEXPR20 void pop_back() noexcept {
-    HEADSTART_EXPECT(size() != 0, "pop_back() of an empty string");
-    set_size(size() - 1);
-  }
 
   /// Takes other characters in place of the old ones.
   HEADSTART_CONSTEXPR20 basic_string &assign(const Char *text, size_t count) {
-    if (count > capacity()) {
-      basic_string fresh(text, count, alloc_);
-      swap_elements(fresh);
-    } else {
-      Traits::move(data(), text, count); // It may be a part of this string.
-      set_size(count);
-    }
+    assign_text(text, count);
     return *this;
   }
   HEADSTART_CONSTEXPR20 basic_string &assign(const Char *text) {
@@ -482,7 +666,7 @@ public:
                                               view text) {
     old = count_at(from, old);
     if (may_have(text)) {
-      const basic_string copy(text, alloc_);
+      const basic_string copy(text, this->alloc_);
       Traits::copy(make_gap(from, old, copy.size()), copy.data(), copy.size());
     } else {
       Traits::copy(make_gap(from, old, text.size()), text.data(), text.size());
@@ -611,13 +795,6 @@ public:
   }
 
 private:
-  /// The room of a block for so many characters. Memory comes in pieces of 16
-  /// bytes, of which the last one is for the 0.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t
-  rounded(size_t count) const noexcept {
-    const size_t most = max_size();
-    return (count | 15U) < most ? count | 15U : most;
-  }
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_t
   number_of(const_iterator place) const noexcept {
     return static_cast<size_t>(place - begin());
@@ -637,113 +814,6 @@ private:
     return !text.empty() &&
            (HEADSTART_IN_CONSTANT20 || (text.data() <= data() + size() &&
                                         data() < text.data() + text.size()));
-  }
-
-  HEADSTART_TRUSTED_WRITES_BEGIN
-  HEADSTART_CONSTEXPR20 Char *set_size(size_t count) noexcept {
-    Char *const place = data();
-    store_.set_size(count);
-    place[count] = Char();
-    return place;
-  }
-  HEADSTART_TRUSTED_WRITES_END
-  /// Makes this empty string one of so many characters, which aren't there yet.
-  HEADSTART_CONSTEXPR20 Char *start(size_t count) {
-    if (count > capacity()) {
-      start_outside(count);
-    }
-    return set_size(count);
-  }
-  /// As a function that is called, it keeps the constructors short. Then a
-  /// compiler sees how long a text is, and copies it without a call.
-  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
-  start_outside(size_t count) {
-    allocate(count);
-  }
-  HEADSTART_CONSTEXPR20 void allocate(size_t count) {
-    if (count > max_size()) {
-      detail::raise<length_error>("a string can't be so long");
-    }
-    const auto got =
-        alloc_traits::allocate_at_least(alloc_, rounded(count) + 1);
-    Char *const place = headstart::to_address(got.ptr);
-    if constexpr (!is_same_v<Alloc, allocator<Char>>) {
-      begin_all(place, got.count);
-    }
-    store_.go_outside(place, got.count - 1);
-  }
-  /// In a constant a place has to have a character before one is written there.
-  static HEADSTART_CONSTEXPR20 void begin_all(Char *first, size_t count) {
-    if (HEADSTART_IN_CONSTANT20) {
-      for (size_t i = 0; i < count; ++i) {
-        detail::make(first + i);
-      }
-    }
-  }
-  HEADSTART_CONSTEXPR20 void give_back() noexcept {
-    if (store_.is_outside()) {
-      using handle = typename base::pointer;
-      Char *const place = data();
-      const size_t room = capacity();
-      if constexpr (is_same_v<handle, Char *>) {
-        alloc_traits::deallocate(alloc_, place, room + 1);
-      } else {
-        alloc_traits::deallocate(
-            alloc_, pointer_traits<handle>::pointer_to(*place), room + 1);
-      }
-      store_ = {};
-    }
-  }
-  /// An empty string with this allocator and room for so many characters.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 basic_string
-  with_room(size_t count) const {
-    basic_string fresh(alloc_);
-    if (count > fresh.capacity()) {
-      fresh.allocate(count);
-    }
-    return fresh;
-  }
-  /// The size of a new block that has room for so many more characters.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 size_t room_for(size_t more) const {
-    const size_t most = max_size();
-    if (more > most - size()) {
-      detail::raise<length_error>("a string can't be so long");
-    }
-    const size_t needed = size() + more;
-    const size_t usual = capacity() < most / 2 ? 2 * capacity() : most;
-    return needed > usual ? needed : usual;
-  }
-  /// Gets a block of its own for the text of another string, whose block it has
-  /// now. As a function that is called, it keeps short copies short.
-  HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
-  copy_outside(const basic_string &other) {
-    store_ = {};
-    if (other.size() > capacity()) {
-      allocate(other.size());
-    }
-    Traits::copy(set_size(other.size()), other.data(), other.size());
-  }
-  HEADSTART_COLD HEADSTART_CONSTEXPR20 void
-  append_in_new_block(const Char *text, size_t count) {
-    basic_string bigger = with_room(room_for(count));
-    bigger.append(*this);
-    bigger.append(text, count);
-    swap_elements(bigger);
-  }
-  /// Makes room for some characters in place of old ones, and gives the place.
-  HEADSTART_CONSTEXPR20 Char *make_gap(size_t from, size_t old, size_t more) {
-    const size_t before = size();
-    const Char *const tail = data() + from + old;
-    const size_t length = before - from - old;
-    if (more > old && more - old > capacity() - before) {
-      basic_string bigger = with_room(room_for(more - old));
-      Traits::copy(bigger.data(), data(), from);
-      Traits::copy(bigger.data() + from + more, tail, length);
-      swap_elements(bigger);
-    } else if (more != old) {
-      Traits::move(data() + from + more, tail, length);
-    }
-    return set_size(before - old + more) + from;
   }
 
   /// Adds each element of a range, which may be of another type.
@@ -766,7 +836,7 @@ private:
                                      view(__builtin_addressof(*first),
                                           static_cast<size_t>(last - first)));
     } else {
-      basic_string text(alloc_);
+      basic_string text(this->alloc_);
       text.append_each(first, last);
       return replace(from, old, text);
     }
@@ -775,28 +845,12 @@ private:
   [[nodiscard]] HEADSTART_CONSTEXPR20 basic_string joined(view a,
                                                           view b) const {
     basic_string all(
-        alloc_traits::select_on_container_copy_construction(alloc_));
+        alloc_traits::select_on_container_copy_construction(this->alloc_));
     all.reserve(a.size() + b.size());
     all.append(a);
     all.append(b);
     return all;
   }
-
-  // For the layer below.
-  HEADSTART_CONSTEXPR20 void swap_elements(basic_string &other) noexcept {
-    const auto old = store_;
-    store_ = other.store_;
-    other.store_ = old;
-  }
-  HEADSTART_CONSTEXPR20 void copy_elements(const basic_string &other) {
-    assign(other.data(), other.size());
-  }
-  HEADSTART_CONSTEXPR20 void move_elements(basic_string &other) {
-    assign(other.data(), other.size());
-  }
-
-  detail::string_store<Char> store_;
-  HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
 };
 
 template <class It, class Alloc = allocator<detail::iter_value<It>>,

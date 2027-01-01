@@ -4,7 +4,6 @@
 #include "char_set.hpp"
 #include "char_traits.hpp"
 #include "raise.hpp"
-#include "reverse_iterator.hpp"
 #include "stdexcept.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -75,56 +74,43 @@ constexpr size_t find_last_word(const Char *text, size_t size, const Char *word,
   return at;
 }
 
-/// A class with data() and size() gets all the questions from here.
-template <class Self, class Char, class Traits> class readable_text {
-  friend Self;
+/// All the questions, as a layer above a class that has a text. That has
+/// data(), size(), begin() and end(), and ends_with_0 is 1 if a 0 stands behind
+/// it. Char is no name of a member here: Visual Studio would take that for the
+/// Char of the class above.
+template <class Base, class Traits, class Char = typename Base::value_type>
+class readable_text : public Base {
   using view = basic_string_view<Char, Traits>;
   using set = char_set<Traits, Char>;
-  constexpr readable_text() noexcept = default;
 
 public:
-  using const_reverse_iterator = headstart::reverse_iterator<const Char *>;
   /// No place in the text. As a number of characters: all of them.
   static constexpr size_t npos = static_cast<size_t>(-1);
 
   [[nodiscard]] constexpr size_t length() const noexcept {
-    return self().size();
-  }
-  /// The last character and the place before the first one, for a walk from
-  /// the back to the front.
-  [[nodiscard]] constexpr const_reverse_iterator rbegin() const noexcept {
-    return const_reverse_iterator(self().end());
-  }
-  [[nodiscard]] constexpr const_reverse_iterator rend() const noexcept {
-    return const_reverse_iterator(self().begin());
-  }
-  [[nodiscard]] constexpr const_reverse_iterator crbegin() const noexcept {
-    return rbegin();
-  }
-  [[nodiscard]] constexpr const_reverse_iterator crend() const noexcept {
-    return rend();
+    return this->size();
   }
 
   /// The character with this number, which has to be there.
   [[nodiscard]] constexpr const Char &operator[](size_t i) const noexcept {
-    HEADSTART_EXPECT(i < self().size() + Self::ends_with_0,
+    HEADSTART_EXPECT(i < this->size() + Base::ends_with_0,
                      "a text has no character with this number");
-    return self().data()[i];
+    return this->data()[i];
   }
   /// The same, but throws out_of_range when it isn't there.
   [[nodiscard]] constexpr const Char &at(size_t i) const {
-    if (i >= self().size()) {
+    if (i >= this->size()) {
       detail::raise<out_of_range>("a text has no character with this number");
     }
-    return self().data()[i];
+    return this->data()[i];
   }
   [[nodiscard]] constexpr const Char &front() const noexcept {
-    HEADSTART_EXPECT(self().size() != 0, "front() of an empty text");
-    return self().data()[0];
+    HEADSTART_EXPECT(this->size() != 0, "front() of an empty text");
+    return this->data()[0];
   }
   [[nodiscard]] constexpr const Char &back() const noexcept {
-    HEADSTART_EXPECT(self().size() != 0, "back() of an empty text");
-    return self().data()[self().size() - 1];
+    HEADSTART_EXPECT(this->size() != 0, "back() of an empty text");
+    return this->data()[this->size() - 1];
   }
 
   /// Copies characters to a place of the caller, without a 0 behind them, and
@@ -138,7 +124,7 @@ public:
   /// Negative, 0 or positive, as this text comes before, at or behind another
   /// one in a dictionary.
   [[nodiscard]] constexpr int compare(view other) const noexcept {
-    return detail::compare_texts<Traits>(self().data(), self().size(),
+    return detail::compare_texts<Traits>(this->data(), this->size(),
                                          other.data(), other.size());
   }
   [[nodiscard]] constexpr int compare(size_t from, size_t count,
@@ -159,22 +145,22 @@ public:
   }
 
   [[nodiscard]] constexpr bool starts_with(view begin) const noexcept {
-    return self().size() >= begin.size() &&
-           Traits::compare(self().data(), begin.data(), begin.size()) == 0;
+    return this->size() >= begin.size() &&
+           Traits::compare(this->data(), begin.data(), begin.size()) == 0;
   }
   [[nodiscard]] constexpr bool starts_with(Char begin) const noexcept {
-    return self().size() != 0 && Traits::eq(front(), begin);
+    return this->size() != 0 && Traits::eq(front(), begin);
   }
   [[nodiscard]] constexpr bool starts_with(const Char *begin) const noexcept {
     return starts_with(view(begin));
   }
   [[nodiscard]] constexpr bool ends_with(view end) const noexcept {
-    return self().size() >= end.size() &&
-           Traits::compare(self().data() + (self().size() - end.size()),
+    return this->size() >= end.size() &&
+           Traits::compare(this->data() + (this->size() - end.size()),
                            end.data(), end.size()) == 0;
   }
   [[nodiscard]] constexpr bool ends_with(Char end) const noexcept {
-    return self().size() != 0 && Traits::eq(back(), end);
+    return this->size() != 0 && Traits::eq(back(), end);
   }
   [[nodiscard]] constexpr bool ends_with(const Char *end) const noexcept {
     return ends_with(view(end));
@@ -192,7 +178,7 @@ public:
   /// The first place of a word or a character, not before `from`.
   [[nodiscard]] constexpr size_t find(view what,
                                       size_t from = 0) const noexcept {
-    return detail::find_word<Traits>(self().data(), self().size(), what.data(),
+    return detail::find_word<Traits>(this->data(), this->size(), what.data(),
                                      what.size(), from);
   }
   [[nodiscard]] constexpr size_t find(const Char *what, size_t from,
@@ -205,19 +191,19 @@ public:
   }
   [[nodiscard]] constexpr size_t find(Char what,
                                       size_t from = 0) const noexcept {
-    if (from >= self().size()) {
+    if (from >= this->size()) {
       return npos;
     }
-    const Char *const begin = self().data();
+    const Char *const begin = this->data();
     const Char *const found =
-        Traits::find(begin + from, self().size() - from, what);
+        Traits::find(begin + from, this->size() - from, what);
     return found == nullptr ? npos : static_cast<size_t>(found - begin);
   }
 
   /// The last place of a word or a character, not behind `from`.
   [[nodiscard]] constexpr size_t rfind(view what,
                                        size_t from = npos) const noexcept {
-    return detail::find_last_word<Traits>(self().data(), self().size(),
+    return detail::find_last_word<Traits>(this->data(), this->size(),
                                           what.data(), what.size(), from);
   }
   [[nodiscard]] constexpr size_t rfind(const Char *what, size_t from,
@@ -238,7 +224,7 @@ public:
 #define HEADSTART_FIND_IN_SET(name, search, wanted, start)                     \
   [[nodiscard]] constexpr size_t name(view what, size_t from = start)          \
       const noexcept {                                                         \
-    return detail::search<wanted>(self().data(), self().size(), from,          \
+    return detail::search<wanted>(this->data(), this->size(), from,            \
                                   set(what.data(), what.size()));              \
   }                                                                            \
   [[nodiscard]] constexpr size_t name(const Char *what, size_t from,           \
@@ -262,11 +248,8 @@ public:
   // NOLINTEND(bugprone-macro-parentheses)
 
 private:
-  [[nodiscard]] constexpr const Self &self() const noexcept {
-    return static_cast<const Self &>(*this);
-  }
   [[nodiscard]] constexpr view all() const noexcept {
-    return view(self().data(), self().size());
+    return view(this->data(), this->size());
   }
 };
 

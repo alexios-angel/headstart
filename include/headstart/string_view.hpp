@@ -5,6 +5,7 @@
 #include "detail/iterator_traits.hpp"
 #include "detail/literal.hpp"
 #include "detail/range_access.hpp"
+#include "detail/reverse_iterator.hpp"
 #include "detail/text.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
@@ -16,6 +17,31 @@
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
+namespace detail {
+
+/// What a string_view consists of. text.hpp adds what can be asked of a text.
+template <class Char> class view_elements {
+public:
+  using value_type = Char;
+
+  constexpr view_elements() noexcept = default;
+  constexpr view_elements(const Char *text, size_t size) noexcept
+      : text_(text), size_(size) {}
+
+  [[nodiscard]] constexpr const Char *data() const noexcept { return text_; }
+  [[nodiscard]] constexpr size_t size() const noexcept { return size_; }
+  [[nodiscard]] constexpr const Char *begin() const noexcept { return text_; }
+  [[nodiscard]] constexpr const Char *end() const noexcept {
+    return text_ + size_;
+  }
+
+protected:
+  static constexpr int ends_with_0 = 0;
+  const Char *text_ = nullptr;
+  size_t size_ = 0;
+};
+
+} // namespace detail
 
 /// Where a text begins, and how long it is.
 ///
@@ -26,10 +52,8 @@ inline namespace HEADSTART_ABI {
 /// somebody looks at it, and it needn't have a 0 at its end.
 template <class Char, class Traits = char_traits<Char>>
 class basic_string_view
-    : public detail::readable_text<basic_string_view<Char, Traits>, Char,
-                                   Traits> {
-  friend class detail::readable_text<basic_string_view, Char, Traits>;
-  static constexpr int ends_with_0 = 0;
+    : public detail::readable_text<detail::view_elements<Char>, Traits> {
+  using base = detail::readable_text<detail::view_elements<Char>, Traits>;
   /// Something else that has a text of these characters in one block.
   template <class Range,
             class Data = decltype(headstart::data(declval<Range &>()))>
@@ -41,7 +65,6 @@ class basic_string_view
 
 public:
   using traits_type = Traits;
-  using value_type = Char;
   using pointer = Char *;
   using const_pointer = const Char *;
   using reference = Char &;
@@ -53,14 +76,14 @@ public:
   using size_type = size_t;
   using difference_type = ptrdiff_t;
 
-  using detail::readable_text<basic_string_view, Char, Traits>::npos;
+  using base::npos;
 
   constexpr basic_string_view() noexcept = default;
   constexpr basic_string_view(const Char *text, size_t size) noexcept
-      : text_(text), size_(size) {}
+      : base{{text, size}} {}
   /// All characters up to a 0.
   constexpr basic_string_view(const Char *text) noexcept
-      : text_(text), size_(Traits::length(text)) {}
+      : base{{text, Traits::length(text)}} {}
   basic_string_view(nullptr_t) = delete;
   /// The characters from the first to the last, side by side in memory.
   template <class It, class End,
@@ -69,48 +92,61 @@ public:
                             !is_convertible_v<End, size_t>,
                         int> = 0>
   constexpr basic_string_view(It first, End last)
-      : text_(first == last ? nullptr : __builtin_addressof(*first)),
-        size_(static_cast<size_t>(last - first)) {}
+      : basic_string_view(first == last ? nullptr : __builtin_addressof(*first),
+                          static_cast<size_t>(last - first)) {}
   template <class Range, if_text<Range> = 0>
   explicit constexpr basic_string_view(Range &&range)
-      : text_(headstart::data(range)), size_(headstart::size(range)) {}
+      : basic_string_view(headstart::data(range),
+                          static_cast<size_t>(headstart::size(range))) {}
 
-  [[nodiscard]] constexpr const Char *data() const noexcept { return text_; }
-  [[nodiscard]] constexpr size_t size() const noexcept { return size_; }
-  [[nodiscard]] constexpr bool empty() const noexcept { return size_ == 0; }
+  [[nodiscard]] constexpr bool empty() const noexcept {
+    return this->size_ == 0;
+  }
   [[nodiscard]] constexpr size_t max_size() const noexcept {
     return npos / 2 / sizeof(Char);
   }
 
-  [[nodiscard]] constexpr const_iterator begin() const noexcept {
-    return text_;
-  }
-  [[nodiscard]] constexpr const_iterator end() const noexcept {
-    return text_ + size_;
-  }
   [[nodiscard]] constexpr const_iterator cbegin() const noexcept {
-    return begin();
+    return this->text_;
   }
-  [[nodiscard]] constexpr const_iterator cend() const noexcept { return end(); }
+  [[nodiscard]] constexpr const_iterator cend() const noexcept {
+    return this->text_ + this->size_;
+  }
+  /// The last character and the place before the first one, for a walk from
+  /// the back to the front.
+  [[nodiscard]] constexpr const_reverse_iterator rbegin() const noexcept {
+    return const_reverse_iterator(cend());
+  }
+  [[nodiscard]] constexpr const_reverse_iterator rend() const noexcept {
+    return const_reverse_iterator(cbegin());
+  }
+  [[nodiscard]] constexpr const_reverse_iterator crbegin() const noexcept {
+    return rbegin();
+  }
+  [[nodiscard]] constexpr const_reverse_iterator crend() const noexcept {
+    return rend();
+  }
 
   /// Leaves out some characters at the beginning, or at the end.
   constexpr void remove_prefix(size_t count) noexcept {
-    HEADSTART_EXPECT(count <= size_, "remove_prefix() of more than there is");
-    text_ += count;
-    size_ -= count;
+    HEADSTART_EXPECT(count <= this->size_,
+                     "remove_prefix() of more than there is");
+    this->text_ += count;
+    this->size_ -= count;
   }
   constexpr void remove_suffix(size_t count) noexcept {
-    HEADSTART_EXPECT(count <= size_, "remove_suffix() of more than there is");
-    size_ -= count;
+    HEADSTART_EXPECT(count <= this->size_,
+                     "remove_suffix() of more than there is");
+    this->size_ -= count;
   }
   /// A part of the text. It ends where the text does if that is earlier.
   [[nodiscard]] constexpr basic_string_view substr(size_t from = 0,
                                                    size_t count = npos) const {
-    if (from > size_) {
+    if (from > this->size_) {
       detail::raise<out_of_range>("substr() behind the end of a text");
     }
-    const size_t rest = size_ - from;
-    return {text_ + from, count < rest ? count : rest};
+    const size_t rest = this->size_ - from;
+    return {this->text_ + from, count < rest ? count : rest};
   }
   constexpr void swap(basic_string_view &other) noexcept {
     const basic_string_view old = *this;
@@ -128,10 +164,6 @@ public:
     return static_cast<order>(a.compare(b) <=> 0);
   }
 #endif
-
-private:
-  const Char *text_ = nullptr;
-  size_t size_ = 0;
 };
 
 template <
