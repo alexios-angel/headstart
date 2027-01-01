@@ -24,6 +24,14 @@ constexpr hs::function<int(int)> no_data = [](int x) { return x + 1; };
 CONSTEXPR_TEST(functional, constant_function) { CHECK_EQ(no_data(4), 5); }
 #endif
 
+namespace {
+/// Too large to lie in a function itself.
+struct lookup {
+  long row[6];
+  constexpr int operator()(int i) const { return static_cast<int>(row[i]); }
+};
+} // namespace
+
 CONSTEXPR_20_TEST(functional, function_keeps_all_kinds) {
   hs::function<int(int)> f = twice;
   CHECK_EQ(f(4), 8);
@@ -33,13 +41,26 @@ CONSTEXPR_20_TEST(functional, function_keeps_all_kinds) {
   f = [&by](int x) { return by = x; };
   CHECK_EQ(f(4), 4);
   CHECK_EQ(by, 4);
-  long big[6] = {1, 2, 3, 4, 5, 6};
-  f = [big](int i) { return static_cast<int>(big[i]); };
+  f = lookup{{1, 2, 3, 4, 5, 6}};
   CHECK_EQ(f(5), 6);
   const hs::function<int(int)> copy = f;
   f = nullptr;
   CHECK(!f);
   CHECK(f == nullptr);
+  CHECK_EQ(copy(4), 5);
+}
+// Visual Studio can't copy such a lambda in a constant, see
+// docs/not-constexpr.md.
+#if HEADSTART_MSVC
+TEST(functional, function_keeps_a_lambda_with_an_array) {
+#else
+CONSTEXPR_20_TEST(functional, function_keeps_a_lambda_with_an_array) {
+#endif
+  long big[6] = {1, 2, 3, 4, 5, 6};
+  hs::function<int(int)> f = [big](int i) { return static_cast<int>(big[i]); };
+  CHECK_EQ(f(5), 6);
+  const hs::function<int(int)> copy = f;
+  f = nullptr;
   CHECK_EQ(copy(4), 5);
 }
 
@@ -58,11 +79,10 @@ template <class F> HEADSTART_CONSTEXPR20 handler make_handler(F act) {
 CONSTEXPR_20_TEST(functional, function_is_returned_inside_of_another_object) {
   handler a = make_handler([](int number) { return number + 1; });
   CHECK_EQ(a.act(2), 3);
-  const long long parts[] = {1, 2, 3, 4};
-  a = make_handler([parts](int number) {
-    return static_cast<int>(parts[0] + parts[3]) + number;
+  a = make_handler([one = 1LL, two = 2LL, four = 4LL](int number) {
+    return static_cast<int>(one + two + four) + number;
   });
-  CHECK_EQ(a.act(2), 7);
+  CHECK_EQ(a.act(2), 9);
 }
 CONSTEXPR_20_TEST(functional, function_ends_what_it_keeps) {
   int alive = 0;
