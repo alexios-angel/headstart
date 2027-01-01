@@ -185,6 +185,8 @@ HEADSTART_ONCE int puts(const char *text) {
 #undef HEADSTART_UNGUARDED
 
 // None of these may be inline. The compiler calls them for `new` and `delete`.
+// GCC shouldn't put the last four into their callers, either: there it would
+// warn of the place in front of a block, which only the heap knows.
 namespace std {
 struct nothrow_t;
 enum class align_val_t : decltype(sizeof(0));
@@ -211,17 +213,19 @@ enum class align_val_t : decltype(sizeof(0));
     return headstart::detail::start::program_memory.get_aligned(               \
         size, static_cast<decltype(sizeof(0))>(alignment));                    \
   }                                                                            \
-  void operator delete sign(void *place) noexcept {                            \
+  HEADSTART_NEVER_INLINE void operator delete sign(void *place) noexcept {     \
     headstart::detail::start::program_memory.give_back(place);                 \
   }                                                                            \
-  void operator delete sign(void *place, decltype(sizeof(0))) noexcept {       \
+  HEADSTART_NEVER_INLINE void operator delete sign(                            \
+      void *place, decltype(sizeof(0))) noexcept {                             \
     headstart::detail::start::program_memory.give_back(place);                 \
   }                                                                            \
-  void operator delete sign(void *place, std::align_val_t) noexcept {          \
+  HEADSTART_NEVER_INLINE void operator delete sign(                            \
+      void *place, std::align_val_t) noexcept {                                \
     headstart::detail::start::program_memory.give_back_aligned(place);         \
   }                                                                            \
-  void operator delete sign(void *place, decltype(sizeof(0)),                  \
-                            std::align_val_t) noexcept {                       \
+  HEADSTART_NEVER_INLINE void operator delete sign(                            \
+      void *place, decltype(sizeof(0)), std::align_val_t) noexcept {           \
     headstart::detail::start::program_memory.give_back_aligned(place);         \
   }
 // NOLINTBEGIN(misc-definitions-in-headers): one file of a program has them.
