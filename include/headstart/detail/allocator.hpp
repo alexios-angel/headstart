@@ -55,14 +55,17 @@ inline constexpr bool needs_alignment =
     alignof(T) > __STDCPP_DEFAULT_NEW_ALIGNMENT__;
 
 #if HEADSTART_CONSTANT_MEMORY
-/// Whether a constant can make a T of nothing.
-template <class T, class = void>
+/// Whether a constant can make a T of nothing. That takes a literal type.
+/// Visual Studio may end with an error of its own (C1001) at the T() of another
+/// one, so it doesn't get to see that.
+template <class T, bool = __is_literal_type(T), class = void>
 inline constexpr bool begins_in_constants = false;
 template <class T>
 inline constexpr bool begins_in_constants<
-    T, void_t<bool_constant<(static_cast<void>(T()), true)>>> = true;
+    T, true, void_t<bool_constant<(static_cast<void>(T()), true)>>> = true;
 template <class T, size_t N>
-inline constexpr bool begins_in_constants<T[N], void> = begins_in_constants<T>;
+inline constexpr bool begins_in_constants<T[N], true, void> =
+    begins_in_constants<T>;
 
 /// Whether the program has read <memory>. The first answer for a T stays.
 template <class T, class = void>
