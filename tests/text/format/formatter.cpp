@@ -81,6 +81,12 @@ TEST(format, types_without_a_formatter) {
   static_assert(has_none<char *, wchar_t> && has_none<const char *, wchar_t>);
   static_assert(has_none<char[5], wchar_t> && has_none<hs::string, wchar_t>);
   static_assert(has_none<hs::string_view, wchar_t>);
+  // Nobody writes texts of other characters, so these have none either.
+  static_assert(has_none<int, char16_t> && has_none<char32_t, char32_t>);
+#ifdef __SIZEOF_INT128__
+  __extension__ typedef __int128 large;
+  static_assert(has_formatter<large, wchar_t> && has_none<large, char16_t>);
+#endif
 }
 
 TEST(format, only_formatters_of_texts_can_escape) {
