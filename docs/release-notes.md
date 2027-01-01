@@ -23,6 +23,9 @@
   infinity and NaN.
 - Two iterators of a `cartesian_product` with more than 2^63 elements have the right order with `<=>`,
   too. In 0.1.0 it compares their distance, which doesn't fit into its type there.
+- With a comparison that is no order, such as `<=`, `equal_range(key)` and `erase(key)` of a
+  `multiset`, a `multimap` and their flat relatives find fewer elements than there are, or none. In
+  0.1.0 they can find a range that ends before it begins, and take away what is no element.
 
 ## 0.1.0
 
