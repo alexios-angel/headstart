@@ -73,12 +73,12 @@ Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`
 ## What it doesn't reach yet
 
 **Visual Studio isn't ready yet.** It compiles every header but `start.hpp`, and most of the tests. On
-31 December 2026 these files failed, of all that are compiled for the tests:
+1 January 2027 these files failed, of all that are compiled for the tests:
 
 | | C++17 | C++20 | C++23 |
 |---|---|---|---|
-| Visual Studio 2022, MSVC 14.4 | 54 of 360 | 87 of 428 | 87 of 430 |
-| Visual Studio 2019, MSVC 14.29 | 62 of 360 | 190 of 428 | |
+| Visual Studio 2022, MSVC 14.4 | 34 of 364 | 56 of 432 | 56 of 434 |
+| Visual Studio 2019, MSVC 14.29 | 36 of 364 | 179 of 432 | |
 
 - 30 of them test threads or the files of a system. Headstart doesn't know Windows there: a thread
   can't begin, and whoever waits looks again and again. With clang it does.
