@@ -97,6 +97,8 @@ template <class Char> struct char_traits {
     }
   }
 
+  // NOLINTBEGIN(bugprone-branch-clone): a constant and a wide character go the
+  // same way, each for a reason of its own.
   /// Negative, 0 or positive, as the first characters that differ.
   [[nodiscard]] static constexpr int compare(const Char *a, const Char *b,
                                              size_t count) noexcept {
@@ -128,6 +130,7 @@ template <class Char> struct char_traits {
       return __builtin_strlen(text);
     }
   }
+  // NOLINTEND(bugprone-branch-clone)
   HEADSTART_TRUSTED_WRITES_END
   /// The first one that is equal to a character, or nullptr.
   [[nodiscard]] static constexpr const Char *
