@@ -4,7 +4,9 @@
 #include "digits.hpp"
 #include "like_std.hpp"
 
+#include <headstart/limits.hpp>
 #include <headstart/ranges.hpp>
+#include <headstart/tuple.hpp>
 #include <headstart/utility.hpp>
 
 namespace hs = headstart;
@@ -112,6 +114,24 @@ CONSTEXPR_TEST(ranges, slide_jumps) {
   constant = kept.begin();
   CHECK(constant == hs::as_const(kept).begin());
   CHECK_EQ(digits(*constant), 12);
+}
+
+// A distance can't say how long these rows are. It comes out below 0.
+CONSTEXPR_TEST(ranges, slide_finds_the_parts_of_a_long_row) {
+  const auto pairs = views::iota(0ULL, ~0ULL) | views::slide(2);
+  CHECK_EQ(pairs.size(), ~0ULL - 1);
+  CHECK(!pairs.empty());
+  CHECK_EQ(pairs.back()[1], ~0ULL - 1);
+  constexpr long long most = hs::numeric_limits<long long>::max();
+  const auto wide = views::iota(0ULL, 1ULL << 63U) | views::slide(most);
+  CHECK_EQ(wide.size(), 2U);
+  CHECK_EQ(wide.back()[0], 1U);
+
+  // Here a step back from the beginning would leave the memory.
+  const int table[] = {10, 20, 30};
+  const auto all =
+      views::cartesian_product(table, views::iota(0ULL, 1ULL << 62U));
+  CHECK_EQ(hs::get<0>((all | views::slide(2)).back()[0]), 30);
 }
 
 CONSTEXPR_TEST(ranges, slide_looks_for_a_place_once) {

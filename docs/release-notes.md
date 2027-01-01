@@ -61,6 +61,10 @@ and compile your whole program again. Your own code can stay as it is.
   case if your program goes back from the end of the view, as `back()` and `views::reverse` do. Over a
   long row of numbers it only shows wrong ones. `views::pairwise` is the same view, and `ranges::prev`
   with a limit is what went wrong.
+- **`views::slide` over such a product says that it is empty, and its `back()` reads in front of the
+  first list.** You are hit in the same case. A loop over the view shows nothing. Over a long row of
+  numbers it says the same, but can't read outside. Until you update, refuse what has 2^63 elements or
+  more.
 - On a system with 32 bits, `stable_sort`, `stable_partition` and `inplace_merge` can take too little
   memory while they work, and write behind it. You are hit only by an iterator of your own, if it goes
   over 2^32 elements or more, or if an element needs less room there than as a value, as single bits do.
