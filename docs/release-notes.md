@@ -51,6 +51,12 @@ and compile your whole program again. Your own code can stay as it is.
   Now `size()` stops at the largest number, so that a container throws a `length_error`. Until you
   update, multiply the numbers yourself first. On a system with 32 bits this `size()` and the distance of
   two places have 64 bits now.
+- **Views over a `views::cartesian_product` of many lists can step outside of its first list.** You are
+  hit if it can have 2^63 combinations or more, for which 8 lists with 250 elements are enough, or 2^31
+  on a system with 32 bits, and if a view goes far through them at once: `views::zip` of two such
+  products, or `views::stride` and `views::chunk` with `[k]` or `views::drop(k)` behind them. A loop is
+  right, but `views::zip(all, all).back()` reads in front of the first list. Until you update, multiply
+  the numbers of elements yourself first, and refuse 2^63 or more.
 - On a system with 32 bits, `stable_sort`, `stable_partition` and `inplace_merge` can take too little
   memory while they work, and write behind it. You are hit only by an iterator of your own, if it goes
   over 2^32 elements or more, or if an element needs less room there than as a value, as single bits do.

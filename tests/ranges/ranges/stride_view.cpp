@@ -125,9 +125,14 @@ CONSTEXPR_TEST(ranges, stride_counts_wide_steps_over_a_long_row) {
   check(views::iota(0LL, largest), 8);
 
   // Nor can a distance say how many these are. It still leads to the other end.
-  const auto each = views::iota(-largest - 1, 0LL) | views::stride(1);
-  CHECK(each.end() - (each.end() - each.begin()) == each.begin());
-  CHECK(each.end() + (each.begin() - each.end()) == each.begin());
+  const auto check_ends = [](auto numbers) {
+    const auto each = numbers | views::stride(1);
+    CHECK(each.begin() + (each.end() - each.begin()) == each.end());
+    CHECK(each.end() - (each.end() - each.begin()) == each.begin());
+    CHECK(each.end() + (each.begin() - each.end()) == each.begin());
+  };
+  check_ends(views::iota(-largest - 1, 0LL));
+  check_ends(views::iota(0ULL, ~0ULL));
 }
 
 namespace {

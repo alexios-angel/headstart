@@ -139,6 +139,30 @@ CONSTEXPR_TEST(ranges, cartesian_product_jumps_in_a_long_row) {
   CHECK(next + 3 - far - far - 4 == begin);
 }
 
+/// The way through more than 2^63 combinations comes out below 0. It leads to
+/// the same place, and never out of the first range.
+CONSTEXPR_TEST(ranges, cartesian_product_goes_a_way_too_long_for_a_distance) {
+  constexpr long long far = hs::numeric_limits<long long>::max();
+  const int table[] = {10, 20, 30};
+  const auto all =
+      views::cartesian_product(table, views::iota(0ULL, (1ULL << 62U) + 1));
+  const auto first = all.begin();
+  const auto last = all.end();
+  CHECK(first + (last - first) == last);
+  CHECK(first - (first - last) == last);
+  CHECK(last + (first - last) == first);
+  CHECK(last - (last - first) == first);
+  CHECK(last + far == last - far - 2);
+  CHECK(first - far == first + far + 2);
+
+  // Some views find a place this way.
+  const auto two = views::zip(all, all);
+  CHECK_EQ(hs::get<0>(hs::get<1>(two.back())), 30);
+  const auto some = all | views::stride(1LL << 60U);
+  CHECK_EQ(hs::get<0>(some[12]), 30);
+  CHECK(some.end() - 13 == some.begin());
+}
+
 namespace {
 constexpr char letters[65537] = {};
 } // namespace

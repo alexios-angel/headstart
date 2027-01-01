@@ -228,31 +228,43 @@ class cartesian_product_view<First, V...>::iterator
     --at;
   }
   /// So many steps in the range I. Each round through it is one step in the
-  /// range in front of it.
-  template <size_t I = sizeof...(V)> constexpr void jump(distance n) {
+  /// range in front of it. If that leads out of the first range, this goes
+  /// nowhere and says no. The first range may only be at its end if all others
+  /// are at their beginning (may_end).
+  template <size_t I = sizeof...(V)>
+  constexpr bool jump(number way, bool is_back, bool may_end = true) {
     auto &at = headstart::get<I>(places_);
     using step = iter_difference_t<tuple_element_t<I, all_places>>;
-    if constexpr (I == 0) {
-      at += static_cast<step>(n);
-    } else if (n != 0) {
-      const bool is_back = n < 0;
-      const auto turned = [is_back](number steps) {
-        return is_back ? number(0) - steps : steps;
-      };
-      const number way = turned(static_cast<number>(n));
+    const auto there = static_cast<number>(at - ranges::begin(base<I>()));
+    if constexpr (I > 0) {
       const number all = size<I>();
-      const auto there = static_cast<number>(at - ranges::begin(base<I>()));
       const number left = is_back ? there : all - there - 1;
       number rounds = way / all;
-      number rest = way % all;
-      if (rest > left) {
+      way = way % all;
+      if (way > left) {
         // One more round, and back from there by what was too much.
-        rest = rest - all;
+        way = way - all;
         ++rounds;
       }
-      at += static_cast<step>(turned(rest));
-      jump<I - 1>(static_cast<distance>(turned(rounds)));
+      may_end = may_end && there + way == 0;
+      // Without a round all ranges between this one and the first one stay.
+      const bool goes = rounds == 0 ? jump<0>(0, is_back, may_end)
+                                    : jump<I - 1>(rounds, is_back, may_end);
+      if (!goes) {
+        return false;
+      }
+    } else if (is_back) {
+      if (way > there) {
+        return false;
+      }
+    } else if constexpr (sized_range<first>) {
+      const number left = size<0>() - there;
+      if (way > left || (way == left && !may_end)) {
+        return false;
+      }
     }
+    at += static_cast<step>(is_back ? number(0) - way : way);
+    return true;
   }
   /// Whether a place in one of the ranges comes before another one. How far
   /// they are from each other may be more than a distance can say.
@@ -363,14 +375,19 @@ public:
   constexpr iterator &operator+=(distance n)
     requires(strength == level::random_access)
   {
-    jump(n);
+    const bool is_back = n < 0;
+    const auto way = static_cast<number>(is_back ? detail::opposite(n) : n);
+    // A way that is too long for a distance comes out as what is left of 2^64
+    // in the other direction.
+    if (n != 0 && !jump(way, is_back)) {
+      jump(number(0) - way, !is_back);
+    }
     return *this;
   }
   constexpr iterator &operator-=(distance n)
     requires(strength == level::random_access)
   {
-    jump(-n);
-    return *this;
+    return *this += detail::opposite(n);
   }
 
   [[nodiscard]] friend constexpr bool operator==(const iterator &a,

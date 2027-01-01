@@ -101,12 +101,14 @@ public:
   constexpr Self &operator+=(distance n)
     requires(Level >= level::random_access)
   {
-    if (n > 0) {
+    if (n > 0 && width > 1) {
       // All but the last step stay in front of the end.
       ranges::advance(this->current, way_of(n - 1, 0));
       return ++*this;
     }
-    if (n < 0) {
+    // Steps of one never miss the end. There can be so many of them that a long
+    // way back comes out as one on, and has to go around.
+    if (n != 0) {
       ranges::advance(this->current, way_of(n, missing));
       missing = 0;
     }
