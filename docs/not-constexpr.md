@@ -21,6 +21,7 @@ in the way. A test notices when one of them becomes possible.
 | `shared_from_this()` | GCC 11 and 12, clang 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
 | a `const` `stop_callback` | GCC 11 and 12, clang 11 | its neighbours have to change it, and these compilers refuse to read a `mutable` member |
 | a `stop_callback` made by `new` whose function runs | GCC 11 | it doesn't find the way from a base of such an object back to the object |
+| a `stop_callback` made by `new` or `emplace()` | Visual Studio | it makes such an object in another place and copies it from there, so the list of those who wait leads to a place where nothing is any more. One that is a variable works |
 | assigning to a map or a set that is a part of another object | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
 | the number in a NaN, as in `nan("5")` | GCC 10 | the same. At run time it is there |
