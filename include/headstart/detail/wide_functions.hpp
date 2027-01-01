@@ -127,9 +127,14 @@ constexpr wide_float<Words> exp_less_one(wide_float<Words> x) noexcept {
   return sum;
 }
 
-/// e^x for |x| < 2^14. A larger one gives more, or less, than any type has.
+/// e^x. From 2^14 on it is only far more, or far less, than any type has.
 template <int Words>
 constexpr wide_float<Words> exponential(const wide_float<Words> &x) noexcept {
+  if (x.exponent > 14) {
+    wide_float<Words> extreme = wide_one<Words>;
+    extreme.exponent = x.negative ? -0x10000 : 0x10000;
+    return extreme;
+  }
   const double halves = detail::rough(x) * 1.4426950408889634;
   const int power = static_cast<int>(halves + (x.negative ? -0.5 : 0.5));
   wide_float<Words> result =
@@ -138,7 +143,7 @@ constexpr wide_float<Words> exponential(const wide_float<Words> &x) noexcept {
   return result;
 }
 
-/// e^x - 1 for |x| < 2^14.
+/// e^x - 1.
 template <int Words>
 constexpr wide_float<Words>
 exponential_less_one(const wide_float<Words> &x) noexcept {

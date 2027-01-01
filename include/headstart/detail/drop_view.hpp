@@ -39,9 +39,13 @@ template <view V> class drop_view : public view_interface<drop_view<V>> {
   static constexpr auto first_of(R &base, range_difference_t<R> n) {
     return ranges::next(ranges::begin(base), n, ranges::end(base));
   }
-  template <class Size> constexpr Size all_but(Size all) const {
-    const auto n = static_cast<Size>(count_);
-    return static_cast<Size>(all < n ? 0 : all - n);
+  // The number can have more bits than the size, so both are compared as they
+  // are.
+  template <class R>
+  static constexpr auto size_of(R &base, range_difference_t<R> n) {
+    using size = range_size_t<R>;
+    const auto gone = static_cast<size>(detail_view::at_most(base, n));
+    return static_cast<size>(ranges::size(base) - gone);
   }
 
 public:
@@ -88,12 +92,12 @@ public:
   [[nodiscard]] constexpr auto size()
     requires sized_range<V>
   {
-    return all_but(ranges::size(base_));
+    return size_of(base_, count_);
   }
   [[nodiscard]] constexpr auto size() const
     requires sized_range<const V>
   {
-    return all_but(ranges::size(base_));
+    return size_of(base_, count_);
   }
 };
 

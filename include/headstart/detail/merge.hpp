@@ -139,7 +139,7 @@ constexpr void merge_parts(two_parts<It> at, room_for<iter_value<It>> room,
   while (at.left != 0 && at.right != 0) {
     const difference fewer = (headstart::min)(at.left, at.right);
     // GCC 12 has to be told that no room is enough for nothing at all.
-    if (room.count != 0 && static_cast<size_t>(fewer) <= room.count) {
+    if (room.count != 0 && room.is_enough_for(fewer)) {
       detail::merge_aside(at, room.first, less);
       return;
     }

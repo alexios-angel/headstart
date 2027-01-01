@@ -1,5 +1,6 @@
 #include "same_number.hpp"
 
+#include <cfloat>
 #include <headstart/bit.hpp>
 #include <headstart/cmath.hpp>
 #include <math.h>
@@ -20,8 +21,8 @@ CONSTEXPR_TEST(cmath, fpclassify) {
   CHECK_EQ(hs::fpclassify(1.7976931348623157e308), FP_NORMAL);
   CHECK_EQ(hs::fpclassify(small_float), FP_SUBNORMAL);
   CHECK_EQ(hs::fpclassify(static_cast<double>(small_float)), FP_NORMAL);
-  CHECK_EQ(hs::fpclassify(__LDBL_MIN__), FP_NORMAL);
-  CHECK_EQ(hs::fpclassify(__LDBL_MIN__ / 2), FP_SUBNORMAL);
+  CHECK_EQ(hs::fpclassify(LDBL_MIN), FP_NORMAL);
+  CHECK_EQ(hs::fpclassify(LDBL_MIN / 2), FP_SUBNORMAL);
   CHECK_EQ(hs::fpclassify(5), FP_NORMAL);
 }
 CONSTEXPR_TEST(cmath, kinds_of_numbers) {

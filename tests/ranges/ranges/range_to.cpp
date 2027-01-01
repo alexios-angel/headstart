@@ -7,6 +7,7 @@
 #include <headstart/ranges.hpp>
 #include <headstart/set.hpp>
 #include <headstart/string.hpp>
+#include <headstart/tuple.hpp>
 #include <headstart/vector.hpp>
 
 #include <type_traits>
@@ -161,6 +162,29 @@ struct total {
     }
   }
 };
+#if HEADSTART_EXCEPTIONS
+template <class C, class R> bool is_too_short_for(const R &range) {
+  try {
+    static_cast<void>(range | hs::ranges::to<C>());
+  } catch (const hs::length_error &) {
+    return true;
+  }
+  return false;
+}
+/// A size_t with 32 bits can't say how many these are. It would say 3.
+TEST(ranges, to_refuses_more_than_a_container_can_have) {
+  constexpr long long many = (1LL << 62) + 3;
+  const auto row = views::iota(0LL, many);
+  CHECK(is_too_short_for<hs::vector<long long>>(row));
+  CHECK(is_too_short_for<hs::deque<long long>>(row));
+  CHECK(!is_too_short_for<hs::vector<long long>>(views::iota(0LL, 3LL)));
+  // Modulo 2^64 these have no combination at all.
+  const auto some = views::iota(0, 1 << 22);
+  const auto all = views::cartesian_product(some, some, some);
+  CHECK(is_too_short_for<hs::vector<hs::tuple<int, int, int>>>(all));
+}
+#endif
+
 CONSTEXPR_TEST(ranges, to_makes_other_classes) {
   const int numbers[] = {1, 2, 3};
   CHECK_EQ((numbers | hs::ranges::to<total>()).sum, 6);

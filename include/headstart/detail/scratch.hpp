@@ -49,12 +49,22 @@ inline const std::nothrow_t &no_exception() noexcept {
 template <class T> struct room_for {
   T *first;
   size_t count;
+
+  /// Whether it is enough for so many. A size_t may be too short for their
+  /// number, so that it got less memory than they need.
+  template <class Count>
+  [[nodiscard]] constexpr bool is_enough_for(Count many) const noexcept {
+    return static_cast<decltype(many + count)>(many) <= count;
+  }
 };
 
 /// Gets the memory, and gives it back in the end.
 template <class T> class scratch {
 public:
   HEADSTART_CONSTEXPR20 explicit scratch(size_t count) : count_(count) {
+    if (count > static_cast<size_t>(-1) / sizeof(T)) {
+      return; // A number can't say how many bytes that would be.
+    }
 #if HEADSTART_CONSTANT_MEMORY
     if (__builtin_is_constant_evaluated()) {
       first_ = detail::allocate<T>(count);

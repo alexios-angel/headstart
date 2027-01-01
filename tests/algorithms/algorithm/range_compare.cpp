@@ -3,6 +3,13 @@
 
 #include <headstart/algorithm.hpp>
 #include <headstart/functional.hpp>
+#include <headstart/ranges.hpp>
+
+#include <iterator>
+#if _GLIBCXX_RELEASE >= 14 && !(defined(__clang__) && __clang_major__ < 17)
+#include <ranges>
+#define HEADSTART_ASKS_STD 1
+#endif
 
 namespace hs = headstart;
 namespace ranges = headstart::ranges;
@@ -135,6 +142,7 @@ CONSTEXPR_TEST(ranges_compare, both_ends) {
   });
   CHECK(!ranges::starts_with(front, a) && !ranges::ends_with(back, a));
   CHECK(ranges::starts_with(a, a, a, a) && ranges::ends_with(a, a, a, a));
+  CHECK(ranges::starts_with(a, a) && ranges::ends_with(a, a));
   CHECK(ranges::ends_with(a, a + 2, front, front + 2));
   CHECK(!ranges::ends_with(a, a + 1, front, front + 2));
   CHECK(ranges::ends_with(count_once(a), count_once(back)));
@@ -146,6 +154,33 @@ CONSTEXPR_TEST(ranges_compare, both_ends) {
   CHECK(ranges::ends_with(a, less, {}, hs::negate<>()));
   CHECK(!ranges::starts_with(a, less, {}, {}, hs::negate<>()));
 }
+CONSTEXPR_TEST(ranges_compare, row_longer_than_a_distance) {
+  using number = unsigned long long;
+  for (const number count : {number{1} << 63U, (number{1} << 63U) + 1,
+                             (number{1} << 63U) + 5, ~number{0}}) {
+    const auto row = hs::views::iota(number{0}, count);
+    const number front[] = {0, 1, 2};
+    const number back[] = {count - 3, count - 2, count - 1};
+    CHECK(hs::mismatch(row.begin(), row.end(), front, front + 3).second ==
+          front + 3);
+    CHECK(hs::mismatch(front, front + 3, row.begin(), row.end()).first ==
+          front + 3);
+    CHECK(ranges::mismatch(row, front).in2 == front + 3);
+    CHECK(ranges::starts_with(row, front) && !ranges::starts_with(front, row));
+    CHECK(ranges::ends_with(row, back) && !ranges::ends_with(back, row));
+    CHECK(ranges::ends_with(row.begin(), row.end(), back, back + 3));
+    CHECK(!ranges::ends_with(back, back + 3, row.begin(), row.end()));
+  }
+}
+#if HEADSTART_ASKS_STD
+/// The distance between two of these is a class.
+CONSTEXPR_TEST(ranges_compare, long_row_of_std) {
+  const auto row = std::views::iota(0ULL, ~0ULL);
+  const unsigned long long front[] = {0, 1, 2};
+  CHECK(ranges::starts_with(row, front) && !ranges::starts_with(front, row));
+  CHECK(!ranges::ends_with(front, row));
+}
+#endif
 CONSTEXPR_TEST(ranges_compare, any_order) {
   int a[] = {3, 1, 4, 1, 5};
   int shuffled[] = {3, 5, 1, 4, 1};

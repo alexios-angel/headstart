@@ -58,23 +58,26 @@ inline constexpr detail::level old_strength =
     incrementable<W> && integral<distance<W>> ? detail::level::input
                                               : detail::level::none;
 
-/// The value that comes n steps after another one. Unsigned numbers go back by
-/// going around.
+/// The value that comes n steps after another one. All of this is done without
+/// a sign. Then numbers go back by going around, and a distance that is too
+/// large for its type leads to the right one as well.
 template <class W> constexpr W step(const W &value, distance<W> n) {
   if constexpr (integral<W>) {
-    using number = conditional_t<signed_integral<W>, distance<W>, W>;
-    return static_cast<W>(value + static_cast<number>(n));
+    using number =
+        conditional_t<signed_integral<W>, detail::unsigned_of<distance<W>>, W>;
+    return static_cast<W>(static_cast<number>(value) + static_cast<number>(n));
   } else {
     return W(value + n);
   }
 }
 /// The number of steps from one value to another.
 template <class W> constexpr distance<W> steps(const W &from, const W &to) {
-  using number = distance<W>;
-  if constexpr (integral<W> && sizeof(W) < sizeof(number)) {
-    return static_cast<number>(to) - static_cast<number>(from);
+  if constexpr (integral<W>) {
+    using number = detail::unsigned_of<distance<W>>;
+    return static_cast<distance<W>>(static_cast<number>(to) -
+                                    static_cast<number>(from));
   } else {
-    return static_cast<number>(to - from);
+    return static_cast<distance<W>>(to - from);
   }
 }
 
@@ -222,7 +225,7 @@ public:
     requires jumps
   {
     if constexpr (integral<W>) {
-      value_ = detail_iota::step(value_, -n);
+      value_ = detail_iota::step(value_, detail::opposite(n));
     } else {
       value_ -= n;
     }

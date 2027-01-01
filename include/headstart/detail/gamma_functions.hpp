@@ -146,10 +146,11 @@ constexpr gamma_parts<Words> find_gamma(wide_float<Words> x) noexcept {
   };
 }
 
-/// sin(pi * x)
+/// sin(pi * x). x - whole is only exact for the nearest whole number, so this
+/// doesn't follow the direction of rounding that a program has set.
 template <int Words, class T>
 constexpr wide_float<Words> sine_of_pi_times(T x) noexcept {
-  const T whole = detail::round_as_set(x);
+  const T whole = detail::round_away(x);
   const auto result =
       detail::sine(detail::widen<Words>(x - whole) * half_pi<Words> * 2, false);
   return detail::is_odd(whole) ? -result : result;

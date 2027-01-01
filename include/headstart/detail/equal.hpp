@@ -90,8 +90,9 @@ template <class A, class B>
 constexpr iter_difference<A> shorter(A first, A last, B other, B other_last) {
   const auto count = last - first;
   const auto other_count = other_last - other;
-  return other_count < count ? static_cast<iter_difference<A>>(other_count)
-                             : count;
+  return detail::as_length(other_count) < detail::as_length(count)
+             ? static_cast<iter_difference<A>>(other_count)
+             : count;
 }
 
 /// Whether the first one of two blocks comes before the other one in a

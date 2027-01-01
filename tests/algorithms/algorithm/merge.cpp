@@ -157,6 +157,12 @@ TEST(algorithm, merges_with_little_room) { // Only C++20 has it in a constant.
     }
   }
 }
+CONSTEXPR_20_TEST(algorithm, has_no_room_for_more_than_a_number_can_say) {
+  // Their bytes would be as many as those of one element, modulo 2^64 or 2^32.
+  constexpr auto many = static_cast<hs::size_t>(-1) / sizeof(card) + 2;
+  CHECK_EQ(hs::detail::scratch<card>(many).room().count, 0U);
+  CHECK_EQ(hs::detail::scratch<card>(3).room().count, 3U);
+}
 
 namespace {
 std::vector<int> sorted_numbers(int size, kinds::dice &dice) {

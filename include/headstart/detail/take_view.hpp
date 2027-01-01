@@ -112,9 +112,11 @@ template <view V> class take_view : public view_interface<take_view<V>> {
       return detail_take::end<sentinel_t<R>>(ranges::end(base));
     }
   }
-  template <class Size> constexpr Size at_most(Size all) const {
-    const auto n = static_cast<Size>(count_);
-    return n < all ? n : all;
+  // The limit can have more bits than the size. So both are compared as they
+  // are, and the size is as large as what begin() and end() show.
+  template <class R>
+  static constexpr auto size_of(R &base, range_difference_t<R> n) {
+    return static_cast<range_size_t<R>>(detail_view::at_most(base, n));
   }
 
 public:
@@ -157,12 +159,12 @@ public:
   [[nodiscard]] constexpr auto size()
     requires sized_range<V>
   {
-    return at_most(ranges::size(base_));
+    return size_of(base_, count_);
   }
   [[nodiscard]] constexpr auto size() const
     requires sized_range<const V>
   {
-    return at_most(ranges::size(base_));
+    return size_of(base_, count_);
   }
 };
 

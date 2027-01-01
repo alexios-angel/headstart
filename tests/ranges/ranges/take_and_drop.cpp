@@ -171,6 +171,28 @@ CONSTEXPR_TEST(ranges, take_and_drop_know_their_size) {
   CHECK_EQ(last.data(), numbers + 2);
 }
 
+/// A row that says its size with fewer bits than it takes to walk through it.
+struct short_row {
+  const int *first;
+  unsigned char count;
+
+  [[nodiscard]] constexpr const int *begin() const { return first; }
+  [[nodiscard]] constexpr const int *end() const { return first + count; }
+  [[nodiscard]] constexpr unsigned char size() const { return count; }
+};
+CONSTEXPR_TEST(ranges, take_and_drop_count_what_they_show) {
+  const int numbers[] = {1, 2, 3, 4};
+  const short_row row{numbers, 4};
+  const auto first = row | views::take(256 + 2);
+  CHECK(shows(first, 1, 2, 3, 4));
+  CHECK(first.size() == 4);
+  const auto last = row | views::drop(256 + 2);
+  CHECK(shows(last));
+  CHECK(last.size() == 0);
+  CHECK((row | views::take(3)).size() == 3);
+  CHECK((row | views::drop(3)).size() == 1);
+}
+
 // What a user has already stays what it is.
 template <class V, class Wanted>
 constexpr bool stays =

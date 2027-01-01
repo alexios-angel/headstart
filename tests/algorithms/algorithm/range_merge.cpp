@@ -3,6 +3,7 @@
 
 #include <headstart/algorithm.hpp>
 #include <headstart/functional.hpp>
+#include <headstart/ranges.hpp>
 
 namespace hs = headstart;
 namespace ranges = headstart::ranges;
@@ -121,4 +122,33 @@ CONSTEXPR_TEST(ranges_merge, sets_that_are_gone) {
           decltype(ranges::set_symmetric_difference(gone{}, c, c)),
           ranges::set_symmetric_difference_result<dangling, int *, int *>>);
   CHECK(ranges::set_difference(gone{c, {c}}, c, c).out == c);
+}
+
+namespace {
+/// An element that is only its own number. So a row of any length needs no
+/// memory, and if it is in order, nothing in it may ever change.
+struct own_number {
+  long long number;
+  friend constexpr bool operator<(own_number a, own_number b) {
+    return a.number < b.number;
+  }
+  friend constexpr void swap(own_number a, own_number b) {
+    CHECK_EQ(a.number, b.number);
+  }
+};
+} // namespace
+// A size_t with 32 bits can't say how many these are. It would say 3, and get
+// memory for so many.
+CONSTEXPR_TEST(ranges_merge, more_in_place_than_a_size_can_say) {
+  if constexpr (sizeof(hs::size_t) < sizeof(long long)) {
+    constexpr long long left = 1LL << 36U;
+    constexpr long long right = (1LL << 32U) + 3;
+    const auto row =
+        hs::views::iota(0LL, left + right) |
+        hs::views::transform([](long long i) { return own_number{i}; });
+    hs::inplace_merge(row.begin(), row.begin() + left, row.end());
+  }
+  const hs::detail::room_for<char> room{nullptr, 3};
+  CHECK(room.is_enough_for(3LL));
+  CHECK(!room.is_enough_for((1LL << 32U) + 3));
 }
