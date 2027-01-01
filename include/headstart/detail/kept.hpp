@@ -23,6 +23,11 @@ template <class T> struct kept_box : kept_base {
   template <class... Args>
   constexpr explicit kept_box(int, Args &&...args)
       : value(static_cast<Args &&>(args)...) {}
+  kept_box(const kept_box &) = delete;
+  kept_box &operator=(const kept_box &) = delete;
+  // In a constant, Visual Studio finds only one that is written.
+  // NOLINTNEXTLINE(modernize-use-equals-default)
+  HEADSTART_CONSTEXPR20 ~kept_box() {}
 };
 
 /// Where the value is. A small one is in the bytes.
