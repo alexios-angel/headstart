@@ -5,6 +5,7 @@
 #include "arch/armv7_start.hpp"
 #include "arch/i386_start.hpp"
 #include "cstdio.hpp"
+#include "detail/format_output.hpp"
 #include "detail/scratch.hpp"
 #include "detail/start_blocks.hpp"
 #include "detail/start_memory.hpp"
@@ -175,9 +176,52 @@ HEADSTART_KEPT void end_variable(int &one) {
 
 HEADSTART_ONCE int puts(const char *text) {
   const detail::system::file output = detail::system::standard_file(1);
-  return detail::start::write_line(output, text) ? 0 : -1;
+  detail::start::output_lock.lock();
+  const bool good = detail::start::write_line(output, text);
+  detail::start::output_lock.unlock();
+  return good ? 0 : -1;
 }
 
+namespace detail {
+namespace start {
+/// A stream is the number of its file here, and a program that reads <stdio.h>
+/// gets these two as stdout and stderr.
+inline int file_numbers[] = {0, 1, 2};
+#ifdef __APPLE__
+extern void *error_stream HEADSTART_FROM_C(__stderrp);
+#else
+extern void *error_stream HEADSTART_FROM_C(stderr);
+#endif
+} // namespace start
+
+/// Says how many elements were written whole.
+HEADSTART_ONCE size_t fwrite(const void *from, size_t size, size_t count,
+                             c_stream *to) {
+  const int number = *reinterpret_cast<int *>(to);
+  start::output_lock.lock();
+  const size_t written =
+      start::write_all(system::standard_file(number),
+                       static_cast<const char *>(from), size * count);
+  start::output_lock.unlock();
+  return size == 0 ? 0 : written / size;
+}
+#ifdef _WIN32
+HEADSTART_KEPT c_stream *find_stream(unsigned number) {
+  return reinterpret_cast<c_stream *>(&start::file_numbers[number]);
+}
+#else
+HEADSTART_KEPT void *output_stream = &start::file_numbers[1];
+HEADSTART_KEPT void *start::error_stream = &start::file_numbers[2];
+#endif
+#ifndef HEADSTART_SYSTEM_HAS_C
+/// Each thread has its own errno.
+HEADSTART_KEPT int *c_error() {
+  static thread_local int number = 0;
+  return &number;
+}
+#endif
+
+} // namespace detail
 } // namespace HEADSTART_ABI
 } // namespace headstart
 #undef HEADSTART_ONCE

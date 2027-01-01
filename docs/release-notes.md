@@ -9,6 +9,8 @@
     `[1, 2]` and a `map` as `{1: 2}`. Here they work from C++17 on.
   - A `long double` is written with the digits of a `double`, because `to_chars` can't write more yet.
   - There are no locales. `"{:L}"` stands for the locale "C".
+- A program without a C library has `fwrite`, `stdout`, `stderr` and `errno` now, all from `start.hpp`. There
+  the lines of two threads don't mix any more, however long they are.
 
 ## 0.1.1
 
