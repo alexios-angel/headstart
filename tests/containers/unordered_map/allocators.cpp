@@ -59,13 +59,13 @@ HEADSTART_CONSTEXPR20 void keeps_equal_keys_together(Value... value) {
   CHECK_EQ(in.all_living(), 0);
 }
 } // namespace
-CONSTEXPR_20_TEST(unordered_map, keeps_equal_keys_together) {
+CONSTEXPR_20_TEST(unordered_map, moves_equal_keys_together) {
   keeps_equal_keys_together<
       hs::unordered_multiset<ticket, hs::hash<ticket>, hs::equal_to<ticket>,
                              booking_allocator<ticket>>>();
 }
 // Such a key is const in its element, so this can't be a constant.
-TEST(unordered_map, keeps_equal_keys_of_pairs_together) {
+TEST(unordered_map, moves_equal_keys_of_pairs_together) {
   keeps_equal_keys_together<hs::unordered_multimap<
       ticket, int, hs::hash<ticket>, hs::equal_to<ticket>,
       booking_allocator<hs::pair<const ticket, int>>>>(0);
