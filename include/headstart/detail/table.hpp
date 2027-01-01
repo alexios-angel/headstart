@@ -685,6 +685,18 @@ private:
     (next != nullptr ? next->before : last_) = one->before;
     return static_cast<node *>(one);
   }
+  /// Ends an element and gives the place of the next one, or ends all between
+  /// two places.
+  HEADSTART_CONSTEXPR20 iterator drop(const_iterator one) {
+    links *const next = one.place()->step_forward();
+    detail::free_node(alloc_, take_out(one.place()));
+    return iterator(next);
+  }
+  HEADSTART_CONSTEXPR20 void drop(const_iterator first, const_iterator last) {
+    while (first != last) {
+      first = drop(first);
+    }
+  }
   /// Puts a node there, or leaves it to its owner if another one is in the way.
   HEADSTART_CONSTEXPR20 pair<iterator, bool> link(spot at, node_type &made) {
     if constexpr (is_unique) {

@@ -30,10 +30,12 @@ namespace detail {
 ///     add_from(first, last)  adds many
 ///     find_spot(key), find_spot(near, key), emplace_at(spot, args...)
 ///                            what add() does in two steps
+///     drop(where), drop(first, last)
+///                            ends one element, or all between two places
 ///     if_makes<T, args...>   keeps a function out if there can't be a T of
 ///                            these arguments
 ///
-/// The layer above it takes elements away: erase(where), erase(first, last).
+/// The layer above it has erase(where) and erase(first, last).
 template <class Base> class keyed_functions : public Base {
 protected:
   using Base::is_set;
@@ -156,11 +158,6 @@ public:
     this->add_from(headstart::begin(range), headstart::end(range));
   }
 
-  /// For a map, where a key could be made of an iterator.
-  template <class It, enable_if_t<is_same_v<It, iterator> && !is_set, int> = 0>
-  HEADSTART_CONSTEXPR20 iterator erase(It where) {
-    return this->self().erase(const_iterator(where));
-  }
   /// Takes the elements with this key away, and says how many there were.
   HEADSTART_CONSTEXPR20 size_type erase(const key_type &key) {
     return erase_equal(key);
@@ -176,11 +173,11 @@ private:
     if constexpr (is_unique && is_same_v<K, key_type>) {
       const const_iterator at = find(key);
       if (at != this->end()) {
-        this->self().erase(at);
+        this->drop(at);
       }
     } else {
       const pair<const_iterator, const_iterator> all = equal_range(key);
-      this->self().erase(all.first, all.second);
+      this->drop(all.first, all.second);
     }
     return old - this->size();
   }

@@ -77,12 +77,15 @@ public:
     return extract_equal(key);
   }
 
+  /// For a map, where a key could be made of an iterator.
+  template <class It, enable_if_t<is_same_v<It, iterator> && !is_set, int> = 0>
+  HEADSTART_CONSTEXPR20 iterator erase(It where) {
+    return erase(const_iterator(where));
+  }
   /// Takes one element away, and gives the place of the next one.
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator where) {
     HEADSTART_EXPECT(where != this->end(), "there is no element to erase here");
-    auto *const next = where.place()->step_forward();
-    detail::free_node(this->alloc_, this->take_out(where.place()));
-    return iterator(next);
+    return this->drop(where);
   }
   /// Takes these elements away, and gives the place of the one behind them.
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator first,
@@ -91,9 +94,7 @@ public:
       this->clear();
       return this->end();
     }
-    while (first != last) {
-      first = erase(first);
-    }
+    this->drop(first, last);
     return iterator(last.place());
   }
 

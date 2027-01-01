@@ -481,6 +481,11 @@ protected:
         [&](auto &row) { row.erase(row.begin() + from, row.begin() + to); });
     guard.leave();
   }
+  /// The same for one element or for all between two places.
+  HEADSTART_CONSTEXPR20 void drop(const_iterator one) { drop(one, one + 1); }
+  HEADSTART_CONSTEXPR20 void drop(const_iterator first, const_iterator last) {
+    cut(place_of(first), place_of(last));
+  }
   /// Takes all elements away but those for which passes(number, kept) holds,
   /// and says how many there were. `kept` is how many have passed before.
   template <class Test> HEADSTART_CONSTEXPR20 size_type keep_if(Test passes) {
@@ -614,6 +619,7 @@ template <class Base> class flat_functions : public keyed_functions<Base> {
   using layers = keyed_functions<Base>;
 
 protected:
+  using layers::is_set;
   using typename layers::in_order;
 
 public:
@@ -641,6 +647,11 @@ public:
     this->add_from(headstart::begin(range), headstart::end(range));
   }
 
+  /// For a map, where a key could be made of an iterator.
+  template <class It, enable_if_t<is_same_v<It, iterator> && !is_set, int> = 0>
+  HEADSTART_CONSTEXPR20 iterator erase(It where) {
+    return erase(const_iterator(where));
+  }
   /// Takes one element away, and gives the place of the next one.
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator where) {
     HEADSTART_EXPECT(where != this->end(), "there is no element to erase here");
@@ -650,7 +661,7 @@ public:
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator first,
                                        const_iterator last) {
     const ptrdiff_t from = this->place_of(first);
-    this->cut(from, this->place_of(last));
+    this->drop(first, last);
     return this->begin() + from;
   }
 
