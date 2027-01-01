@@ -60,8 +60,9 @@ struct advancer {
   constexpr iter_difference_t<It> operator()(It &it, iter_difference_t<It> n,
                                              S last) const {
     if constexpr (sized_sentinel_for<S, It>) {
+      // If this has the other sign, the end is farther away than it can say.
       const iter_difference_t<It> most = last - it;
-      if (n < 0 ? n <= most : most >= 0 && n >= most) {
+      if (n < 0 ? most <= 0 && n <= most : most >= 0 && n >= most) {
         (*this)(it, last);
         return static_cast<iter_difference_t<It>>(n - most);
       }

@@ -85,6 +85,20 @@ CONSTEXPR_TEST(ranges, iota_has_room_for_each_distance) {
   CHECK_EQ(*(large.end() + -4), 6U);
 }
 
+/// The distance of these comes out below 0. It leads from one end to the other
+/// nevertheless.
+CONSTEXPR_TEST(ranges, iota_goes_around_if_a_distance_is_too_large) {
+  const auto check = [](auto numbers) {
+    const auto far = numbers.end() - numbers.begin();
+    CHECK(numbers.begin() + far == numbers.end());
+    CHECK(numbers.end() - far == numbers.begin());
+    CHECK(numbers.end() + (numbers.begin() - numbers.end()) == numbers.begin());
+  };
+  check(views::iota(smallest<long long>, largest<long long>));
+  check(views::iota(smallest<long long>, 0LL));
+  check(views::iota(0ULL, largest<unsigned long long>));
+}
+
 /// More numbers than a distance can say are more than enough, too.
 CONSTEXPR_TEST(ranges, a_part_of_very_many_numbers_is_as_long_as_it_says) {
   const auto all = views::iota(smallest<long long>, largest<long long>);

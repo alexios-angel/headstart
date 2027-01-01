@@ -54,9 +54,10 @@ class slide_view : public view_interface<slide_view<V>> {
 
   template <class R>
   static constexpr auto size_of(R &base, range_difference_t<R> width) {
-    const range_difference_t<R> all = ranges::distance(base);
-    return static_cast<detail::unsigned_of<range_difference_t<R>>>(
-        all < width ? 0 : all - width + 1);
+    using number = detail::unsigned_of<range_difference_t<R>>;
+    const auto all = static_cast<number>(ranges::distance(base));
+    const auto part = static_cast<number>(width);
+    return static_cast<number>(all < part ? 0 : all - part + 1);
   }
 
 public:

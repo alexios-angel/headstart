@@ -165,7 +165,7 @@ constexpr It split_stably(It first, It last, iter_difference<It> count,
   if (count < 2) {
     return first;
   }
-  if (static_cast<size_t>(count) <= room.count) {
+  if (room.is_enough_for(count)) {
     return detail::split_aside(first, last, room.first, passes);
   }
   const auto half = static_cast<difference>(count / 2);

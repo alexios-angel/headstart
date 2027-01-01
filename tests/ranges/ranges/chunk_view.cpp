@@ -133,6 +133,14 @@ CONSTEXPR_TEST(ranges, chunk_jumps) {
   CHECK(constant == hs::as_const(kept).begin());
 }
 
+CONSTEXPR_TEST(ranges, chunk_cuts_a_row_longer_than_a_distance) {
+  const auto parts = views::iota(0ULL, ~0ULL) | views::chunk(1LL << 60);
+  CHECK_EQ(parts.size(), 16U);
+  CHECK_EQ(parts.end() - parts.begin(), 16);
+  CHECK_EQ(parts.back().front(), 15ULL << 60);
+  CHECK_EQ(parts.back().size(), (1ULL << 60) - 1);
+}
+
 namespace {
 template <class R, class N>
 concept chunks = requires(R range, N n) { range | views::chunk(n); };
