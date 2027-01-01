@@ -29,6 +29,7 @@ All tools ask the compiler that `$CXX` names. If a computer is too small for tha
 | `MAINTAINERS` | for each area its headers, tests, docs, state, and who looks after it |
 | `docs/status.md` | which names exist. A program writes it from the code |
 | `docs/tour.md` | an example of everything that users call often. `./check` runs all of them |
+| `docs/format.md` | what `format` can do, with programs that `./check` runs too |
 | `docs/design/` | why it is built as it is, one page for each big choice |
 | `docs/new-processor.md` | how to teach Headstart one more processor, step by step |
 

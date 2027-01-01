@@ -117,7 +117,8 @@ The `.deb` and the archives of a release also work with `find_package(headstart 
 ## Take a tour
 
 Open what you like. CI compiles and runs each program on this page, and compares what it prints with what
-stands below it. The [long tour](docs/tour.md) has many more.
+stands below it. The [long tour](docs/tour.md) has many more, and [one page](docs/format.md) shows all that
+`format` can do.
 
 <details>
 <summary><b>Tests that run while you compile</b></summary>
@@ -365,9 +366,9 @@ matter for security. So update if you have that one.
 
 - **Visual Studio can't compile it.** Most files fail there. On Windows only clang was tried, with programs
   that have no library, and they ran in wine.
-- **These are missing:** streams, `format`, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`,
-  `regex` and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only
-  `hermite` is there. A program counts [which names exist](docs/status.md), header by header.
+- **These are missing:** streams, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`, `regex`
+  and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite`
+  is there. A program counts [which names exist](docs/status.md), header by header.
 - **`tan`, `cbrt`, `tgamma` and 19 other functions are slow at run time.** They need 0.7 to 14
   microseconds, your libc about 0.01. `exp`, `log`, `sin`, `cos` and `pow` are quick.
   [This table](docs/design/0007-mathematics.md) shows each of them.

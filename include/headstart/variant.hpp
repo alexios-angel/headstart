@@ -3,6 +3,7 @@
 
 #include "detail/hash.hpp"
 #include "detail/invoke.hpp"
+#include "detail/monostate.hpp"
 #include "detail/raise.hpp"
 #include "detail/relations.hpp"
 #include "detail/variant_storage.hpp"
@@ -31,28 +32,6 @@ public:
     return "headstart::bad_variant_access";
   }
 };
-
-/// The type of nothing. As the first type of a variant it lets the variant
-/// begin without a value.
-struct monostate {};
-// NOLINTBEGIN(bugprone-macro-parentheses): the sign is an operator.
-#define HEADSTART_MONOSTATE_RELATION(sign)                                     \
-  [[nodiscard]] constexpr bool operator sign(monostate, monostate) noexcept {  \
-    return 0 sign 0;                                                           \
-  }
-HEADSTART_MONOSTATE_RELATION(==)
-HEADSTART_MONOSTATE_RELATION(!=)
-HEADSTART_MONOSTATE_RELATION(<)
-HEADSTART_MONOSTATE_RELATION(>)
-HEADSTART_MONOSTATE_RELATION(<=)
-HEADSTART_MONOSTATE_RELATION(>=)
-#if HEADSTART_SPACESHIP && HEADSTART_CONCEPTS
-template <class None = int>
-[[nodiscard]] constexpr auto operator<=>(monostate, monostate) noexcept
-    -> detail::known<std::strong_ordering, None> {
-  return detail::later<std::strong_ordering, None>::type::equal;
-}
-#endif
 
 template <class... T> class variant;
 
@@ -349,6 +328,7 @@ template <class U, class... T>
 
 // A variant with a smaller index is less, and one without a value is less than
 // all others. Two values of the same type compare as they do by themselves.
+// NOLINTBEGIN(bugprone-macro-parentheses): the sign is an operator.
 #define HEADSTART_VARIANT_RELATION(sign)                                       \
   template <class... T>                                                        \
   [[nodiscard]] constexpr auto operator sign(const variant<T...> &a,           \
