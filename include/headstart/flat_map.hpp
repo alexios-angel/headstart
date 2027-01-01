@@ -41,6 +41,10 @@ template <class Keys, class Values> struct pair_rows {
            is_nothrow_constructible_v<mapped_type, mapped_type> &&
            detail::assigns_quietly<mapped_type &, mapped_type>;
   }
+  static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Keys> &&
+           is_nothrow_constructible_v<Values>;
+  }
   static constexpr bool swaps_quietly() noexcept {
     return is_nothrow_swappable_v<Keys> && is_nothrow_swappable_v<Values>;
   }

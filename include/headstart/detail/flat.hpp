@@ -33,7 +33,7 @@
 ///     none(alloc...)              rows without elements
 ///     made_of(rows, alloc...)     the same elements, with an allocator
 ///     stays_whole()               whether nothing else has changed then
-///     max_size(), takes<Alloc>, swaps_quietly()
+///     max_size(), takes<Alloc>, begins_quietly(), swaps_quietly()
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
@@ -139,7 +139,7 @@ protected:
   /// Whether the constructor without arguments never throws. The containers
   /// say so, too, because Visual Studio 2019 doesn't always find it out.
   [[nodiscard]] static constexpr bool begins_quietly() noexcept {
-    return is_nothrow_constructible_v<Rows> && is_nothrow_constructible_v<Less>;
+    return Rows::begins_quietly() && is_nothrow_constructible_v<Less>;
   }
   using rows = Rows;
   using in_order =

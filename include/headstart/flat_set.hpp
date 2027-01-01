@@ -33,6 +33,9 @@ template <class Keys> struct key_row {
            is_nothrow_constructible_v<key_type, key_type> &&
            detail::assigns_quietly<key_type &, key_type>;
   }
+  static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Keys>;
+  }
   static constexpr bool swaps_quietly() noexcept {
     return is_nothrow_swappable_v<Keys>;
   }
