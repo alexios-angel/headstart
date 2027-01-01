@@ -126,7 +126,8 @@ CONSTEXPR_TEST(ranges, cartesian_product_has_an_order_of_far_places) {
   }
   CHECK(here < there);
   CHECK(!(there < here));
-#if HEADSTART_SPACESHIP
+  // GCC 10 finds no <=> here, since it calls this iterator private.
+#if HEADSTART_SPACESHIP && HEADSTART_GCC != 10
   CHECK((here <=> there) < 0);
   CHECK((there <=> here) > 0);
   CHECK((here <=> here) == 0);
