@@ -118,6 +118,7 @@ class repeat_view<T, Bound>::iterator
 
 public:
   using value_type = T;
+  using difference_type = distance;
 
   iterator() = default;
 
@@ -147,10 +148,11 @@ public:
     return *this;
   }
 
-  [[nodiscard]] friend constexpr distance operator-(const iterator &a,
-                                                    const iterator &b) {
-    return static_cast<distance>(static_cast<distance>(a.at_) -
-                                 static_cast<distance>(b.at_));
+  // A friend of this class can't name the private distance of the view.
+  [[nodiscard]] friend constexpr difference_type operator-(const iterator &a,
+                                                           const iterator &b) {
+    return static_cast<difference_type>(static_cast<difference_type>(a.at_) -
+                                        static_cast<difference_type>(b.at_));
   }
   [[nodiscard]] friend constexpr bool operator==(const iterator &a,
                                                  const iterator &b) {
