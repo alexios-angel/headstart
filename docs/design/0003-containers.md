@@ -9,21 +9,33 @@ hurts most: an element that ends twice, or never, when a copy fails.
 
 ## Layers
 
-A container says what it can do with a few functions of its own. The rest comes from a base, and each
-of these stands on the one before. They are in `detail/container.hpp`, which also says what they
-expect of a container.
+The lowest class of a container has its elements, and the few functions that are special about it. The
+rest stands on that as layers, and each one calls only what is below it. They are in
+`detail/container_layers.hpp`, which also says what they expect of the lowest class.
 
 | Layer | What it adds |
 |---|---|
-| `basic_container` | names of types, `empty`, `cbegin` |
-| `container` | `max_size`, `swap`, and which allocator an assignment takes along |
-| `ordered_container` | all comparisons, element by element |
-| `reversible_container` | `rbegin` and its relatives |
-| `sequence` | `push_back`, `front`, `back`, and each form of `insert`, `assign`, `erase` and of the functions for ranges |
+| `container_functions` | `empty`, `cbegin`, `rbegin`, `max_size`, `swap`, which allocator an assignment takes along, and all comparisons, element by element |
+| `sequence_functions` | `push_back`, `front`, `back`, and each form of `insert`, `assign`, `erase` and of the functions for ranges |
+| the container itself | constructors, the destructor and `=` |
 
-The base knows the type of the container, so there are no virtual functions, and it is empty, so a
-`vector` has three pointers and nothing else. The comparisons are templates for the layer, so a new
-container brings none.
+There are no virtual functions, and no layer has a member, so a `vector` has three pointers and nothing
+else. The comparisons are templates for the layer, so a new container brings none.
+
+Only the container itself has a destructor. A constructor that can fail in the middle begins with one
+that can't, and then the destructor gives back what is there. So no layer ends what another one hasn't
+made yet.
+
+Up to 0.1.1 it was the other way round: the layers stood below the container, knew its type, and cast
+themselves to it. That is less to write. But Visual Studio refuses this cast in a constant if the
+container is an element of an array and not the first one, so `rows[1].push_back(x)` was an error there.
+And each call went up to the container and down again.
+
+The containers get these layers one after the other. Those that don't have them yet stand on
+`detail/container.hpp`, which is the old way.
+
+There are so few layers because a constant walks through all of them whenever it looks at a member. With
+six small ones in place of these two, a constant that sorts 1,000 vectors took 14 to 21 % longer.
 
 ## Rows of elements
 

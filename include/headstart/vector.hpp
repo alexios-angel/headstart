@@ -2,7 +2,7 @@
 #define HEADSTART_VECTOR_HPP
 
 #include "detail/allocator_rows.hpp"
-#include "detail/container.hpp"
+#include "detail/container_layers.hpp"
 #include "detail/copy.hpp"
 #include "detail/fill.hpp"
 #include "detail/from_range.hpp"
@@ -19,115 +19,50 @@
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
+namespace detail {
 
-/// Elements side by side, in a block of memory that grows with them.
-///
-///     hs::vector<int> primes{2, 3, 5};
-///     primes.push_back(7);
-///
-/// An element stays where it is until the block is full or one before it comes
-/// or goes. If an element can't be made, the vector is as before.
-template <class T, class Alloc = allocator<T>>
-class vector
-    : public detail::sequence<vector<T, Alloc>, T, Alloc, T *, const T *> {
-  using base = detail::sequence<vector, T, Alloc, T *, const T *>;
+/// What is special about a vector: how it makes, moves and ends its elements,
+/// and where they are. container_layers.hpp adds what all sequences have.
+template <class T, class Alloc> class vector_elements {
   using traits = allocator_traits<Alloc>;
-  using row = detail::growing_row<Alloc, T>;
-  template <class, class, class, class, class> friend class detail::container;
-  template <class, class, class, class, class> friend class detail::sequence;
   static_assert(is_same_v<typename traits::value_type, T>,
                 "the allocator of a vector<T> is one for T");
 
 public:
-  using typename base::const_iterator;
-  using typename base::iterator;
-  using typename base::pointer;
-  using typename base::size_type;
-  /// Nothing points into the vector itself, so its bytes can go elsewhere.
-  using headstart_moves_as_bytes =
-      conditional_t<__is_trivially_copyable(Alloc) &&
-                        __is_trivially_copyable(pointer),
-                    vector, void>;
+  using value_type = T;
+  using reference = T &;
+  using const_reference = const T &;
+  using iterator = T *;
+  using const_iterator = const T *;
+  using reverse_iterator = headstart::reverse_iterator<iterator>;
+  using const_reverse_iterator = headstart::reverse_iterator<const_iterator>;
+  using allocator_type = Alloc;
+  using size_type = typename traits::size_type;
+  using difference_type = typename traits::difference_type;
+  using pointer = typename traits::pointer;
+  using const_pointer = typename traits::const_pointer;
 
-  /// An empty vector has no memory.
-  template <class A = Alloc, detail::if_begin<A> = 0>
-  HEADSTART_CONSTEXPR20 vector() noexcept(is_nothrow_constructible_v<Alloc>)
+  template <class A = Alloc, if_begin<A> = 0>
+  HEADSTART_CONSTEXPR20
+  vector_elements() noexcept(is_nothrow_constructible_v<Alloc>)
       : alloc_() {}
-  explicit HEADSTART_CONSTEXPR20 vector(const Alloc &alloc) noexcept
+  HEADSTART_CONSTEXPR20 vector_elements(const Alloc &alloc) noexcept
       : alloc_(alloc) {}
-  /// This many elements, made of nothing. Numbers are 0.
-  explicit HEADSTART_CONSTEXPR20 vector(size_type count,
-                                        const Alloc &alloc = Alloc())
-      : vector(alloc) {
-    start(count, [&](row &made) { made.add_same(count); });
+  HEADSTART_CONSTEXPR20 vector_elements(vector_elements &&other) noexcept
+      : begin_(other.begin_), end_(other.end_), limit_(other.limit_),
+        alloc_(static_cast<Alloc &&>(other.alloc_)) {
+    other.begin_ = nullptr;
+    other.end_ = nullptr;
+    other.limit_ = nullptr;
   }
-  /// This many copies of one value.
-  // The count isn't a size_type, because a compiler that finds T for two
-  // pointers and an allocator would ask a vector of pointers for it, which
-  // can't be.
-  HEADSTART_CONSTEXPR20 vector(size_t count, const T &value,
-                               const Alloc &alloc = Alloc())
-      : vector(alloc) {
-    start(count, [&](row &made) { made.add_same(count, value); });
-  }
-  /// Copies of the elements from the first to the last.
-  template <class From, detail::if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 vector(From first, From last,
-                               const Alloc &alloc = Alloc())
-      : vector(alloc) {
-    start_from(first, last);
-  }
-  HEADSTART_CONSTEXPR20 vector(std::initializer_list<T> list,
-                               const Alloc &alloc = Alloc())
-      : vector(list.begin(), list.end(), alloc) {}
-  /// Copies of the elements of a range.
-  template <class Range, detail::if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 vector(from_range_t /*tag*/, Range &&range,
-                               const Alloc &alloc = Alloc())
-      : vector(alloc) {
-    start_from(headstart::begin(range), headstart::end(range));
-  }
+  vector_elements(const vector_elements &) = delete;
+  vector_elements &operator=(const vector_elements &) = delete;
 
-  HEADSTART_CONSTEXPR20 vector(const vector &other)
-      : vector(other.begin(), other.end(),
-               traits::select_on_container_copy_construction(other.alloc_)) {}
-  HEADSTART_CONSTEXPR20 vector(const vector &other,
-                               const type_identity_t<Alloc> &alloc)
-      : vector(other.begin(), other.end(), alloc) {}
-  /// The other vector is empty afterwards.
-  HEADSTART_CONSTEXPR20 vector(vector &&other) noexcept
-      : alloc_(static_cast<Alloc &&>(other.alloc_)) {
-    swap_elements(other);
-  }
-  HEADSTART_CONSTEXPR20 vector(vector &&other,
-                               const type_identity_t<Alloc> &alloc)
-      : vector(alloc) {
-    if (this->shares_memory_with(other)) {
-      swap_elements(other);
-    } else {
-      this->move_elements(other);
-    }
-  }
-  HEADSTART_CONSTEXPR20 ~vector() { give_back(); }
-
-  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
-  HEADSTART_CONSTEXPR20 vector &operator=(const vector &other) {
-    return this->assign_copy(other);
-  }
-  HEADSTART_CONSTEXPR20 vector &operator=(vector &&other) noexcept(
-      traits::propagate_on_container_move_assignment::value ||
-      traits::is_always_equal::value) {
-    return this->assign_moved(other);
-  }
-  HEADSTART_CONSTEXPR20 vector &operator=(std::initializer_list<T> list) {
-    assign_from(list.begin(), list.end());
-    return *this;
-  }
-  using base::assign;
   /// Takes this many copies of a value in place of the old elements.
   HEADSTART_CONSTEXPR20 void assign(size_type count, const T &value) {
     if (count > capacity()) {
-      vector fresh(count, value, alloc_);
+      owning<vector_elements> fresh(alloc_);
+      fresh.start(count, [&](row &made) { made.add_same(count, value); });
       swap_elements(fresh);
       return;
     }
@@ -165,7 +100,7 @@ public:
   }
   /// Gets memory for this many elements at once, if there isn't enough.
   HEADSTART_CONSTEXPR20 void reserve(size_type count) {
-    if (count > this->max_size()) {
+    if (count > detail::most_elements(alloc_)) {
       detail::raise<length_error>("vector::reserve");
     }
     if (count > capacity()) {
@@ -174,7 +109,7 @@ public:
   }
   /// Gives back the memory that no element needs.
   HEADSTART_CONSTEXPR20 void shrink_to_fit() {
-    if (this->empty()) {
+    if (begin_ == end_) {
       give_back();
     } else if (end_ != limit_) {
       move_to_block_of(size());
@@ -222,32 +157,34 @@ public:
   /// Makes an element of these arguments behind the last one.
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
+    // Read only once, as each look at a member costs something in a constant.
+    pointer last = end_;
     if constexpr (is_small() && detail::leaves_making<Alloc, T, Args...>) {
       // Made first, because it may be a copy of an element.
       const T value(static_cast<Args &&>(args)...);
-      if (end_ == limit_) {
-        const block larger = enlarge({begin_, end_, limit_}, room_for(1));
+      if (last == limit_) {
+        const block larger = enlarge({begin_, last, limit_}, room_for(1));
         begin_ = larger.begin;
-        end_ = larger.end;
+        last = larger.end;
         limit_ = larger.limit;
       }
-      T *const place = raw(end_);
+      T *const place = raw(last);
       traits::construct(alloc_, place, value);
-      ++end_;
+      end_ = last + 1;
       return *place;
     } else {
-      if (end_ == limit_) {
+      if (last == limit_) {
         return emplace_in_larger(static_cast<Args &&>(args)...);
       }
-      T *const place = raw(end_);
+      T *const place = raw(last);
       traits::construct(alloc_, place, static_cast<Args &&>(args)...);
-      ++end_;
+      end_ = last + 1;
       return *place;
     }
   }
   /// Takes the last element away.
   HEADSTART_CONSTEXPR20 void pop_back() noexcept {
-    HEADSTART_EXPECT(!this->empty(), "pop_back() of an empty vector");
+    HEADSTART_EXPECT(begin_ != end_, "pop_back() of an empty vector");
     --end_;
     traits::destroy(alloc_, raw(end_));
   }
@@ -261,7 +198,6 @@ public:
     }
     return emplace_before(where, static_cast<Args &&>(args)...);
   }
-  using base::insert;
   /// Adds this many copies of a value in front of the element at `where`.
   HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, size_type count,
                                         const T &value) {
@@ -274,7 +210,6 @@ public:
                        [&](row &made) { made.add_same(count, copy.value); });
   }
 
-  using base::erase;
   /// Takes these elements away, and gives the place of the one behind them.
   HEADSTART_CONSTEXPR20 iterator erase(const_iterator first,
                                        const_iterator last) {
@@ -295,7 +230,9 @@ public:
   /// Takes all elements away and keeps the memory.
   HEADSTART_CONSTEXPR20 void clear() noexcept { cut(begin()); }
 
-private:
+protected:
+  using row = growing_row<Alloc, T>;
+
   /// Where an element is. clang looks at several of them at once only if it is
   /// told that none begins in the middle of another one.
   static HEADSTART_ALWAYS_INLINE constexpr T *
@@ -311,7 +248,7 @@ private:
     set_end(first);
   }
 
-  // For the layers below.
+  // For the layers above.
   HEADSTART_CONSTEXPR20 void give_back() noexcept {
     if (begin_ != nullptr) {
       detail::end_row(alloc_, begin(), end());
@@ -321,10 +258,24 @@ private:
       limit_ = nullptr;
     }
   }
-  HEADSTART_CONSTEXPR20 void swap_elements(vector &other) noexcept {
-    detail::swap_values(begin_, other.begin_);
-    detail::swap_values(end_, other.end_);
-    detail::swap_values(limit_, other.limit_);
+  HEADSTART_CONSTEXPR20 void swap_elements(vector_elements &other) noexcept {
+    // In a constant a call for each of them costs much more.
+    const block mine{begin_, end_, limit_};
+    begin_ = other.begin_;
+    end_ = other.end_;
+    limit_ = other.limit_;
+    other.begin_ = mine.begin;
+    other.end_ = mine.end;
+    other.limit_ = mine.limit;
+  }
+  HEADSTART_CONSTEXPR20 void copy_elements(const vector_elements &other) {
+    assign_from(other.begin(), other.end());
+  }
+  HEADSTART_CONSTEXPR20 void move_elements(vector_elements &other) {
+    clear();
+    for (T &value : other) {
+      emplace_back(static_cast<T &&>(value));
+    }
   }
   template <class From, class End>
   HEADSTART_CONSTEXPR20 void append_from(From first, End last) {
@@ -355,7 +306,7 @@ private:
   HEADSTART_CONSTEXPR20 void assign_from(From first, End last) {
     if constexpr (detail::level_of<From> >= detail::level::forward) {
       if (detail::count_between(first, last) > capacity()) {
-        vector fresh(alloc_);
+        owning<vector_elements> fresh(alloc_);
         fresh.append_from(first, last);
         swap_elements(fresh);
         return;
@@ -377,7 +328,7 @@ private:
   }
   /// The size of a new block that has room for so many more elements.
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_type room_for(size_type more) const {
-    const size_type most = this->max_size();
+    const size_type most = detail::most_elements(alloc_);
     if (more > most - size()) {
       detail::raise<length_error>("vector");
     }
@@ -462,12 +413,12 @@ private:
   /// Raw memory between two elements. If it isn't full of new ones when it
   /// goes, what is behind it moves back to its old place.
   struct hole {
-    vector &owner;
+    vector_elements &owner;
     row made;
     T *tail;
     T *last;
 
-    HEADSTART_CONSTEXPR20 hole(vector &in, T *where, size_type count)
+    HEADSTART_CONSTEXPR20 hole(vector_elements &in, T *where, size_type count)
         : owner(in), made(in.alloc_, where), tail(where + count),
           last(in.end() + count) {
       detail::relocate_backward(in.alloc_, where, in.end(), last);
@@ -489,7 +440,7 @@ private:
   template <class Fill>
   HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 T *
   move_apart(T *where, size_type count, size_type capacity, Fill fill) {
-    vector bigger(alloc_);
+    owning<vector_elements> bigger(alloc_);
     bigger.allocate(capacity);
     row made(bigger.alloc_, bigger.begin() + (where - begin()));
     // They come first, because they may be made of old ones.
@@ -529,7 +480,7 @@ private:
   /// so a loop of push_back() can keep the three pointers in registers.
   static HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 block
   enlarge(block old, size_type capacity) {
-    vector bigger;
+    owning<vector_elements> bigger{Alloc()};
     bigger.allocate(capacity);
     T *const end = detail::relocate(bigger.alloc_, raw(old.begin), raw(old.end),
                                     bigger.begin());
@@ -563,6 +514,108 @@ private:
   pointer end_ = nullptr;
   pointer limit_ = nullptr;
   HEADSTART_NO_UNIQUE_ADDRESS Alloc alloc_;
+};
+
+} // namespace detail
+
+/// Elements side by side, in a block of memory that grows with them.
+///
+///     hs::vector<int> primes{2, 3, 5};
+///     primes.push_back(7);
+///
+/// An element stays where it is until the block is full or one before it comes
+/// or goes. If an element can't be made, the vector is as before.
+template <class T, class Alloc = allocator<T>>
+class vector
+    : public detail::sequence_functions<detail::vector_elements<T, Alloc>> {
+  using elements = detail::vector_elements<T, Alloc>;
+  using base = detail::sequence_functions<elements>;
+  using traits = allocator_traits<Alloc>;
+  using typename base::row;
+
+public:
+  using typename base::pointer;
+  using typename base::size_type;
+  /// Nothing points into the vector itself, so its bytes can go elsewhere.
+  using headstart_moves_as_bytes =
+      conditional_t<__is_trivially_copyable(Alloc) &&
+                        __is_trivially_copyable(pointer),
+                    vector, void>;
+
+  /// An empty vector has no memory.
+  template <class A = Alloc, detail::if_begin<A> = 0>
+  HEADSTART_CONSTEXPR20 vector() noexcept(is_nothrow_constructible_v<Alloc>)
+      : base{} {}
+  explicit HEADSTART_CONSTEXPR20 vector(const Alloc &alloc) noexcept
+      : base{{{alloc}}} {}
+  /// This many elements, made of nothing. Numbers are 0.
+  explicit HEADSTART_CONSTEXPR20 vector(size_type count,
+                                        const Alloc &alloc = Alloc())
+      : vector(alloc) {
+    this->start(count, [&](row &made) { made.add_same(count); });
+  }
+  /// This many copies of one value.
+  // The count isn't a size_type, because a compiler that finds T for two
+  // pointers and an allocator would ask a vector of pointers for it, which
+  // can't be.
+  HEADSTART_CONSTEXPR20 vector(size_t count, const T &value,
+                               const Alloc &alloc = Alloc())
+      : vector(alloc) {
+    this->start(count, [&](row &made) { made.add_same(count, value); });
+  }
+  /// Copies of the elements from the first to the last.
+  template <class From, detail::if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 vector(From first, From last,
+                               const Alloc &alloc = Alloc())
+      : vector(alloc) {
+    this->start_from(first, last);
+  }
+  HEADSTART_CONSTEXPR20 vector(std::initializer_list<T> list,
+                               const Alloc &alloc = Alloc())
+      : vector(list.begin(), list.end(), alloc) {}
+  /// Copies of the elements of a range.
+  template <class Range, detail::if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 vector(from_range_t /*tag*/, Range &&range,
+                               const Alloc &alloc = Alloc())
+      : vector(alloc) {
+    this->start_from(headstart::begin(range), headstart::end(range));
+  }
+
+  HEADSTART_CONSTEXPR20 vector(const vector &other)
+      : vector(other.begin(), other.end(),
+               traits::select_on_container_copy_construction(other.alloc_)) {}
+  HEADSTART_CONSTEXPR20 vector(const vector &other,
+                               const type_identity_t<Alloc> &alloc)
+      : vector(other.begin(), other.end(), alloc) {}
+  /// The other vector is empty afterwards.
+  HEADSTART_CONSTEXPR20 vector(vector &&other) noexcept
+      : base{{{static_cast<elements &&>(other)}}} {}
+  HEADSTART_CONSTEXPR20 vector(vector &&other,
+                               const type_identity_t<Alloc> &alloc)
+      : vector(alloc) {
+    if (detail::share_memory(this->alloc_, other.alloc_)) {
+      this->swap_elements(other);
+    } else {
+      this->move_elements(other);
+    }
+  }
+  HEADSTART_CONSTEXPR20 ~vector() { this->give_back(); }
+
+  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
+  HEADSTART_CONSTEXPR20 vector &operator=(const vector &other) {
+    this->assign_copy(other);
+    return *this;
+  }
+  HEADSTART_CONSTEXPR20 vector &operator=(vector &&other) noexcept(
+      traits::propagate_on_container_move_assignment::value ||
+      traits::is_always_equal::value) {
+    this->assign_moved(other);
+    return *this;
+  }
+  HEADSTART_CONSTEXPR20 vector &operator=(std::initializer_list<T> list) {
+    this->assign_from(list.begin(), list.end());
+    return *this;
+  }
 };
 
 template <class It, class Alloc = allocator<detail::iter_value<It>>,
