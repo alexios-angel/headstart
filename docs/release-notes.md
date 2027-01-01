@@ -38,6 +38,8 @@
 - A wait until a moment that is more than 2^63 nanoseconds ago, such as `time_point::min()`, ends at
   once. In 0.1.0 a `condition_variable`, the mutexes with a time and the semaphores can wait for
   centuries then.
+- The packages and `headstart.hpp` have the licence of compile-time-containers with them, because they
+  contain some of its headers. In 0.1.0 it is missing.
 
 ## 0.1.0
 

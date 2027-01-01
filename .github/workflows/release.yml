@@ -31,7 +31,8 @@ jobs:
           mkdir ../dist
           cp headstart-*.tar.gz headstart-*.zip *.deb single/headstart.hpp ../dist
       # What is in the packages, not what is in this folder. Each command has a line of its own: the
-      # shell goes on if one fails that another follows after &&.
+      # shell goes on if one fails that another follows after &&. Each package has all of include/,
+      # so also the licences of what comes from somewhere else.
       - name: Build a program with each of them
         run: |
           mkdir try
@@ -45,6 +46,7 @@ jobs:
           tar xzf ../dist/headstart-*.tar.gz
           unzip -q ../dist/headstart-*.zip -d zip
           for folder in "$PWD"/headstart-* "$PWD"/zip/headstart-*; do
+            diff -r ../include "$folder/include"
             rm -rf build
             cmake -B build -G Ninja -DCMAKE_PREFIX_PATH="$folder"
             cmake --build build
@@ -57,6 +59,7 @@ jobs:
           g++ -std=c++17 -I ../dist single.cpp -o single
           ./single
           sudo apt-get install --yes ../dist/*.deb
+          diff -r ../include/headstart /usr/include/headstart
           flags=$(pkg-config --cflags headstart)
           g++ -std=c++17 $flags try.cpp -o installed
           ./installed

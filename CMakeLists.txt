@@ -37,7 +37,7 @@ write_basic_package_version_file(headstart-config-version.cmake COMPATIBILITY Sa
 install(TARGETS headstart EXPORT headstart-config)
 install(EXPORT headstart-config NAMESPACE headstart:: DESTINATION ${HEADSTART_CMAKE_DIR})
 install(FILES ${PROJECT_BINARY_DIR}/headstart-config-version.cmake DESTINATION ${HEADSTART_CMAKE_DIR})
-install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} FILES_MATCHING PATTERN *.hpp)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES LICENSE NOTICE DESTINATION ${CMAKE_INSTALL_DOCDIR})
 configure_file(cmake/headstart.pc.in headstart.pc @ONLY)
 install(FILES ${PROJECT_BINARY_DIR}/headstart.pc DESTINATION ${CMAKE_INSTALL_DATADIR}/pkgconfig)
