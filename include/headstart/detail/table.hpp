@@ -757,7 +757,7 @@ private:
 
   /// Whether each element of a row is as often in another one. All elements of
   /// two containers are looked at, so nothing has to say that the other row has
-  /// no more.
+  /// no more. A NaN isn't equal to itself, so it is in no row.
   [[nodiscard]] static HEADSTART_CONSTEXPR20 bool has_same(row a, row b) {
     while (a.first != a.second && b.first != b.second &&
            detail::truth(value_of(a.first) == value_of(b.first))) {
@@ -765,8 +765,8 @@ private:
       b.first = b.first->after;
     }
     for (const links *at = a.first; at != a.second; at = at->after) {
-      if (table::count_in(a, value_of(at)) !=
-          table::count_in(b, value_of(at))) {
+      const size_type wanted = table::count_in(b, value_of(at));
+      if (wanted == 0 || table::count_in(a, value_of(at)) != wanted) {
         return false;
       }
     }
