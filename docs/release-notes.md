@@ -26,6 +26,9 @@
 - With a comparison that is no order, such as `<=`, `equal_range(key)` and `erase(key)` of a
   `multiset`, a `multimap` and their flat relatives find fewer elements than there are, or none. In
   0.1.0 they can find a range that ends before it begins, and take away what is no element.
+- `>>` of an engine refuses a text with numbers that the engine can't have, and sets `failbit`. In
+  0.1.0 it takes them. Then `knuth_b` can read and write far behind its table, and a distribution can
+  wait forever for another number than 0.
 
 ## 0.1.0
 
