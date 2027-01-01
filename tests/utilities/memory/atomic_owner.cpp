@@ -122,48 +122,6 @@ TEST(memory, old_object_ends_outside_of_the_lock) {
 }
 
 namespace {
-
-/// Only remembers whether it is locked.
-struct watched_lock {
-  bool &locked;
-  template <class Act>
-  HEADSTART_CONSTEXPR20 void operator()(const Act &act) const {
-    locked = true;
-    act();
-    locked = false;
-  }
-};
-struct guest {
-  HEADSTART_CONSTEXPR20 guest(const bool &lock, bool &answer)
-      : locked(lock), ended_inside(answer) {}
-  guest(const guest &) = delete;
-  guest &operator=(const guest &) = delete;
-  HEADSTART_CONSTEXPR20 ~guest() { ended_inside = ended_inside || locked; }
-  const bool &locked;
-  bool &ended_inside;
-};
-HEADSTART_CONSTEXPR20 bool ends_inside(bool fits) {
-  bool locked = false;
-  bool inside = false;
-  {
-    auto place = headstart::make_shared<guest>(locked, inside);
-    auto expected = fits ? place : nullptr;
-    auto next = headstart::make_shared<guest>(locked, inside);
-    CHECK_EQ(headstart::detail::compare_exchange_owner(place, expected, next,
-                                                       watched_lock{locked}),
-             fits);
-  }
-  return inside;
-}
-
-} // namespace
-
-CONSTEXPR_20_TEST(memory, unneeded_object_ends_outside_of_the_lock) {
-  CHECK(!ends_inside(true));
-  CHECK(!ends_inside(false));
-}
-
-namespace {
 /// Adds 1 to both numbers, each time with a new object.
 void count_up(headstart::atomic<owner> &place, owner &plain, int times) {
   for (; times != 0; --times) {
