@@ -1,5 +1,11 @@
 # Release notes
 
+## Not released yet
+
+- An `unordered_multiset` or `unordered_multimap` that is moved to another allocator keeps equal keys
+  together. In 0.1.0 it can lose track of them if a key changes when it is moved away, as a string
+  does. After such elements are erased, a search for their key reads memory that was given back.
+
 ## 0.1.0
 
 The first version. [status.md](status.md) lists what it has.

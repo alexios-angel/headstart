@@ -836,10 +836,15 @@ private:
   template <class Other, class Make>
   HEADSTART_CONSTEXPR20 void add_copies(Other &other, Make make) {
     reserve(other.size_);
+    links *equal = nullptr;
     for (links *from = other.first_; from != nullptr; from = from->after) {
       const mixed_hash hash = other.hash_of(from);
-      links *const equal = other.is_first(from) ? nullptr : last_;
-      put({equal, hash}, make(static_cast<node *>(from)->value));
+      // `make` may move the key away, so the next one is compared with it now.
+      const bool goes_on =
+          from->after != nullptr && !other.is_first(from->after);
+      links *const made =
+          put({equal, hash}, make(static_cast<node *>(from)->value));
+      equal = goes_on ? made : nullptr;
     }
   }
 
