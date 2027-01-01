@@ -139,6 +139,63 @@ CONSTEXPR_TEST(ranges, cartesian_product_jumps_in_a_long_row) {
   CHECK(next + 3 - far - far - 4 == begin);
 }
 
+namespace {
+constexpr char letters[65537] = {};
+} // namespace
+// On a system with 32 bits neither a size_t nor a pointer can count these.
+CONSTEXPR_TEST(ranges, cartesian_product_counts_with_64_bits) {
+  const auto pairs = views::cartesian_product(letters, letters);
+  CHECK_EQ(pairs.size(), 65537ULL * 65537);
+  CHECK_EQ(pairs.end() - pairs.begin(), 65537LL * 65537);
+  CHECK_EQ(pairs.begin() - pairs.end(), -65537LL * 65537);
+}
+
+// 2^22 elements each. Modulo 2^64 they have no combination at all.
+CONSTEXPR_TEST(ranges, cartesian_product_says_the_largest_number_for_more) {
+  constexpr unsigned long long most = ~0ULL;
+  constexpr int size = 1 << 22;
+  const auto length = [](auto first, auto last) {
+    return static_cast<unsigned long long>(last - first);
+  };
+  const auto some = views::iota(0, size);
+  const auto all = views::cartesian_product(some, some, some);
+  CHECK_EQ(all.size(), most);
+  CHECK_EQ(length(all.begin(), all.end()), most);
+  CHECK_EQ(length(all.begin(), hs::default_sentinel), most);
+  CHECK_EQ(all.begin() - all.end(), 1);
+  CHECK_EQ(all.begin() - hs::default_sentinel, 1);
+  // Of 2^64 + 9 steps here, only the last row makes them too many.
+  const auto two = views::cartesian_product(views::iota(0, 2),
+                                            views::iota(0ULL, most / 2 + 6));
+  CHECK_EQ(length(two.begin(), two.end() - 1), most);
+  const auto none = views::empty<int>;
+  CHECK_EQ(views::cartesian_product(some, some, some, none).size(), 0U);
+}
+
+// A distance of more than its type can say is right without a sign, as that of
+// any other row is. So a step of this width finds 6 places.
+CONSTEXPR_TEST(ranges, cartesian_product_is_as_long_as_a_row) {
+  constexpr unsigned long long half = 1ULL << 63U;
+  const auto wide = views::iota(0ULL, half / 2);
+  const auto all = views::cartesian_product(views::iota(0, 3), wide);
+  CHECK_EQ(all.size(), half / 2 * 3);
+  CHECK_EQ(static_cast<unsigned long long>(all.end() - all.begin()),
+           half / 2 * 3);
+  CHECK_EQ(hs::ranges::distance(all | views::stride(1LL << 61U)), 6);
+}
+
+// The way from one row into the next one is short, however long the rows are.
+CONSTEXPR_TEST(ranges, cartesian_product_measures_a_way_into_the_next_row) {
+  constexpr long long far = hs::numeric_limits<long long>::max();
+  const auto row = views::iota(0ULL, ~0ULL);
+  const auto pairs = views::cartesian_product(row, row);
+  const auto next = pairs.begin() + far + far + 1;
+  CHECK_EQ(hs::get<0>(*next), 1U);
+  CHECK_EQ((next + 3) - (next - 4), 7);
+  CHECK_EQ((next - 4) - (next + 3), -7);
+  CHECK_EQ(next - next, 0);
+}
+
 // These two ranges have 2^80 combinations, and a distance has only 64 bits.
 CONSTEXPR_TEST(ranges, cartesian_product_has_an_order_of_far_places) {
   constexpr long long size = 1LL << 40U;

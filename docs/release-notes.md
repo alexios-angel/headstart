@@ -3,9 +3,10 @@
 ## Not released yet
 
 **Update if your program gives a view a number that comes from outside**, such as the limit of
-`views::take` or the end of `views::iota`. 0.1.0 and 0.1.1 have mistakes there that can damage the memory
-of a program, or let it read outside of its own. This version mends them and changes nothing else. Take
-the new headers and compile your whole program again. Your own code can stay as it is.
+`views::take` or the end of `views::iota`, **or combines lists from outside** with
+`views::cartesian_product`. 0.1.0 and 0.1.1 have mistakes there that can damage the memory of a program,
+or let it read outside of its own. This version mends them and changes nothing else. Take the new headers
+and compile your whole program again. Your own code can stay as it is.
 
 - **`views::take` can say a size that is too small.** You are hit only if all of this is true:
   - The range says its size in fewer than 64 bits. That is so for `views::iota` of `int` numbers with
@@ -43,6 +44,13 @@ the new headers and compile your whole program again. Your own code can stay as 
   go back in `names` instead of on in the numbers. Then a program reads in front of it, or writes there.
   With a `count` a little below 2^64 it takes longer steps. Until you update, refuse a `count` of 2^63 or
   more.
+- **A `views::cartesian_product` of many ranges can say a size that is too small.** You are hit if the
+  numbers of their elements, multiplied, can be 2^64 or more, for which 8 ranges with 256 elements are
+  enough, or 2^32 or more on a system with 32 bits. Then `size()` is only what is left of the product,
+  and a `vector` that is made from the view takes memory for so many elements and is given all of them.
+  Now `size()` stops at the largest number, so that a container throws a `length_error`. Until you
+  update, multiply the numbers yourself first. On a system with 32 bits this `size()` and the distance of
+  two places have 64 bits now.
 
 ## 0.1.1
 

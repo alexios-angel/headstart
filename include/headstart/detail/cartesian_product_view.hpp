@@ -5,6 +5,7 @@
 #include "arithmetic.hpp"
 #include "range_packs.hpp"
 #include "range_steps.hpp"
+#include "saturating.hpp"
 #include "sentinels.hpp"
 #include "single_view.hpp"
 #include "tuple_common.hpp"
@@ -59,8 +60,14 @@ template <class Last, class First, class... R>
 inline constexpr bool knows_distance =
     sized_sentinel_for<Last, iterator_t<First>> && (measured<R> && ...);
 
+/// A few ranges have so many combinations that 32 bits can't count them.
 template <class... R>
-using distance = common_type_t<ptrdiff_t, range_difference_t<R>...>;
+inline constexpr bool needs_more_bits = sizeof...(R) > 1 &&
+                                        sizeof(ptrdiff_t) < sizeof(long long);
+template <class... R>
+using distance =
+    common_type_t<conditional_t<needs_more_bits<R...>, long long, ptrdiff_t>,
+                  range_difference_t<R>...>;
 } // namespace detail_product
 
 /// Each combination of an element of the first range with one of each other
@@ -75,12 +82,20 @@ class cartesian_product_view
 
   tuple<First, V...> bases_;
 
+  /// How many combinations there are, or the largest number if there are more.
+  /// So a container sees that it can't have them.
   template <class Bases, size_t... I>
   static constexpr auto count(Bases &bases, index_sequence<I...> /*all*/) {
+    using least = conditional_t<detail_product::needs_more_bits<First, V...>,
+                                unsigned long long, size_t>;
     using size =
-        common_type_t<size_t,
+        common_type_t<least,
                       decltype(ranges::size(headstart::get<I>(bases)))...>;
-    return (static_cast<size>(ranges::size(headstart::get<I>(bases))) * ...);
+    size all = 1;
+    ((all = headstart::saturating_mul(
+          all, static_cast<size>(ranges::size(headstart::get<I>(bases))))),
+     ...);
+    return all;
   }
 
 public:
@@ -239,15 +254,23 @@ class cartesian_product_view<First, V...>::iterator
       jump<I - 1>(static_cast<distance>(turned(rounds)));
     }
   }
+  /// Whether a place in one of the ranges comes before another one. How far
+  /// they are from each other may be more than a distance can say.
+  template <class It> static constexpr bool is_less(const It &a, const It &b) {
+    if constexpr (random_access_iterator<It>) {
+      return a < b;
+    } else {
+      return a - b < 0;
+    }
+  }
   /// -1 if this place comes before another one, 1 if it comes behind it, and 0
-  /// if it is the same. How far they are from each other may be more than a
-  /// distance can say.
+  /// if it is the same.
   template <size_t... I>
   constexpr int order(const iterator &other,
                       index_sequence<I...> /*all*/) const {
     int result = 0;
     const auto decides = [&result](const auto &a, const auto &b) {
-      result = a < b ? -1 : b < a ? 1 : 0;
+      result = is_less(a, b) ? -1 : is_less(b, a) ? 1 : 0;
       return result != 0;
     };
     static_cast<void>((
@@ -255,26 +278,36 @@ class cartesian_product_view<First, V...>::iterator
         ...));
     return result;
   }
-  /// How many elements lie between two places that are so far from each other
-  /// in the first range.
-  template <size_t... I>
-  constexpr distance measure(distance n, const all_places &from,
-                             index_sequence<I...> /*others*/) const {
-    ((n = (n * static_cast<distance>(size<I + 1>())) +
-          static_cast<distance>(headstart::get<I + 1>(places_) -
-                                headstart::get<I + 1>(from))),
-     ...);
-    return n;
+  /// Adds the way on to a place in the range I to one through those in front of
+  /// it, which is so many rows long.
+  template <size_t I>
+  constexpr number go_to(number rows, const all_places &last) const {
+    const auto &from = headstart::get<I>(places_);
+    const auto &to = headstart::get<I>(last);
+    const number all = size<I>();
+    auto more = static_cast<number>(to - from);
+    if (is_less(to, from)) { // Then the last row isn't a whole one.
+      more = more + all;
+      --rows;
+    }
+    return headstart::saturating_add(headstart::saturating_mul(rows, all),
+                                     more);
   }
-  constexpr distance measure(const iterator &from) const {
-    return measure(static_cast<distance>(headstart::get<0>(places_) -
-                                         headstart::get<0>(from.places_)),
-                   from.places_, others());
+  /// How many elements there are from here to a place that doesn't come before
+  /// this one, or the largest number if there are more.
+  template <class Last, size_t... I>
+  constexpr number count_to(const Last &last, const all_places &others,
+                            index_sequence<I...> /*others*/) const {
+    auto all = static_cast<number>(last - headstart::get<0>(places_));
+    ((all = go_to<I + 1>(all, others)), ...);
+    return all;
   }
-  constexpr distance measure_end() const {
-    return measure(static_cast<distance>(headstart::get<0>(places_) -
-                                         ranges::end(base<0>())),
-                   iterator::begins(*parent_, all()), others());
+  constexpr number count_to(const iterator &last) const {
+    return count_to(headstart::get<0>(last.places_), last.places_, others());
+  }
+  constexpr number count_to_end() const {
+    return count_to(ranges::end(base<0>()), iterator::begins(*parent_, all()),
+                    others());
   }
 
   template <size_t... I>
@@ -370,21 +403,22 @@ public:
     requires detail_product::knows_distance<iterator_t<first>, first,
                                             detail::maybe_const<Const, V>...>
   {
-    return a.measure(b);
+    return static_cast<distance>(
+        a.order(b, all()) < 0 ? number(0) - a.count_to(b) : b.count_to(a));
   }
   [[nodiscard]] friend constexpr distance operator-(const iterator &it,
                                                     default_sentinel_t)
     requires detail_product::knows_distance<sentinel_t<first>, first,
                                             detail::maybe_const<Const, V>...>
   {
-    return it.measure_end();
+    return static_cast<distance>(number(0) - it.count_to_end());
   }
   [[nodiscard]] friend constexpr distance operator-(default_sentinel_t,
                                                     const iterator &it)
     requires detail_product::knows_distance<sentinel_t<first>, first,
                                             detail::maybe_const<Const, V>...>
   {
-    return -it.measure_end();
+    return static_cast<distance>(it.count_to_end());
   }
 
   [[nodiscard]] friend constexpr auto iter_move(const iterator &it) noexcept(
