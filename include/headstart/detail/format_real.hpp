@@ -71,8 +71,11 @@ struct real_value {
   int lowest;
 
   template <class T> static constexpr real_value of(double value) noexcept {
-    return {value, &detail::find_digits_of<T>,
-            lowest_exponent<T> + mantissa_bits<T> - mantissa_bits<double>};
+    return {
+        value,
+        &detail::find_digits_of<T>,
+        lowest_exponent<T> + mantissa_bits<T> - mantissa_bits<double>,
+    };
   }
 
   /// write_float() asks these two.

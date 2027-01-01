@@ -116,35 +116,39 @@ template <class T> constexpr arg_kind kind_of_whole() noexcept {
     return has_sign<T> ? arg_kind::whole : arg_kind::natural;
   }
 }
-/// What an argument of a type is.
-template <class T, class Char> constexpr arg_kind kind_of() noexcept {
-  using bare = without_const<T>;
+/// What an argument of a type without const is.
+template <class T, class Char> constexpr arg_kind kind_of_bare() noexcept {
   using plain = decay_t<T>;
-  if constexpr (!is_same_v<Char, char> && !is_same_v<Char, wchar_t>) {
-    return arg_kind::object; // Nobody writes text of other characters yet.
-  } else if constexpr (is_same_v<bare, bool>) {
+  if constexpr (is_same_v<T, bool>) {
     return arg_kind::boolean;
-  } else if constexpr (is_same_v<bare, char> || is_same_v<bare, Char>) {
+  } else if constexpr (is_same_v<T, char> || is_same_v<T, Char>) {
     return arg_kind::letter;
-  } else if constexpr (is_integer<bare> && !is_character<bare> &&
-                       sizeof(bare) <= 8) {
-    return detail::kind_of_whole<bare>();
-  } else if constexpr (is_same_v<bare, float>) {
+  } else if constexpr (is_integer<T> && !is_character<T> && sizeof(T) <= 8) {
+    return detail::kind_of_whole<T>();
+  } else if constexpr (is_same_v<T, float>) {
     return arg_kind::small_real;
-  } else if constexpr (is_same_v<bare, double>) {
+  } else if constexpr (is_same_v<T, double>) {
     return arg_kind::real;
-  } else if constexpr (is_same_v<bare, long double>) {
+  } else if constexpr (is_same_v<T, long double>) {
     return arg_kind::long_real;
   } else if constexpr (is_same_v<plain, Char *> ||
                        is_same_v<plain, const Char *>) {
     return arg_kind::c_text;
-  } else if constexpr (is_text_of<bare, Char>) {
+  } else if constexpr (is_text_of<T, Char>) {
     return arg_kind::text;
-  } else if constexpr (is_same_v<bare, nullptr_t> || is_same_v<bare, void *> ||
-                       is_same_v<bare, const void *>) {
+  } else if constexpr (is_same_v<T, nullptr_t> || is_same_v<T, void *> ||
+                       is_same_v<T, const void *>) {
     return arg_kind::pointer;
   } else {
     return arg_kind::object;
+  }
+}
+/// What an argument of a type is, for a text of these characters.
+template <class T, class Char> constexpr arg_kind kind_of() noexcept {
+  if constexpr (is_same_v<Char, char> || is_same_v<Char, wchar_t>) {
+    return detail::kind_of_bare<without_const<T>, Char>();
+  } else {
+    return arg_kind::object; // Nobody writes text of other characters yet.
   }
 }
 

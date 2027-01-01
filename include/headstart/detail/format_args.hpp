@@ -174,7 +174,8 @@ template <size_t Count> struct kind_row {
 /// it stands in braces.
 template <class Char, class... Args>
 inline constexpr kind_row<sizeof...(Args)> kinds_of{
-    {detail::kind_of<Args, Char>()..., arg_kind::none}};
+    {detail::kind_of<Args, Char>()..., arg_kind::none},
+};
 
 /// The boxes of a call with no more than 16 arguments that all fit into them.
 template <class Context, size_t Count, uint64 Kinds> struct simple_store {
@@ -227,7 +228,8 @@ class HEADSTART_EMPTY_BASES mixed_store<Context, index_sequence<I...>, Args...>
 public:
   constexpr explicit mixed_store(in_place_t /*make*/, Args &...args) noexcept
       : detail::kept_beside<I, held_as<Context, Args>>{
-            held_as<Context, Args>(args)}...,
+            held_as<Context, Args>(args),
+        }...,
         boxes{
             box_of<I, Args>(args)...,
             boxed<Context>(static_cast<const uint64 *>(

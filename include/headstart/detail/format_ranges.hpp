@@ -208,7 +208,7 @@ protected:
   template <class Out, class Write>
   constexpr Out put(basic_format_context<Out, Char> &to,
                     const Write &put_parts) const {
-    format_spec<Char> spec = spec_;
+    format_spec<Char> spec = frame_spec;
     detail::take_amounts(spec, format_access::args(to));
     sink_to<Char, Out> sink(to.out());
     detail::put_frame(sink.get(), spec, [&](text_sink<Char> &into) {
@@ -217,7 +217,7 @@ protected:
     return sink.finish();
   }
 
-  format_spec<Char> spec_;
+  format_spec<Char> frame_spec;
 
 private:
   template <class Write>
@@ -289,7 +289,7 @@ public:
     if (bare) {
       this->set_brackets({}, {});
     }
-    this->spec_ = spec;
+    this->frame_spec = spec;
     const bool has_field = from.begin() != from.end() && *from.begin() == ':';
     from.advance_to(from.begin() + (has_field ? 1 : 0));
     detail::parse_part(underlying_, from, !has_field);
@@ -299,7 +299,7 @@ public:
             enable_if_t<is_same_v<detail::loop_value<R>, T>, int> = 0>
   constexpr Out format(R &&range, basic_format_context<Out, Char> &to) const {
     if constexpr (is_same_v<T, Char>) {
-      if (this->spec_.type != 0) {
+      if (this->frame_spec.type != 0) {
         return put_letters(range, to);
       }
     }
@@ -324,7 +324,7 @@ private:
   template <class R, class Out>
   constexpr Out put_letters(R &range,
                             basic_format_context<Out, Char> &to) const {
-    detail::format_spec<Char> spec = this->spec_;
+    detail::format_spec<Char> spec = this->frame_spec;
     detail::take_amounts(spec, detail::format_access::args(to));
     detail::sink_to<Char, Out> sink(to.out());
     detail::put_frame(sink.get(), spec, [&](detail::text_sink<Char> &into) {
@@ -486,7 +486,7 @@ public:
       this->set_brackets({}, {});
     }
     spec.type = 0;
-    this->spec_ = spec;
+    this->frame_spec = spec;
     (detail::parse_part(part<I, T>(*this), from, true), ...);
     return from.begin();
   }
