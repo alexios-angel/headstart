@@ -52,18 +52,27 @@ template <class Keys, class Values> struct pair_rows {
   Keys keys;
   Values values;
 
+  pair_rows() = default;
+  HEADSTART_CONSTEXPR20 pair_rows(Keys &&some, Values &&more)
+      : keys(static_cast<Keys &&>(some)), values(static_cast<Values &&>(more)) {
+  }
+  /// Both with this allocator, and with what is in the other rows if there are
+  /// any. A list in braces can't do that: before GCC 12 its first part is never
+  /// ended if the second one throws.
+  template <class Alloc, class... Rows>
+  explicit HEADSTART_CONSTEXPR20 pair_rows(const Alloc &alloc, Rows &&...other)
+      : keys(static_cast<Rows &&>(other).keys..., alloc),
+        values(static_cast<Rows &&>(other).values..., alloc) {}
+
   template <class Alloc>
   [[nodiscard]] static HEADSTART_CONSTEXPR20 pair_rows
   none(const Alloc &alloc) {
-    return {Keys(alloc), Values(alloc)};
+    return pair_rows(alloc);
   }
   template <class Rows, class... Alloc>
   [[nodiscard]] static HEADSTART_CONSTEXPR20 pair_rows
   made_of(Rows &&other, const Alloc &...alloc) {
-    return {
-        Keys(static_cast<Rows &&>(other).keys, alloc...),
-        Values(static_cast<Rows &&>(other).values, alloc...),
-    };
+    return pair_rows(alloc..., static_cast<Rows &&>(other));
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_type max_size() const noexcept {
     const size_type most = keys.max_size();
@@ -262,10 +271,8 @@ private:
   rows_of(key_container_type &&keys, mapped_container_type &&values) {
     HEADSTART_EXPECT(keys.size() == values.size(),
                      "a flat map needs as many values as keys");
-    return {
-        static_cast<key_container_type &&>(keys),
-        static_cast<mapped_container_type &&>(values),
-    };
+    return rows(static_cast<key_container_type &&>(keys),
+                static_cast<mapped_container_type &&>(values));
   }
 };
 
