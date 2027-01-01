@@ -44,6 +44,7 @@ from the code.
 | `<numbers>` |  | 26 of 26 |  |  |  |
 | `<numeric>` | 13 of 13 | 1 of 1 | 2 of 2 | 5 of 5 |  |
 | `<optional>` | 7 of 7 |  |  | 0 of 3 | `format_kind`, `ranges::enable_borrowed_range`, `ranges::enable_view` |
+| `<print>` |  |  | 4 of 4 |  |  |
 | `<queue>` | 4 of 4 |  |  |  |  |
 | `<random>` | 38 of 39 | 1 of 1 |  |  | `random_device` |
 | `<ranges>` | 2 of 2 | 70 of 74 | 34 of 35 | 1 of 3 | `ranges::basic_istream_view`, `ranges::concat_view`, `ranges::elements_of`, `ranges::istream_view`, `ranges::views::concat`, `ranges::views::istream`, `ranges::wistream_view` |
@@ -69,7 +70,7 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<typeinfo>`, `<valarray>`.
 
 ## What it doesn't reach yet
 

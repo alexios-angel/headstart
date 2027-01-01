@@ -2,6 +2,7 @@
 #include "alone.hpp"
 
 #include <headstart/cstdio.hpp>
+#include <headstart/print.hpp>
 #include <headstart/thread.hpp>
 
 namespace sys = alone::sys;
@@ -64,6 +65,24 @@ static void check_parts() {
   CHECK(headstart::puts("") >= 0);
   check_output("a\0bc\n112233", 11);
 }
+/// What print() and puts() write comes out in the order of the calls.
+static void check_print() {
+  begin_output();
+  headstart::print("{}{}{}", 'a', '\0', "b");
+  CHECK(headstart::puts("c") >= 0);
+  headstart::println("{:>6}", 2.5);
+  headstart::print("");
+  headstart::print(stdout, "{}", 'd');
+  CHECK(headstart::puts("") >= 0);
+  check_output("a\0bc\n   2.5\nd", 13);
+}
+/// The same for the output of errors.
+static void check_print_of_errors() {
+  begin_output(2);
+  headstart::println(stderr, "{} is wrong", 'b');
+  check_output("b is wrong", 10, 2);
+}
+
 #if defined(__linux__) && defined(__x86_64__)
 /// No pipe takes so much at once.
 constexpr size_t line_size = 100000;
@@ -130,11 +149,13 @@ static void check_what_is_lost() {
 int main() {
   check_lines();
   check_parts();
+  check_print();
   check_a_pipe();
   // From here on nobody reads what is wrong. The program still ends with it.
   begin_output(2);
   CHECK(fwrite("a is wrong\n", 1, 11, stderr) == 11);
   check_output("a is wrong", 10, 2);
+  check_print_of_errors();
   check_what_is_lost();
   return alone::wrong;
 }

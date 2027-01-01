@@ -1,9 +1,10 @@
 # Text with values in it
 
-`format` takes a text with braces and puts a value into each pair. It knows the types of the values, so
-unlike `printf` it can't be told a wrong one, and since C++20 a text that doesn't fit its values is an
-error while compiling. The names and the rules are those of `<format>` in C++23. The programs below are
-compiled and run by `./check`, as all in these docs.
+`format` takes a text with braces and puts a value into each pair. `print` and `println` do the same and
+write the text to the standard output. They know the types of the values, so unlike `printf` they can't be
+told a wrong one, and since C++20 a text that doesn't fit its values is an error while compiling. The names
+and the rules are those of `<format>` and `<print>` in C++23. The programs below are compiled and run by
+`./check`, as all in these docs.
 
 - [The first list](#the-first-list)
 - [What a field can say](#what-a-field-can-say)
@@ -14,9 +15,8 @@ compiled and run by `./check`, as all in these docs.
 ## The first list
 
 ```cpp
-#include <cstdio>
-#include <headstart/format.hpp>
 #include <headstart/map.hpp>
+#include <headstart/print.hpp>
 #include <headstart/string.hpp>
 
 namespace hs = headstart;
@@ -26,12 +26,10 @@ int main() {
       {"apples", 1.2}, {"bread", 2.75}, {"coffee", 11}};
   double sum = 0;
   for (const auto &[what, price] : prices) {
-    const hs::string line = hs::format("{:<10}{:>6.2f}", what, price);
-    std::puts(line.c_str());
+    hs::println("{:<10}{:>6.2f}", what, price);
     sum += price;
   }
-  const hs::string last = hs::format("{} things for {:.2f}", prices.size(), sum);
-  std::puts(last.c_str());
+  hs::println("{} things for {:.2f}", prices.size(), sum);
 }
 ```
 
@@ -110,8 +108,8 @@ A type gets its braces from a `formatter`. It has two functions: `parse` reads w
 colon, and `format` writes the value.
 
 ```cpp
-#include <cstdio>
 #include <headstart/format.hpp>
+#include <headstart/print.hpp>
 #include <headstart/vector.hpp>
 
 namespace hs = headstart;
@@ -152,11 +150,11 @@ static_assert(hs::format("{:x}", color{255, 128, 0}) == "#ff8000");
 
 int main() {
   const color orange{255, 128, 0};
-  std::puts(hs::format("{} is {:x}", orange, orange).c_str());
+  hs::println("{} is {:x}", orange, orange);
 
   // A range of them needs nothing more.
   const hs::vector<color> flag = {{0, 0, 0}, {221, 0, 0}, {255, 204, 0}};
-  std::puts(hs::format("{::x}", flag).c_str());
+  hs::println("{::x}", flag);
 }
 ```
 
@@ -205,8 +203,9 @@ static_assert(hs::format("{:*>8} {:.1}", suit::clubs, suit::hearts) ==
 | `format_to` | writes it to a pointer or any other iterator, and returns where it ends |
 | `format_to_n` | the same, but no more characters than you say. It also tells how many there would be |
 | `formatted_size` | only counts the characters |
+| `print`, `println` | write it to the standard output, or to a stream such as `stderr`. `println` ends the line, too |
 
-None of them but `format` needs memory from the heap, except for a range with a width. So they work in a
+The three in the middle need no memory from the heap, except for a range with a width. So they work in a
 constant of C++17, too:
 
 ```cpp
@@ -229,14 +228,43 @@ static_assert(hs::string_view(label.data()) == "007-ff");
 `format_to` doesn't know how much room there is behind a pointer. If the values come from outside, take
 `format_to_n`, or write through `hs::back_inserter(text)`.
 
+`print` has the whole text before it writes any of it, so nothing that another thread prints comes between
+its parts. It goes through the buffer of the C library, as `printf` does, and the two can take turns.
+
+A stream is what the `<cstdio>` of your program calls a `FILE *`. Your program reads that header, and
+Headstart doesn't:
+
+```cpp
+#include <cstdio>
+#include <headstart/print.hpp>
+
+int main() {
+  headstart::println(stderr, "{} is missing", "the key");
+  headstart::println(stdout, "{} is here", "the door");
+}
+```
+
+```text
+the door is here
+```
+
+If the text can't be written, `print` throws a `system_error` with the number that the system gives, such as
+`errc::no_space_on_device`. A text may wait in the buffer first. Then a later `print` finds the error, as it
+is with `printf`. If nobody reads a pipe any more, Linux and macOS end the program. One that ignores
+`SIGPIPE` gets `errc::broken_pipe`.
+
+[A program without any library](../README.md#take-a-tour) has all that `print` needs in `start.hpp`. On
+Windows a console shows other letters than those of ASCII only if it is set to UTF-8, because `print` doesn't
+ask whether it writes to a console.
+
 ## A text from outside
 
 A text that only the running program knows goes through `dynamic_format`, as in C++26. Nobody can check
 it before, so a wrong one throws a `format_error`:
 
 ```cpp
-#include <cstdio>
 #include <headstart/format.hpp>
+#include <headstart/print.hpp>
 #include <headstart/string.hpp>
 
 namespace hs = headstart;
@@ -251,8 +279,8 @@ hs::string greet(const hs::string &text, const hs::string &name) {
 }
 
 int main() {
-  std::puts(greet("Guten Morgen, {}!", "Ada").c_str());
-  std::puts(greet("Bonjour, {!", "Ada").c_str());
+  hs::println("{}", greet("Guten Morgen, {}!", "Ada"));
+  hs::println("{}", greet("Bonjour, {!", "Ada"));
 }
 ```
 
@@ -266,6 +294,7 @@ program runs, unless the call is in a constant.
 
 ## What is different from std
 
-There are no locales, a `long double` has the digits of a `double`, and a constant can't have a pointer
-that isn't null. The [page about its design](design/0009-format.md) says why, and how `format` stays
-small. What else a constant can't do is [on a page of its own](not-constexpr.md).
+There are no locales, a `long double` has the digits of a `double`, `print` leaves the console of Windows as
+it is, and a constant can't have a pointer that isn't null. The [page about its design](design/0009-format.md) says
+why, and how `format` stays small. What else a constant can't do is [on a page of its
+own](not-constexpr.md).

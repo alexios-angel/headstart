@@ -24,8 +24,8 @@ in the way. A test notices when one of them becomes possible.
 | an exchange or a `wait` of an `atomic<T>`, if T has bytes between its members and no `==` | everywhere, for other T in GCC 10, too | a constant can't look at such bytes, and GCC 10 has no `__builtin_bit_cast` |
 | `<` and `<=>` of two different `error_category`, and `hash` of an `error_code` or an `error_condition` | everywhere | they go by the address of the category, which a constant can't know |
 | memory from a `pmr::memory_resource` | everywhere | it gives a `void *`, and a constant can't make an object of a known type there. In a constant, a `pmr::polymorphic_allocator` gets its memory from `new` and doesn't ask the resource |
-| every function that asks the system and gets neither a `world` nor a `FILE *`. `puts` is the first one, and `print("x")` and `filesystem::exists(path)` will be like it | everywhere | a constant has no files and no output. Outside of a function, `const bool there = exists("settings");` would begin with the answer of an empty world, because a compiler makes a constant of all that can be one |
-| `puts` | everywhere | clang calls both functions in `good ? puts("yes") : puts("no")` if a constant could call them |
+| every function that asks the system and gets neither a `world` nor a `FILE *`. `puts` and `print("x")` are such functions, and `filesystem::exists(path)` will be one | everywhere | a constant has no files and no output. Outside of a function, `const bool there = exists("settings");` would begin with the answer of an empty world, because a compiler makes a constant of all that can be one |
+| `puts`, `print` and `println` | everywhere | clang calls both functions in `good ? puts("yes") : puts("no")` if a constant could call them |
 | `yield`, `sleep_for` and `sleep_until` of `this_thread` | everywhere | the same |
 | `this_thread::get_id` and `thread::hardware_concurrency` | everywhere | a compiler would give a global variable its own answer. That isn't true for the program |
 | `memcpy`, `strlen` and all else in `start.hpp` | everywhere | the compiler and the linker look for them in a program that runs |

@@ -125,13 +125,13 @@ The answer is 42
 
 ## Text with values in it
 
-`format` puts values into the braces of a text. If the text doesn't fit the values, that is an error
-while compiling. `format_to` writes into memory that is there already, and does so in a constant of
-C++17, too. A type of your own needs a `formatter`.
+`format` puts values into the braces of a text, and `println` writes such a text to the standard output.
+If the text doesn't fit the values, that is an error while compiling. `format_to` writes into memory that
+is there already, and does so in a constant of C++17, too. A type of your own needs a `formatter`.
 
 ```cpp
-#include <cstdio>
 #include <headstart/format.hpp>
+#include <headstart/print.hpp>
 #include <headstart/vector.hpp>
 
 namespace hs = headstart;
@@ -154,16 +154,16 @@ template <> struct headstart::formatter<point> : headstart::formatter<int> {
 static_assert(hs::format("{:>5}", 42) == "   42");
 
 int main() {
-  std::puts(hs::format("{} of {} are {:.1f} %", 3, "eight", 37.5).c_str());
-  std::puts(hs::format("{:>6}|{:<6}|{:^6}|{:06}", 42, 42, 42, 42).c_str());
-  std::puts(hs::format("{0:#x} {0:#b} {1:?}", 10, "a\tb").c_str());
-  std::puts(hs::format("{} {:+}", point{3, -4}, point{3, -4}).c_str());
+  hs::println("{} of {} are {:.1f} %", 3, "eight", 37.5);
+  hs::println("{:>6}|{:<6}|{:^6}|{:06}", 42, 42, 42, 42);
+  hs::println("{0:#x} {0:#b} {1:?}", 10, "a\tb");
+  hs::println("{} {:+}", point{3, -4}, point{3, -4});
   const hs::vector<hs::string> names{"Ada", "Alan"}; // as in C++23
-  std::puts(hs::format("{} {:n:} {::>5}", names, names, names).c_str());
+  hs::println("{} {:n:} {::>5}", names, names, names);
 
   char text[20];
   *hs::format_to(text, "{:e}", 1234.5) = '\0'; // no memory from the heap
-  std::puts(text);
+  hs::println("{}", text);
 }
 ```
 
