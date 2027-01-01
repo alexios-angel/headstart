@@ -99,6 +99,9 @@ CheckOptions:
   readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
   readability-identifier-naming.MacroDefinitionIgnoredRegexp: '^(assert|errno|offsetof|setjmp|va_(arg|copy|end|start))$'
   readability-identifier-naming.PrivateMemberSuffix: '_'
+  # A class that others stand on shows them its members. These end with _, too,
+  # where a function has the plain name.
+  readability-identifier-naming.ProtectedMemberIgnoredRegexp: '[a-z0-9_]+_'
   readability-identifier-naming.ClassConstantIgnoredRegexp: '.*NaN$'
   readability-identifier-naming.ClassMethodIgnoredRegexp: '.*NaN$'
   readability-identifier-naming.ConstexprMethodIgnoredRegexp: '.*NaN$'
