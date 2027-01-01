@@ -107,6 +107,16 @@ using sign_pair =
     sized_integer<sizeof(T), is_same_v<T, twin> || is_same_v<T, unsigned_twin>>;
 template <class T>
 using unsigned_of = typename sign_pair<remove_cv_t<T>>::without_sign;
+/// A distance as a length. A row of numbers can be longer than the largest
+/// distance. Then the distance is below 0, and only this is right. A class that
+/// stands for a distance has room for all of them.
+template <class T> constexpr auto as_length(const T &distance) noexcept {
+  if constexpr (is_integer<T>) {
+    return static_cast<unsigned_of<T>>(distance);
+  } else {
+    return distance;
+  }
+}
 /// The number with the other sign. The smallest one has none, and stays as it
 /// is.
 template <class T> constexpr T opposite(T number) noexcept {

@@ -3,9 +3,9 @@
 ## Not released yet
 
 **Update if your program gives a view a number that comes from outside**, such as the limit of
-`views::take` or the end of `views::iota`. 0.1.0 and 0.1.1 have three mistakes there that can damage the
-memory of a program. This version mends them and changes nothing else. Take the new headers and compile
-your whole program again. Your own code can stay as it is.
+`views::take` or the end of `views::iota`. 0.1.0 and 0.1.1 have mistakes there that can damage the memory
+of a program, or let it read outside of its own. This version mends them and changes nothing else. Take
+the new headers and compile your whole program again. Your own code can stay as it is.
 
 - **`views::take` can say a size that is too small.** You are hit only if all of this is true:
   - The range says its size in fewer than 64 bits. That is so for `views::iota` of `int` numbers with
@@ -31,6 +31,12 @@ your whole program again. Your own code can stay as it is.
   `views::iota(0ULL, count) | views::stride(count / 16 + 1)`. The loop is right and shows all 16
   elements. But near 2^64 `size()` says 0, and a `vector` that is made from the view takes memory for 1
   element and is given 16. Until you update, refuse a `count` of 2^63 or more.
+- **`mismatch`, `starts_with` and `ends_with` can read outside of a range that is compared with such a
+  row.** You are hit if the row can have 2^63 numbers or more, as in
+  `ranges::ends_with(ids, views::iota(0ULL, count))` with a `count` that comes from outside. Then
+  `ends_with` begins to read in front of `ids`, at a place that `count` chooses, and the program most
+  likely ends there. The other two read behind the end of `ids` if all of them are the same. Nothing is
+  written. Until you update, refuse a `count` of 2^63 or more.
 
 ## 0.1.1
 
