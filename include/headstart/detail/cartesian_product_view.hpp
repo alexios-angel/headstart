@@ -234,28 +234,52 @@ class cartesian_product_view<First, V...>::iterator
     }
     --at;
   }
+  /// Whether the first range can go so many steps. It may only be at its end if
+  /// all others are at their beginning (may_end).
+  constexpr bool can_go(number way, bool is_back, bool may_end) const {
+    const auto there = static_cast<number>(headstart::get<0>(places_) -
+                                           ranges::begin(base<0>()));
+    if (is_back) {
+      return way <= there;
+    }
+    if constexpr (sized_range<first>) {
+      const number left = size<0>() - there;
+      return way < left || (way == left && may_end);
+    } else {
+      return true;
+    }
+  }
+  /// Takes whole rounds out of the way through a range, and gives how many. In
+  /// that range it is so many steps from the beginning.
+  static constexpr number take_rounds(number &way, number round, number there,
+                                      bool is_back) {
+    const number left = is_back ? there : round - there - 1;
+    number rounds = way / round;
+    way = way % round;
+    if (way > left) {
+      // One more round, and back from there by what was too much.
+      way = way - round;
+      ++rounds;
+    }
+    return rounds;
+  }
   /// So many steps in the range I. Each round through it is one step in the
   /// range in front of it. If that leads out of the first range, this goes
-  /// nowhere and says no. The first range may only be at its end if all others
-  /// are at their beginning (may_end).
+  /// nowhere and says no.
   template <size_t I = sizeof...(V)>
   constexpr bool jump(number way, bool is_back, bool may_end = true) {
     auto &at = headstart::get<I>(places_);
-    using step = iter_difference_t<tuple_element_t<I, all_places>>;
-    const auto there = static_cast<number>(at - ranges::begin(base<I>()));
-    if constexpr (I > 0) {
-      const number all = size<I>();
-      if (all == 0) {
+    if constexpr (I == 0) {
+      if (!can_go(way, is_back, may_end)) {
+        return false;
+      }
+    } else {
+      const number round = size<I>();
+      if (round == 0) {
         return false; // Nobody can take a step in there.
       }
-      const number left = is_back ? there : all - there - 1;
-      number rounds = way / all;
-      way = way % all;
-      if (way > left) {
-        // One more round, and back from there by what was too much.
-        way = way - all;
-        ++rounds;
-      }
+      const auto there = static_cast<number>(at - ranges::begin(base<I>()));
+      const number rounds = take_rounds(way, round, there, is_back);
       may_end = may_end && there + way == 0;
       // Without a round all ranges between this one and the first one stay.
       const bool goes = rounds == 0 ? jump<0>(0, is_back, may_end)
@@ -263,16 +287,8 @@ class cartesian_product_view<First, V...>::iterator
       if (!goes) {
         return false;
       }
-    } else if (is_back) {
-      if (way > there) {
-        return false;
-      }
-    } else if constexpr (sized_range<first>) {
-      const number left = size<0>() - there;
-      if (way > left || (way == left && !may_end)) {
-        return false;
-      }
     }
+    using step = iter_difference_t<tuple_element_t<I, all_places>>;
     at += static_cast<step>(is_back ? number(0) - way : way);
     return true;
   }
@@ -306,23 +322,23 @@ class cartesian_product_view<First, V...>::iterator
   constexpr number go_to(number rows, const all_places &last) const {
     const auto &from = headstart::get<I>(places_);
     const auto &to = headstart::get<I>(last);
-    const number all = size<I>();
+    const number length = size<I>();
     auto more = static_cast<number>(to - from);
     if (is_less(to, from)) { // Then the last row isn't a whole one.
-      more = more + all;
+      more = more + length;
       --rows;
     }
-    return headstart::saturating_add(headstart::saturating_mul(rows, all),
+    return headstart::saturating_add(headstart::saturating_mul(rows, length),
                                      more);
   }
   /// How many elements there are from here to a place that doesn't come before
   /// this one, or the largest number if there are more.
   template <class Last, size_t... I>
-  constexpr number count_to(const Last &last, const all_places &others,
+  constexpr number count_to(const Last &last, const all_places &behind,
                             index_sequence<I...> /*others*/) const {
-    auto all = static_cast<number>(last - headstart::get<0>(places_));
-    ((all = go_to<I + 1>(all, others)), ...);
-    return all;
+    auto sum = static_cast<number>(last - headstart::get<0>(places_));
+    ((sum = go_to<I + 1>(sum, behind)), ...);
+    return sum;
   }
   constexpr number count_to(const iterator &last) const {
     return count_to(headstart::get<0>(last.places_), last.places_, others());
