@@ -2,12 +2,12 @@
 
 ## Not released yet
 
-**Update if your program uses 0.1.0, above all if it reads what other people send it.** Two mistakes in
-0.1.0 can damage the memory of a program while it runs. Most of the time it just ends then, but
+**Update if your program uses 0.1.0, above all if it reads what other people send it.** Three mistakes
+in 0.1.0 can damage the memory of a program while it runs. Most of the time it just ends then, but
 attackers look for such mistakes, too. Take the new headers and compile your whole program again. Your
 own code can stay as it is, because this version only mends mistakes.
 
-The two serious ones:
+The three serious ones:
 
 - **A search can read memory that was given back**, in an `unordered_multiset`. You are hit if you move
   one with strings, or with other keys that a move empties, to one with another allocator, such as
@@ -18,6 +18,10 @@ The two serious ones:
   `vector` and a name, and if the copy can fail halfway: there is no memory left, or your class throws.
   A single string or `vector` is safe, and so is an `expected` that is only moved, unless the move of
   your class throws.
+- **`views::take` can give more elements than you allow.** You are hit if you put a limit on a row of
+  64-bit numbers, as in `views::iota(0ULL, count) | views::take(1000)`, and `count` comes from outside.
+  If it is 2^63 or more, the loop doesn't end after 1000 numbers. Smaller counts and the elements of a
+  container are safe.
 
 These can stop a program, or give it a wrong number:
 
