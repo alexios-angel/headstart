@@ -82,7 +82,8 @@ class zip_view : public view_interface<zip_view<V...>> {
         ranges::begin(headstart::get<I>(views))...));
   }
   template <bool Const, class Views, size_t... I>
-  static constexpr auto end_of(Views &views, index_sequence<I...> all) {
+  static constexpr auto end_of(Views &views,
+                               [[maybe_unused]] index_sequence<I...> all) {
     if constexpr (!detail_zip::ends_alike<detail::maybe_const<Const, V>...>) {
       return sentinel<Const>(
           tuple<sentinel_t<detail::maybe_const<Const, V>>...>(
