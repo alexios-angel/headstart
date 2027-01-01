@@ -29,6 +29,9 @@ CONSTEXPR_TEST(format, precision_of_a_real_number) {
   CHECK_EQ(say::with("{:.3g} {:.0g}", 3.14159, 2.5), "3.14 2");
   CHECK_EQ(say::with("{:.3} {:.10}", 3.14159, 2.5), "3.14 2.5");
   CHECK_EQ(say::with("{:.2a} {:.0a}", 3.14159, 1.0), "1.92p+1 1p+0");
+  // The smallest floats have zeros in front, as from to_chars().
+  CHECK_EQ(say::with("{:.3a} {:.3a}", 3e-39F, 3e-39), "0.415p-126 1.055p-128");
+  CHECK_EQ(say::with("{:.1a} {:a}", 1e-45F, 1e-45F), "0.0p-126 1p-149");
 }
 
 CONSTEXPR_TEST(format, sign_of_a_real_number) {

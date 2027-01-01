@@ -51,24 +51,50 @@ struct real_form {
     }
   }
 };
-/// Writes the digits of the number in a box, or returns nullptr if they don't
-/// fit. Nothing else here needs to know its type.
-template <class Context>
-using digit_writer = char *(*)(char *first, char *last,
-                               const boxed<Context> &me, const real_form &form);
-template <class Context, class T>
-constexpr char *write_real_digits(char *first, char *last,
-                                  const boxed<Context> &me,
-                                  const real_form &form) noexcept {
-  if constexpr (is_same_v<T, long double>) {
-    return detail::write_float(first, last,
-                               static_cast<double>(*me.long_real.number),
-                               form.format, form.precision);
-  } else {
-    return detail::write_float(first, last, static_cast<T>(me.real.number),
-                               form.format, form.precision);
-  }
+/// Finds the fewest digits that stand for a number of some type, and puts the
+/// parts that it has there in the place of those that it has as a double.
+template <class T>
+constexpr short_decimal find_digits_of(double value,
+                                       float_parts<double> &parts) noexcept {
+  const float_parts<T> own = detail::take_apart(static_cast<T>(value));
+  parts = {own.mantissa, own.exponent};
+  return detail::find_shortest(own);
 }
+
+/// A number that a field asks for. A double has every float exactly, so all of
+/// them are written as one, and only this knows what is different.
+struct real_value {
+  double number;
+  short_decimal (*find)(double value, float_parts<double> &parts);
+  /// The exponent of the smallest numbers of its type, with the bits of a
+  /// double behind them.
+  int lowest;
+
+  template <class T> static constexpr real_value of(double value) noexcept {
+    return {value, &detail::find_digits_of<T>,
+            lowest_exponent<T> + mantissa_bits<T> - mantissa_bits<double>};
+  }
+
+  /// write_float() asks these two.
+  constexpr void begin_hex(float_parts<double> &parts) const noexcept {
+    // The smallest floats have zeros in front.
+    if (parts.exponent < lowest) {
+      parts.mantissa >>= static_cast<unsigned>(lowest - parts.exponent);
+      parts.exponent = lowest;
+    }
+  }
+  constexpr short_decimal
+  find_digits(float_parts<double> &parts) const noexcept {
+    return find(number, parts);
+  }
+
+  /// Writes the digits, or returns nullptr if they don't fit.
+  constexpr char *write(char *first, char *last,
+                        const real_form &form) const noexcept {
+    return detail::write_float(first, last, number, form.format, form.precision,
+                               *this);
+  }
+};
 
 /// How many digits a number has without the zeros in front. 0 has one.
 constexpr size_t count_real_digits(const char *text, size_t size) noexcept {
@@ -117,19 +143,17 @@ struct parted_real {
 };
 /// Writes a number into a field, if its digits fit into the room from `text` to
 /// `last` with one character more.
-template <class Context>
-constexpr bool
-put_real_through(text_sink<typename Context::char_type> &to,
-                 const boxed<Context> &me, digit_writer<Context> write,
-                 const format_spec<typename Context::char_type> &spec,
-                 char *text, char *last) {
+template <class Char>
+constexpr bool put_real_through(text_sink<Char> &to, const real_value &value,
+                                const format_spec<Char> &spec, char *text,
+                                char *last) {
   const real_form form(spec.type, spec.precision);
-  const char *const end = write(text, last, me, form);
+  const char *const end = value.write(text, last, form);
   if (end == nullptr) {
     return false;
   }
   const bool upper = spec.type != 0 && spec.type < 'a';
-  if constexpr (is_same_v<typename Context::char_type, char>) {
+  if constexpr (is_same_v<Char, char>) {
     // Most fields ask for no more than the digits.
     if (spec.width == 0 && !spec.alternate && !upper && form.zeros == 0 &&
         (spec.sign == 0 || spec.sign == '-')) {
@@ -156,24 +180,22 @@ put_real_through(text_sink<typename Context::char_type> &to,
   return true;
 }
 /// Writes a number that has more digits than most.
-template <class Context>
-HEADSTART_NEVER_INLINE constexpr void
-put_long_real(text_sink<typename Context::char_type> &to,
-              const boxed<Context> &me, digit_writer<Context> write,
-              const format_spec<typename Context::char_type> &spec) {
+template <class Char>
+HEADSTART_COLD constexpr void put_long_real(text_sink<Char> &to,
+                                            const real_value &value,
+                                            const format_spec<Char> &spec) {
   // A minus, 309 digits, a point, those behind it, and one more point.
   constexpr size_t room = 1 + 309 + 1 + most_precision + 1;
   char text[room] HEADSTART_NO_VALUES;
-  detail::put_real_through(to, me, write, spec, text, text + room - 1);
+  detail::put_real_through(to, value, spec, text, text + room - 1);
 }
-template <class Context>
-constexpr void put_real(text_sink<typename Context::char_type> &to,
-                        const boxed<Context> &me, digit_writer<Context> write,
-                        const format_spec<typename Context::char_type> &spec) {
+template <class Char>
+constexpr void put_real(text_sink<Char> &to, const real_value &value,
+                        const format_spec<Char> &spec) {
   constexpr size_t room = 64; // is enough for most numbers.
   char text[room] HEADSTART_NO_VALUES;
-  if (!detail::put_real_through(to, me, write, spec, text, text + room - 1)) {
-    detail::put_long_real(to, me, write, spec);
+  if (!detail::put_real_through(to, value, spec, text, text + room - 1)) {
+    detail::put_long_real(to, value, spec);
   }
 }
 
@@ -181,7 +203,12 @@ template <class Context, class T>
 constexpr void
 write_real(text_sink<typename Context::char_type> &to, const boxed<Context> &me,
            const format_spec<typename Context::char_type> &spec) {
-  detail::put_real(to, me, &detail::write_real_digits<Context, T>, spec);
+  if constexpr (is_same_v<T, long double>) {
+    const auto number = static_cast<double>(*me.long_real.number);
+    detail::put_real(to, real_value::of<double>(number), spec);
+  } else {
+    detail::put_real(to, real_value::of<T>(me.real.number), spec);
+  }
 }
 
 } // namespace detail
