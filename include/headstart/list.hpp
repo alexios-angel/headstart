@@ -353,9 +353,14 @@ private:
     auto *const end = const_cast<links *>(&end_);
     // In a constant, GCC gives an object another address when a function
     // returns it, and before GCC 13 also when it is a parameter. No pointer in
-    // other memory follows, so the nodes hear of it here.
-    if (headstart::is_constant_evaluated() && end->before->after != end) {
-      detail::settle_ring(*end, end->before->after);
+    // other memory follows, so the nodes hear of it here. Visual Studio can't
+    // even read through such a pointer, if a function has made this by new.
+    if (headstart::is_constant_evaluated()) {
+      if (HEADSTART_MSVC && size_ == 0) {
+        detail::close_ring(*end);
+      } else if (end->before->after != end) {
+        detail::settle_ring(*end, end->before->after);
+      }
     }
     return end;
   }
