@@ -55,6 +55,11 @@ CONSTEXPR_TEST(format, escaped_text_in_a_field) {
            "\"\xe4\xb8\xad  |");
   CHECK_EQ(say::with("{:5?}|{:.2?}|", "e\xcc\x81", "e\xcc\x81x"),
            "\"e\xcc\x81\"  |\"e\xcc\x81|");
+  // Two halves of a flag are one only if no escape stands between them.
+  CHECK_EQ(say::with("{:5?}|", "\xf0\x9f\x87\xa9\xf0\x9f\x87\xaa"),
+           "\"\xf0\x9f\x87\xa9\xf0\x9f\x87\xaa\"  |");
+  CHECK_EQ(say::with("{:7?}|", "\xf0\x9f\x87\xa9\n\xf0\x9f\x87\xaa"),
+           "\"\xf0\x9f\x87\xa9\\n\xf0\x9f\x87\xaa\" |");
 }
 
 CONSTEXPR_TEST(format, wide_escapes) {
