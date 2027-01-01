@@ -4,6 +4,7 @@
 #include <headstart/optional.hpp>
 #include <headstart/queue.hpp>
 #include <headstart/stack.hpp>
+#include <headstart/thread.hpp>
 #include <headstart/tuple.hpp>
 #include <headstart/type_traits.hpp>
 #include <headstart/utility.hpp>
@@ -157,4 +158,17 @@ CONSTEXPR_20_TEST(format, write_stacks_and_queues) {
   CHECK_EQ(say::with("{} {:s}", line, line), "['b', 'd', 'c'] bdc");
   CHECK_EQ(say::with("{}", sorted), "[3, 1, 2]");
   CHECK_EQ(say::wide(L"{:_>11}", pile), L"__[1, 3, 2]");
+}
+
+CONSTEXPR_TEST(format, write_the_number_of_a_thread) {
+  const hs::thread::id nobody;
+  CHECK_EQ(say::with("{} {:>3} {:*<3} {:4}|", nobody, nobody, nobody, nobody),
+           "0   0 0**    0|");
+  CHECK_EQ(say::with("{:{}}", nobody, 3), "  0");
+  CHECK_EQ(say::wide(L"{:2}", nobody), L" 0");
+}
+TEST(format, refuse_what_a_thread_has_not) {
+  for (const char *const text : {"{:n}", "{:d}", "{:03}", "{:+}", "{:}}"}) {
+    CHECK(say::mistake(text, hs::thread::id()) != "nothing");
+  }
 }

@@ -197,6 +197,8 @@ template <> struct hash<detail::thread_id> {
     return id.number();
   }
 };
+/// format.hpp has the one for the number of a thread. Here it's only a name.
+template <class T, class Char> struct formatter;
 
 /// Runs a function in a thread of its own.
 class thread : public detail::thread_owner {

@@ -59,7 +59,7 @@ from the code.
 | `<string>` | 22 of 24 | 4 of 4 |  |  | `getline`, `stold` |
 | `<string_view>` | 6 of 6 | 1 of 3 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<system_error>` | 14 of 14 |  |  |  |  |
-| `<thread>` | 7 of 7 | 1 of 1 | 0 of 1 |  | `formatter` |
+| `<thread>` | 7 of 7 | 1 of 1 | 1 of 1 |  |  |
 | `<tuple>` | 15 of 16 | 0 of 1 |  |  | `basic_common_reference`, `common_type` |
 | `<type_traits>` | 205 of 205 | 18 of 18 | 8 of 8 | 2 of 3 | `is_within_lifetime` |
 | `<typeindex>` | 2 of 2 |  |  |  |  |

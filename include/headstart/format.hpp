@@ -15,6 +15,7 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
+class thread_id;
 
 /// The formatter of the types that format() knows.
 template <class T, class Char, arg_kind Kind = kind_of<T, Char>()>
@@ -66,6 +67,32 @@ template <class T, class Char>
 class usual_formatter<T, Char, arg_kind::object>
     : public range_writer<T, Char> {};
 
+/// The formatter of a thread's number. It has only a width.
+template <class Id, class Char, bool = kind_of<int, Char>() == arg_kind::whole>
+class id_writer : public no_formatter {};
+template <class Id, class Char> class id_writer<Id, Char, true> {
+public:
+  constexpr typename basic_format_parse_context<Char>::iterator
+  parse(basic_format_parse_context<Char> &from) {
+    format_spec<Char> spec;
+    text_reader<Char>(from).read_frame(spec, {});
+    spec_ = spec;
+    return from.begin();
+  }
+  template <class Out>
+  constexpr Out format(const Id &id,
+                       basic_format_context<Out, Char> &to) const {
+    format_spec<Char> spec = spec_;
+    detail::take_amounts(spec, format_access::args(to));
+    sink_to<Char, Out> sink(to.out());
+    detail::put_whole(sink.get(), uint64{id.number()}, false, spec);
+    return sink.finish();
+  }
+
+private:
+  format_spec<Char> spec_;
+};
+
 } // namespace detail
 
 /// Reads what a field says about a value of type T, and writes the value. A
@@ -82,6 +109,9 @@ struct formatter<detail::uint128, Char>
     : detail::usual_formatter<detail::uint128, Char,
                               detail::kind_of<unsigned long long, Char>()> {};
 #endif
+template <class Char>
+struct formatter<detail::thread_id, Char>
+    : detail::id_writer<detail::thread_id, Char> {};
 
 namespace detail {
 
