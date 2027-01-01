@@ -19,10 +19,13 @@ namespace ranges {
 namespace detail_walk {
 
 /// The number of steps of this width that a distance takes. The last one may
-/// be shorter.
+/// be shorter. A row of numbers can be so long that its distance comes out
+/// below 0. Without a sign it is right.
 template <class T> constexpr T steps_for(T distance, T width) {
-  const T whole = distance / width;
-  return distance % width > 0 ? static_cast<T>(whole + 1) : whole;
+  using number = detail::unsigned_of<T>;
+  const auto all = static_cast<number>(distance);
+  const auto each = static_cast<number>(width);
+  return static_cast<T>((all / each) + (all % each > 0 ? 1 : 0));
 }
 template <class R>
 constexpr auto size_in_steps(R &base, range_difference_t<R> width) {
@@ -53,12 +56,24 @@ protected:
         last(static_cast<sentinel_t<R> &&>(stop)), width(step),
         missing(beyond) {}
 
+  /// How far it is to go so many steps, and then some more. It may be more
+  /// than a distance can say, and goes around then, as the numbers do.
+  constexpr distance way_of(distance n, distance more) const {
+    using number = detail::unsigned_of<distance>;
+    return static_cast<distance>(
+        (static_cast<number>(width) * static_cast<number>(n)) +
+        static_cast<number>(more));
+  }
+
   static constexpr Self begin_of(R &base, distance step) {
     return Self(ranges::begin(base), ranges::end(base), step, 0);
   }
   static constexpr auto end_of(R &base, distance step) {
     if constexpr (common_range<R> && sized_range<R> && forward_range<R>) {
-      const distance rest = ranges::distance(base) % step;
+      using number = detail::unsigned_of<distance>;
+      const auto rest =
+          static_cast<distance>(static_cast<number>(ranges::distance(base)) %
+                                static_cast<number>(step));
       return Self(ranges::end(base), ranges::end(base), step,
                   rest == 0 ? 0 : step - rest);
     } else if constexpr (common_range<R> && !bidirectional_range<R>) {
@@ -88,11 +103,11 @@ public:
   {
     if (n > 0) {
       // All but the last step stay in front of the end.
-      ranges::advance(this->current, width * (n - 1));
+      ranges::advance(this->current, way_of(n - 1, 0));
       return ++*this;
     }
     if (n < 0) {
-      ranges::advance(this->current, (width * n) + missing);
+      ranges::advance(this->current, way_of(n, missing));
       missing = 0;
     }
     return static_cast<Self &>(*this);
@@ -100,7 +115,7 @@ public:
   constexpr Self &operator-=(distance n)
     requires(Level >= level::random_access)
   {
-    return *this += -n;
+    return *this += detail::opposite(n);
   }
 
   [[nodiscard]] friend constexpr bool operator==(const Self &it,
@@ -128,14 +143,16 @@ public:
   {
     const wide &a = one;
     const wide &b = other;
-    const distance far = a.current - b.current;
-    if constexpr (forward_range<R>) {
-      return (far + a.missing - b.missing) / a.width;
-    } else if (far < 0) {
-      return -detail_walk::steps_for(static_cast<distance>(-far), a.width);
+    bool is_back = false;
+    if constexpr (Level >= level::random_access) {
+      is_back = a.current < b.current; // A long way may come out below 0.
     } else {
-      return detail_walk::steps_for(far, a.width);
+      is_back = a.current - b.current < 0;
     }
+    const distance far =
+        is_back ? b.current - a.current : a.current - b.current;
+    const distance n = detail_walk::steps_for(far, a.width);
+    return is_back ? detail::opposite(n) : n;
   }
   [[nodiscard]] friend constexpr distance operator-(default_sentinel_t,
                                                     const Self &it)

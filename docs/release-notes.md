@@ -2,10 +2,10 @@
 
 ## Not released yet
 
-**Update if your program gives `views::take` or, on a system with 32 bits, `views::iota` a number that
-comes from outside.** 0.1.0 and 0.1.1 have two mistakes there that can damage the memory of a program.
-This version mends them and changes nothing else. Take the new headers and compile your whole program
-again. Your own code can stay as it is.
+**Update if your program gives a view a number that comes from outside**, such as the limit of
+`views::take` or the end of `views::iota`. 0.1.0 and 0.1.1 have three mistakes there that can damage the
+memory of a program. This version mends them and changes nothing else. Take the new headers and compile
+your whole program again. Your own code can stay as it is.
 
 - **`views::take` can say a size that is too small.** You are hit only if all of this is true:
   - The range says its size in fewer than 64 bits. That is so for `views::iota` of `int` numbers with
@@ -25,6 +25,12 @@ again. Your own code can stay as it is.
   has a `vector` inside, such as `flat_set` and `priority_queue`, is hit as well. A `deque` only gets too
   few elements. All of them throw a `length_error` now. Until you update, look first whether `count` is
   small enough.
+- **`views::stride` and `views::chunk` can say a size that is too small for a very long row of numbers.**
+  You are hit if something from outside can give a row of 64-bit numbers, or the combinations of many
+  lists, 2^63 elements or more, and if the steps are so wide that only a few are left, as in
+  `views::iota(0ULL, count) | views::stride(count / 16 + 1)`. The loop is right and shows all 16
+  elements. But near 2^64 `size()` says 0, and a `vector` that is made from the view takes memory for 1
+  element and is given 16. Until you update, refuse a `count` of 2^63 or more.
 
 ## 0.1.1
 

@@ -107,6 +107,12 @@ using sign_pair =
     sized_integer<sizeof(T), is_same_v<T, twin> || is_same_v<T, unsigned_twin>>;
 template <class T>
 using unsigned_of = typename sign_pair<remove_cv_t<T>>::without_sign;
+/// The number with the other sign. The smallest one has none, and stays as it
+/// is.
+template <class T> constexpr T opposite(T number) noexcept {
+  return static_cast<T>(unsigned_of<T>{0} -
+                        static_cast<unsigned_of<T>>(number));
+}
 
 /// The bytes of a value as another type of the same size. GCC 10 can't do it in
 /// a constant.

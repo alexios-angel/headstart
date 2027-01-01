@@ -4,6 +4,7 @@
 #include "digits.hpp"
 #include "like_std.hpp"
 
+#include <headstart/limits.hpp>
 #include <headstart/ranges.hpp>
 #include <headstart/utility.hpp>
 
@@ -98,6 +99,35 @@ CONSTEXPR_TEST(ranges, stride_jumps) {
   hr::iter_swap(kept.begin(), kept.begin() + 1);
   CHECK_EQ(numbers[0], 3);
   static_assert(same_as<decltype(hr::iter_move(kept.begin())), int &&>);
+}
+
+/// A row can have more numbers than a distance can say, and only a few steps.
+CONSTEXPR_TEST(ranges, stride_counts_wide_steps_over_a_long_row) {
+  const auto check = [](auto numbers, int count) {
+    const auto some = numbers | views::stride(1LL << 60);
+    int seen = 0;
+    for (auto n : some) {
+      CHECK(n == some[seen]);
+      ++seen;
+    }
+    CHECK_EQ(seen, count);
+    CHECK_EQ(some.size(), static_cast<unsigned>(count));
+    CHECK_EQ(some.end() - some.begin(), count);
+    CHECK_EQ(some.begin() - some.end(), -count);
+    CHECK(some.begin() + count == some.end());
+    CHECK(some.end() - count == some.begin());
+    CHECK(*--some.end() == some[count - 1]);
+  };
+  constexpr auto largest = hs::numeric_limits<long long>::max();
+  check(views::iota(0ULL, ~0ULL), 16);
+  check(views::iota(0ULL, ~0ULL) | views::reverse, 16);
+  check(views::iota(-largest, largest), 16);
+  check(views::iota(0LL, largest), 8);
+
+  // Nor can a distance say how many these are. It still leads to the other end.
+  const auto each = views::iota(-largest - 1, 0LL) | views::stride(1);
+  CHECK(each.end() - (each.end() - each.begin()) == each.begin());
+  CHECK(each.end() + (each.begin() - each.end()) == each.begin());
 }
 
 namespace {
