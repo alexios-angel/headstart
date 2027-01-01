@@ -32,10 +32,6 @@
 namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
-/// Where an object is made. It leads std::construct_at to the function below.
-template <class T> struct here {
-  T *place;
-};
 struct placement {};
 } // namespace detail
 } // namespace HEADSTART_ABI
@@ -52,10 +48,13 @@ inline void operator delete(void *, headstart::detail::placement,
 
 #if HEADSTART_CONSTANT_MEMORY
 namespace std {
-template <class T, class... Args>
-constexpr T *construct_at(headstart::detail::here<T> to, Args &&...args) {
+// Only construct_at<0>(place) comes here. The one of std wants a type there,
+// and nobody else says a number. Visual Studio 2019 doesn't read the body: for
+// any function of this name it makes an object at the first argument.
+template <int, class T, class... Args>
+constexpr T *construct_at(T *place, Args &&...args) {
   HEADSTART_MSVC_CONSTEXPR return ::new (
-      const_cast<void *>(static_cast<const volatile void *>(to.place)))
+      const_cast<void *>(static_cast<const volatile void *>(place)))
       T(static_cast<Args &&>(args)...);
 }
 } // namespace std
@@ -80,7 +79,7 @@ make(T *place,
      Args &&...args) noexcept(is_nothrow_constructible_v<T, Args...>) {
 #if HEADSTART_CONSTANT_MEMORY
   if (__builtin_is_constant_evaluated()) {
-    return std::construct_at(here<T>{place}, static_cast<Args &&>(args)...);
+    return std::construct_at<0>(place, static_cast<Args &&>(args)...);
   }
 #else
   if constexpr (is_written_over<T>) {
@@ -101,7 +100,7 @@ make(T *place,
 template <class T> constexpr void make_empty(T *place) {
 #if HEADSTART_CONSTANT_MEMORY
   if (__builtin_is_constant_evaluated()) {
-    std::construct_at(here<T>{place});
+    std::construct_at<0>(place);
     return;
   }
 #else

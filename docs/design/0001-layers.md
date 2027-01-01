@@ -45,9 +45,12 @@ A constant may only get memory from `new` or from `std::allocator`, and may only
 `std::construct_at`. Both are in `<memory>`, which costs 600 to 1700 million instructions.
 
 The compilers look at the name of the function, not at where it comes from. So Headstart adds an
-overload of `std::construct_at` that takes a type of its own, which nobody else can call. That works
-with GCC 11 to 16 and with clang 14 to 23, with and without the real `<memory>` beside it. In a
-constant memory comes from `new T[n]` when T can be made from nothing, and from the real
+overload of `std::construct_at` whose first template argument is a number, as in
+`std::construct_at<0>(place, 5)`. The one of std wants a type there, so the two are never mixed up.
+That works with GCC 11 to 16 and with clang 14 to 23, with and without the real `<memory>` beside it.
+Visual Studio 2019 doesn't read such a function: whatever its parameters are, it makes an object at
+the first argument, and gives the others to the constructor. So the place comes first. In a constant
+memory comes from `new T[n]` when T can be made from nothing, and from the real
 `std::allocator` otherwise, which then has to be included. C++17 has no memory in constants at all.
 
 ## Errors
