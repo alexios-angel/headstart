@@ -21,11 +21,35 @@ constexpr bool has_none =
     !hs::is_copy_assignable_v<hs::formatter<T, Char>> &&
     !hs::is_move_assignable_v<hs::formatter<T, Char>>;
 
+template <class Formatter, class = void> constexpr bool escapes = false;
+template <class Formatter>
+constexpr bool escapes<
+    Formatter,
+    hs::void_t<decltype(hs::declval<Formatter &>().set_debug_format())>> = true;
+
 struct unknown {};
 enum old_enum { zero };
 enum class new_enum { zero };
 
+/// Is written like a text with "{:?}", whatever its field says.
+template <class Text> struct quoted {
+  Text text;
+};
+
 } // namespace
+
+template <class Text> struct hs::formatter<quoted<Text>> {
+  hs::formatter<Text> inner;
+  constexpr auto parse(hs::format_parse_context &from) {
+    const auto end = inner.parse(from);
+    inner.set_debug_format();
+    return end;
+  }
+  template <class Context>
+  constexpr auto format(const quoted<Text> &value, Context &to) const {
+    return inner.format(value.text, to);
+  }
+};
 
 TEST(format, types_with_a_formatter) {
   static_assert(has_formatter<bool> && has_formatter<char>);
@@ -57,6 +81,30 @@ TEST(format, types_without_a_formatter) {
   static_assert(has_none<char *, wchar_t> && has_none<const char *, wchar_t>);
   static_assert(has_none<char[5], wchar_t> && has_none<hs::string, wchar_t>);
   static_assert(has_none<hs::string_view, wchar_t>);
+}
+
+TEST(format, only_formatters_of_texts_can_escape) {
+  static_assert(escapes<hs::formatter<char>>);
+  static_assert(escapes<hs::formatter<char, wchar_t>>);
+  static_assert(escapes<hs::formatter<wchar_t, wchar_t>>);
+  static_assert(escapes<hs::formatter<char *>>);
+  static_assert(escapes<hs::formatter<const char *>>);
+  static_assert(escapes<hs::formatter<char[5]>>);
+  static_assert(escapes<hs::formatter<hs::string>>);
+  static_assert(escapes<hs::formatter<hs::wstring_view, wchar_t>>);
+  static_assert(!escapes<hs::formatter<bool>>);
+  static_assert(!escapes<hs::formatter<int>>);
+  static_assert(!escapes<hs::formatter<unsigned long long>>);
+  static_assert(!escapes<hs::formatter<double>>);
+  static_assert(!escapes<hs::formatter<const void *>>);
+  static_assert(!escapes<hs::formatter<unknown>>);
+}
+CONSTEXPR_TEST(format, escape_when_the_formatter_is_told_so) {
+  const quoted<hs::string_view> text{"a\tb"};
+  const quoted<char> letter{'\n'};
+  CHECK_EQ(say::with("{} {:>8} {}", text, text, letter),
+           "\"a\\tb\"   \"a\\tb\" '\\n'");
+  CHECK_EQ(say::with("{:.3}", text), "\"a\\");
 }
 
 CONSTEXPR_TEST(format, parse_by_hand) {

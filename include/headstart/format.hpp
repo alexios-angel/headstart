@@ -28,6 +28,12 @@ public:
     spec_ = spec;
     return from.begin();
   }
+  /// Writes as "{:?}" does from now on. Only characters and texts have it.
+  template <bool Yes = Kind == arg_kind::letter || detail::holds_text(Kind),
+            enable_if_t<Yes, int> = 0>
+  constexpr void set_debug_format() noexcept {
+    spec_.type = '?';
+  }
   template <class Out>
   constexpr Out format(const T &value,
                        basic_format_context<Out, Char> &to) const {
