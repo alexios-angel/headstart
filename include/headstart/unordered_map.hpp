@@ -32,24 +32,27 @@ template <class Key, class T, class Hash = hash<Key>,
           class Alloc = allocator<pair<const Key, T>>>
 class unordered_map
     : public detail::map_functions<
-          detail::node_functions<detail::table<
-              unordered_map<Key, T, Hash, Equal, Alloc>, Key,
-              pair<const Key, T>, Hash, Equal, Alloc, false_type>>,
+          detail::node_functions<detail::table<Key, pair<const Key, T>, Hash,
+                                               Equal, Alloc, false_type>>,
           T> {
-  using layers =
-      detail::map_functions<detail::node_functions<detail::table<
-                                unordered_map, Key, pair<const Key, T>, Hash,
-                                Equal, Alloc, false_type>>,
-                            T>;
+  using layers = detail::map_functions<
+      detail::node_functions<detail::table<Key, pair<const Key, T>, Hash, Equal,
+                                           Alloc, false_type>>,
+      T>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   unordered_map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_map{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   unordered_map(std::initializer_list<pair<const Key, T>> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 unordered_map &
+  operator=(std::initializer_list<pair<const Key, T>> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
   using insert_return_type = detail::inserted_node<typename layers::iterator,
                                                    typename layers::node_type>;
 };
@@ -95,21 +98,24 @@ template <class Key, class T, class Hash = hash<Key>,
           class Equal = equal_to<Key>,
           class Alloc = allocator<pair<const Key, T>>>
 class unordered_multimap
-    : public detail::node_functions<
-          detail::table<unordered_multimap<Key, T, Hash, Equal, Alloc>, Key,
-                        pair<const Key, T>, Hash, Equal, Alloc, true_type>> {
+    : public detail::node_functions<detail::table<Key, pair<const Key, T>, Hash,
+                                                  Equal, Alloc, true_type>> {
   using layers = detail::node_functions<
-      detail::table<unordered_multimap, Key, pair<const Key, T>, Hash, Equal,
-                    Alloc, true_type>>;
+      detail::table<Key, pair<const Key, T>, Hash, Equal, Alloc, true_type>>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   unordered_multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   unordered_multimap(std::initializer_list<pair<const Key, T>> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 unordered_multimap &
+  operator=(std::initializer_list<pair<const Key, T>> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
   using mapped_type = T;
 };
 

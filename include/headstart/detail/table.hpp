@@ -3,7 +3,7 @@
 
 #include "advance.hpp"
 #include "allocator.hpp"
-#include "container.hpp"
+#include "container_layers.hpp"
 #include "from_range.hpp"
 #include "keys.hpp"
 #include "node_handle.hpp"
@@ -99,13 +99,8 @@ private:
 ///
 /// An element never moves. If one can't be made, or if a hash or a comparison
 /// throws, no element is added or lost.
-template <class Self, class Key, class T, class Hash, class Equal, class Alloc,
-          class Many>
-class table : public container<
-                  Self, T, Alloc,
-                  node_iterator<links_for_key<Key>,
-                                conditional_t<is_same_v<Key, T>, const T, T>>,
-                  node_iterator<links_for_key<Key>, const T>> {
+template <class Key, class T, class Hash, class Equal, class Alloc, class Many>
+class table_elements {
   using links = links_for_key<Key>;
   using node = detail::node<links, T>;
   using traits = allocator_traits<Alloc>;
@@ -114,18 +109,10 @@ class table : public container<
   using group = typename index::group;
   using group_alloc = typename traits::template rebind_alloc<group>;
   using group_traits = allocator_traits<group_alloc>;
-  static constexpr bool is_set = is_same_v<Key, T>;
-  static constexpr bool is_unique = !Many::value;
   static constexpr bool keeps_hash = !is_simple<Key>;
-  using layers =
-      container<Self, T, Alloc,
-                node_iterator<links, conditional_t<is_set, const T, T>>,
-                node_iterator<links, const T>>;
-  template <class, class, class, class, class> friend class container;
-  template <class> friend class keyed_functions;
-  template <class> friend class node_functions;
   template <class, class> friend class bucket_iterator;
-  template <class, class, class, class, class, class, class> friend class table;
+  template <class, class, class, class, class, class>
+  friend class table_elements;
   static_assert(is_same_v<typename traits::value_type, T>,
                 "the allocator is one for another type of element");
 
@@ -136,6 +123,11 @@ class table : public container<
   };
 
 protected:
+  static constexpr bool is_set = is_same_v<Key, T>;
+  static constexpr bool is_unique = !Many::value;
+  /// Keeps a function out that needs a U of these arguments if there can't be
+  /// one. Here nobody knows, because an allocator may add some of its own.
+  template <class /*U*/, class... /*Args*/> using if_makes = int;
   /// Whether the constructor without arguments never throws. The containers
   /// say so, too, because Visual Studio 2019 doesn't always find it out.
   [[nodiscard]] static constexpr bool begins_quietly() noexcept {
@@ -151,107 +143,32 @@ protected:
                             is_transparent<Equal>>::template type<K, Key>;
 
 public:
-  using typename layers::const_iterator;
-  using typename layers::difference_type;
-  using typename layers::iterator;
-  using typename layers::size_type;
+  using value_type = T;
+  using reference = T &;
+  using const_reference = const T &;
+  using iterator = node_iterator<links, conditional_t<is_set, const T, T>>;
+  using const_iterator = node_iterator<links, const T>;
+  using allocator_type = Alloc;
+  using size_type = typename traits::size_type;
+  using difference_type = typename traits::difference_type;
+  using pointer = typename traits::pointer;
+  using const_pointer = typename traits::const_pointer;
   using key_type = Key;
   using hasher = Hash;
   using key_equal = Equal;
   using node_type = conditional_t<is_set, set_node<links, T, Alloc>,
                                   map_node<links, T, Alloc>>;
   using local_iterator =
-      bucket_iterator<table, conditional_t<is_set, const T, T>>;
-  using const_local_iterator = bucket_iterator<table, const T>;
+      bucket_iterator<table_elements, conditional_t<is_set, const T, T>>;
+  using const_local_iterator = bucket_iterator<table_elements, const T>;
 
-  /// An empty container has no memory, and no buckets.
-  template <class A = Alloc, if_begin<Hash, Equal, A> = 0>
-  HEADSTART_CONSTEXPR20 table() noexcept(begins_quietly()) : table(Alloc()) {}
-  /// One with at least this many buckets.
-  explicit HEADSTART_CONSTEXPR20
-  table(size_type count, const Hash &hash = Hash(),
-        const Equal &equal = Equal(), const Alloc &alloc = Alloc())
-      : table(hash, equal, alloc, 1) {
-    rehash(count);
-  }
-  // With hash_() instead of a copy, GCC 12 forgets the rest in a constant.
-  explicit HEADSTART_CONSTEXPR20 table(const Alloc &alloc)
-      : table(Hash(), Equal(), alloc, 1) {}
-  HEADSTART_CONSTEXPR20 table(size_type count, const Alloc &alloc)
-      : table(count, Hash(), Equal(), alloc) {}
-  HEADSTART_CONSTEXPR20 table(size_type count, const Hash &hash,
-                              const Alloc &alloc)
-      : table(count, hash, Equal(), alloc) {}
-
-  /// Copies of the elements from the first to the last.
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20
-  table(From first, From last, size_type count = 0, const Hash &hash = Hash(),
-        const Equal &equal = Equal(), const Alloc &alloc = Alloc())
-      : table(count, hash, equal, alloc) {
-    add_from(first, last);
-  }
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 table(From first, From last, const Alloc &alloc)
-      : table(first, last, 0, Hash(), Equal(), alloc) {}
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 table(From first, From last, size_type count,
-                              const Alloc &alloc)
-      : table(first, last, count, Hash(), Equal(), alloc) {}
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 table(From first, From last, size_type count,
-                              const Hash &hash, const Alloc &alloc)
-      : table(first, last, count, hash, Equal(), alloc) {}
-
-  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values,
-                              size_type count = 0, const Hash &hash = Hash(),
-                              const Equal &equal = Equal(),
-                              const Alloc &alloc = Alloc())
-      : table(values.begin(), values.end(), count, hash, equal, alloc) {}
-  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values,
-                              const Alloc &alloc)
-      : table(values, 0, Hash(), Equal(), alloc) {}
-  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values, size_type count,
-                              const Alloc &alloc)
-      : table(values, count, Hash(), Equal(), alloc) {}
-  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values, size_type count,
-                              const Hash &hash, const Alloc &alloc)
-      : table(values, count, hash, Equal(), alloc) {}
-
-  /// Copies of the elements of a range.
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 table(from_range_t /*tag*/, Range &&range,
-                              size_type count = 0, const Hash &hash = Hash(),
-                              const Equal &equal = Equal(),
-                              const Alloc &alloc = Alloc())
-      : table(count, hash, equal, alloc) {
-    add_from(headstart::begin(range), headstart::end(range));
-  }
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 table(from_range_t tag, Range &&range,
-                              const Alloc &alloc)
-      : table(tag, range, 0, Hash(), Equal(), alloc) {}
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 table(from_range_t tag, Range &&range, size_type count,
-                              const Alloc &alloc)
-      : table(tag, range, count, Hash(), Equal(), alloc) {}
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 table(from_range_t tag, Range &&range, size_type count,
-                              const Hash &hash, const Alloc &alloc)
-      : table(tag, range, count, hash, Equal(), alloc) {}
-
-  HEADSTART_CONSTEXPR20 table(const table &other)
-      : table(other, traits::select_on_container_copy_construction(
-                         Alloc(other.alloc_))) {}
-  HEADSTART_CONSTEXPR20 table(const table &other,
-                              const type_identity_t<Alloc> &alloc)
-      : table(other.hash_, other.equal_, alloc, other.max_load_) {
-    add_copies(other, [&](const T &value) {
-      return detail::make_node(alloc_, value);
-    });
-  }
-  /// The other container is empty afterwards.
-  HEADSTART_CONSTEXPR20 table(table &&other) noexcept(
+  /// It makes a new index when there are more than `most` elements for each
+  /// bucket.
+  HEADSTART_CONSTEXPR20 table_elements(const Hash &hash, const Equal &equal,
+                                       const Alloc &alloc, float most)
+      : max_load_(most), alloc_(alloc), hash_(hash), equal_(equal) {}
+  /// The other one is empty afterwards.
+  HEADSTART_CONSTEXPR20 table_elements(table_elements &&other) noexcept(
       is_nothrow_constructible_v<Hash, const Hash &> &&
       is_nothrow_constructible_v<Equal, const Equal &>)
       : max_load_(other.max_load_),
@@ -259,42 +176,8 @@ public:
         equal_(other.equal_) {
     swap_nodes(other);
   }
-  HEADSTART_CONSTEXPR20 table(table &&other,
-                              const type_identity_t<Alloc> &alloc)
-      : table(other.hash_, other.equal_, alloc, other.max_load_) {
-    if (this->shares_memory_with(other.self())) {
-      swap_nodes(other);
-    } else {
-      move_elements(other);
-    }
-  }
-  HEADSTART_CONSTEXPR20 ~table() { give_back(); }
-
-  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
-  HEADSTART_CONSTEXPR20 table &operator=(const table &other) {
-    return this->assign_copy(other.self());
-  }
-  HEADSTART_CONSTEXPR20 table &
-  operator=(table &&other) noexcept(traits::is_always_equal::value &&
-                                    detail::assigns_quietly<Hash &, Hash> &&
-                                    detail::assigns_quietly<Equal &, Equal>) {
-    return this->assign_moved(other.self());
-  }
-  HEADSTART_CONSTEXPR20 Self &operator=(std::initializer_list<T> values) {
-    clear();
-    add_from(values.begin(), values.end());
-    return this->self();
-  }
-  /// Exchanges the elements of two containers without a move of any of them.
-  HEADSTART_CONSTEXPR20 void
-  swap(Self &other) noexcept(traits::is_always_equal::value &&
-                             is_nothrow_swappable_v<Hash> &&
-                             is_nothrow_swappable_v<Equal>) {
-    if constexpr (traits::propagate_on_container_swap::value) {
-      detail::swap_values(alloc_, other.alloc_);
-    }
-    swap_elements(other);
-  }
+  table_elements(const table_elements &) = delete;
+  table_elements &operator=(const table_elements &) = delete;
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
     return iterator(first_);
@@ -335,8 +218,9 @@ public:
 
   /// Moves all elements here from another container, but those whose key is
   /// here already.
-  template <class S, class H, class E, class M>
-  HEADSTART_CONSTEXPR20 void merge(table<S, Key, T, H, E, Alloc, M> &other) {
+  template <class H, class E, class M>
+  HEADSTART_CONSTEXPR20 void
+  merge(table_elements<Key, T, H, E, Alloc, M> &other) {
     HEADSTART_EXPECT(alloc_ == other.alloc_,
                      "merge() of containers with different allocators");
     if (static_cast<const void *>(&other) == static_cast<const void *>(this)) {
@@ -353,8 +237,9 @@ public:
       }
     }
   }
-  template <class S, class H, class E, class M>
-  HEADSTART_CONSTEXPR20 void merge(table<S, Key, T, H, E, Alloc, M> &&other) {
+  template <class H, class E, class M>
+  HEADSTART_CONSTEXPR20 void
+  merge(table_elements<Key, T, H, E, Alloc, M> &&other) {
     merge(other);
   }
 
@@ -407,17 +292,6 @@ public:
   end(size_type /*number*/) const {
     return const_local_iterator(this, nullptr);
   }
-  using layers::cbegin;
-  using layers::cend;
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const_local_iterator
-  cbegin(size_type number) const {
-    return begin(number);
-  }
-  [[nodiscard]] HEADSTART_CONSTEXPR20 const_local_iterator
-  cend(size_type number) const {
-    return end(number);
-  }
-
   /// How many elements there are for each bucket.
   [[nodiscard]] HEADSTART_CONSTEXPR20 float load_factor() const noexcept {
     return size_ == 0
@@ -455,22 +329,22 @@ public:
   }
 
   /// Whether two containers have the same elements, in any order.
-  [[nodiscard]] friend HEADSTART_CONSTEXPR20 bool operator==(const table &a,
-                                                             const table &b) {
+  [[nodiscard]] friend HEADSTART_CONSTEXPR20 bool
+  operator==(const table_elements &a, const table_elements &b) {
     if (a.size_ != b.size_) {
       return false;
     }
     for (row here{a.first_, nullptr}; here.first != nullptr;
          here.first = here.second) {
       here.second = a.behind_equal(here.first);
-      if (!table::has_same(here, b.places_of(key_of(here.first)))) {
+      if (!table_elements::has_same(here, b.places_of(key_of(here.first)))) {
         return false;
       }
     }
     return true;
   }
-  [[nodiscard]] friend HEADSTART_CONSTEXPR20 bool operator!=(const table &a,
-                                                             const table &b) {
+  [[nodiscard]] friend HEADSTART_CONSTEXPR20 bool
+  operator!=(const table_elements &a, const table_elements &b) {
     return !(a == b);
   }
 
@@ -504,12 +378,6 @@ protected:
         detail::make_node(alloc_, static_cast<Args &&>(args)...);
     return {iterator(put(at, made)), true};
   }
-
-private:
-  /// Without elements, for the constructors above.
-  HEADSTART_CONSTEXPR20 table(const Hash &hash, const Equal &equal,
-                              const Alloc &alloc, float most)
-      : max_load_(most), alloc_(alloc), hash_(hash), equal_(equal) {}
 
   static constexpr size_type kinds = 8;
   /// Neighbors in the chain: the first one, and the one behind the last.
@@ -607,7 +475,9 @@ private:
     }
     new_index(const new_index &) = delete;
     new_index &operator=(const new_index &) = delete;
-    HEADSTART_CONSTEXPR20 ~new_index() { table::free_index(alloc, *this); }
+    HEADSTART_CONSTEXPR20 ~new_index() {
+      table_elements::free_index(alloc, *this);
+    }
   };
   static HEADSTART_CONSTEXPR20 void free_index(node_alloc &alloc,
                                                const index &old) noexcept {
@@ -792,8 +662,8 @@ private:
       b.first = b.first->after;
     }
     for (const links *at = a.first; at != a.second; at = at->after) {
-      const size_type wanted = table::count_in(b, value_of(at));
-      if (wanted == 0 || table::count_in(a, value_of(at)) != wanted) {
+      const size_type wanted = table_elements::count_in(b, value_of(at));
+      if (wanted == 0 || table_elements::count_in(a, value_of(at)) != wanted) {
         return false;
       }
     }
@@ -818,35 +688,35 @@ private:
     size_ = 0;
   }
 
-  // For the layers below.
+  // For the layers above.
   HEADSTART_CONSTEXPR20 void give_back() noexcept {
     free_nodes();
-    table::free_index(alloc_, index_);
+    table_elements::free_index(alloc_, index_);
     index_ = index();
     left_ = 0;
   }
-  HEADSTART_CONSTEXPR20 void swap_nodes(table &other) noexcept {
+  HEADSTART_CONSTEXPR20 void swap_nodes(table_elements &other) noexcept {
     detail::swap_values(first_, other.first_);
     detail::swap_values(last_, other.last_);
     detail::swap_values(index_, other.index_);
     detail::swap_values(size_, other.size_);
     detail::swap_values(left_, other.left_);
   }
-  HEADSTART_CONSTEXPR20 void swap_elements(table &other) {
+  HEADSTART_CONSTEXPR20 void swap_elements(table_elements &other) {
     detail::swap_values(hash_, other.hash_);
     detail::swap_values(equal_, other.equal_);
     detail::swap_values(max_load_, other.max_load_);
     swap_nodes(other);
   }
-  HEADSTART_CONSTEXPR20 void copy_elements(const table &other) {
-    table made(other, this->get_allocator());
+  HEADSTART_CONSTEXPR20 void copy_elements(const table_elements &other) {
+    owning<table_elements> made(other.hash_, other.equal_, Alloc(alloc_),
+                                other.max_load_);
+    made.copy_nodes(other);
     swap_elements(made);
   }
-  HEADSTART_CONSTEXPR20 void move_elements(table &other) {
-    // Not with the private constructor: if Visual Studio calls this in a
-    // constant, it forgets whose function it is.
-    table made(0, other.hash_, other.equal_, this->get_allocator());
-    made.max_load_ = other.max_load_;
+  HEADSTART_CONSTEXPR20 void move_elements(table_elements &other) {
+    owning<table_elements> made(other.hash_, other.equal_, Alloc(alloc_),
+                                other.max_load_);
     made.add_copies(other, [&](T &value) {
       if constexpr (is_set || __is_constructible(T, T)) {
         return detail::make_node(alloc_, static_cast<T &&>(value));
@@ -859,6 +729,12 @@ private:
     });
     other.clear();
     swap_elements(made);
+  }
+  /// Fills this container, which is empty, with copies of another one.
+  HEADSTART_CONSTEXPR20 void copy_nodes(const table_elements &other) {
+    add_copies(other, [&](const T &value) {
+      return detail::make_node(alloc_, value);
+    });
   }
   /// Fills this container, which is empty, with a node for each one of another,
   /// in the same order. So there is nothing to compare. `make` makes a node.
@@ -888,6 +764,157 @@ private:
   HEADSTART_NO_UNIQUE_ADDRESS node_alloc alloc_;
   HEADSTART_NO_UNIQUE_ADDRESS Hash hash_;
   HEADSTART_NO_UNIQUE_ADDRESS Equal equal_;
+};
+
+/// The layer above container_functions for them: they come and go.
+template <class Key, class T, class Hash, class Equal, class Alloc, class Many>
+class table : public container_functions<
+                  table_elements<Key, T, Hash, Equal, Alloc, Many>, false> {
+  using elements = table_elements<Key, T, Hash, Equal, Alloc, Many>;
+  using base = container_functions<elements, false>;
+  using traits = allocator_traits<Alloc>;
+
+public:
+  using typename base::const_local_iterator;
+  using typename base::size_type;
+
+  /// An empty container has no memory, and no buckets.
+  template <class A = Alloc, if_begin<Hash, Equal, A> = 0>
+  HEADSTART_CONSTEXPR20 table() noexcept(base::begins_quietly())
+      : table(Alloc()) {}
+  /// One with at least this many buckets.
+  explicit HEADSTART_CONSTEXPR20
+  table(size_type count, const Hash &hash = Hash(),
+        const Equal &equal = Equal(), const Alloc &alloc = Alloc())
+      : table(hash, equal, alloc, 1) {
+    this->rehash(count);
+  }
+  // With hash_() instead of a copy, GCC 12 forgets the rest in a constant.
+  explicit HEADSTART_CONSTEXPR20 table(const Alloc &alloc)
+      : table(Hash(), Equal(), alloc, 1) {}
+  HEADSTART_CONSTEXPR20 table(size_type count, const Alloc &alloc)
+      : table(count, Hash(), Equal(), alloc) {}
+  HEADSTART_CONSTEXPR20 table(size_type count, const Hash &hash,
+                              const Alloc &alloc)
+      : table(count, hash, Equal(), alloc) {}
+
+  /// Copies of the elements from the first to the last.
+  template <class From, if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20
+  table(From first, From last, size_type count = 0, const Hash &hash = Hash(),
+        const Equal &equal = Equal(), const Alloc &alloc = Alloc())
+      : table(count, hash, equal, alloc) {
+    this->add_from(first, last);
+  }
+  template <class From, if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 table(From first, From last, const Alloc &alloc)
+      : table(first, last, 0, Hash(), Equal(), alloc) {}
+  template <class From, if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 table(From first, From last, size_type count,
+                              const Alloc &alloc)
+      : table(first, last, count, Hash(), Equal(), alloc) {}
+  template <class From, if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 table(From first, From last, size_type count,
+                              const Hash &hash, const Alloc &alloc)
+      : table(first, last, count, hash, Equal(), alloc) {}
+
+  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values,
+                              size_type count = 0, const Hash &hash = Hash(),
+                              const Equal &equal = Equal(),
+                              const Alloc &alloc = Alloc())
+      : table(values.begin(), values.end(), count, hash, equal, alloc) {}
+  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values,
+                              const Alloc &alloc)
+      : table(values, 0, Hash(), Equal(), alloc) {}
+  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values, size_type count,
+                              const Alloc &alloc)
+      : table(values, count, Hash(), Equal(), alloc) {}
+  HEADSTART_CONSTEXPR20 table(std::initializer_list<T> values, size_type count,
+                              const Hash &hash, const Alloc &alloc)
+      : table(values, count, hash, Equal(), alloc) {}
+
+  /// Copies of the elements of a range.
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 table(from_range_t /*tag*/, Range &&range,
+                              size_type count = 0, const Hash &hash = Hash(),
+                              const Equal &equal = Equal(),
+                              const Alloc &alloc = Alloc())
+      : table(count, hash, equal, alloc) {
+    this->add_from(headstart::begin(range), headstart::end(range));
+  }
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 table(from_range_t tag, Range &&range,
+                              const Alloc &alloc)
+      : table(tag, range, 0, Hash(), Equal(), alloc) {}
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 table(from_range_t tag, Range &&range, size_type count,
+                              const Alloc &alloc)
+      : table(tag, range, count, Hash(), Equal(), alloc) {}
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 table(from_range_t tag, Range &&range, size_type count,
+                              const Hash &hash, const Alloc &alloc)
+      : table(tag, range, count, hash, Equal(), alloc) {}
+
+  HEADSTART_CONSTEXPR20 table(const table &other)
+      : table(other, traits::select_on_container_copy_construction(
+                         other.get_allocator())) {}
+  HEADSTART_CONSTEXPR20 table(const table &other,
+                              const type_identity_t<Alloc> &alloc)
+      : table(other.hash_, other.equal_, alloc, other.max_load_) {
+    this->copy_nodes(other);
+  }
+  /// The other container is empty afterwards.
+  HEADSTART_CONSTEXPR20 table(table &&other) noexcept(
+      is_nothrow_constructible_v<Hash, const Hash &> &&
+      is_nothrow_constructible_v<Equal, const Equal &>)
+      : base{{static_cast<elements &&>(other)}} {}
+  HEADSTART_CONSTEXPR20 table(table &&other,
+                              const type_identity_t<Alloc> &alloc)
+      : table(other.hash_, other.equal_, alloc, other.max_load_) {
+    if (detail::share_memory(this->alloc_, other.alloc_)) {
+      this->swap_nodes(other);
+    } else {
+      this->move_elements(other);
+    }
+  }
+  HEADSTART_CONSTEXPR20 ~table() { this->give_back(); }
+
+  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
+  HEADSTART_CONSTEXPR20 table &operator=(const table &other) {
+    this->assign_copy(other);
+    return *this;
+  }
+  HEADSTART_CONSTEXPR20 table &
+  operator=(table &&other) noexcept(traits::is_always_equal::value &&
+                                    detail::assigns_quietly<Hash &, Hash> &&
+                                    detail::assigns_quietly<Equal &, Equal>) {
+    this->assign_moved(other);
+    return *this;
+  }
+  /// Exchanges the elements of two containers without a move of any of them.
+  HEADSTART_CONSTEXPR20 void
+  swap(table &other) noexcept(traits::is_always_equal::value &&
+                              is_nothrow_swappable_v<Hash> &&
+                              is_nothrow_swappable_v<Equal>) {
+    base::swap(other);
+  }
+
+  using base::cbegin;
+  using base::cend;
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const_local_iterator
+  cbegin(size_type number) const {
+    return this->begin(number);
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 const_local_iterator
+  cend(size_type number) const {
+    return this->end(number);
+  }
+
+private:
+  /// Without elements, for the constructors above.
+  HEADSTART_CONSTEXPR20 table(const Hash &hash, const Equal &equal,
+                              const Alloc &alloc, float most)
+      : base{{hash, equal, alloc, most}} {}
 };
 
 /// What a table hashes, compares and allocates with, for deduction guides.

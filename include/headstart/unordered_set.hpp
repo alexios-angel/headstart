@@ -29,14 +29,12 @@ template <class Key, class Hash = hash<Key>, class Equal = equal_to<Key>,
           class Alloc = allocator<Key>>
 class unordered_set
     : public detail::node_functions<
-          detail::table<unordered_set<Key, Hash, Equal, Alloc>, Key, Key, Hash,
-                        Equal, Alloc, false_type>> {
+          detail::table<Key, Key, Hash, Equal, Alloc, false_type>> {
   using layers = detail::node_functions<
-      detail::table<unordered_set, Key, Key, Hash, Equal, Alloc, false_type>>;
+      detail::table<Key, Key, Hash, Equal, Alloc, false_type>>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   unordered_set() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_set{a, b}` has no type. GCC 10
   // wants the hash, too, or it makes a set of sets of `unordered_set{b}`.
@@ -44,6 +42,12 @@ public:
                                       typename layers::size_type count = 0,
                                       const Hash &hash = Hash())
       : layers(values, count, hash) {}
+  HEADSTART_CONSTEXPR20 unordered_set &
+  operator=(std::initializer_list<Key> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
   using insert_return_type = detail::inserted_node<typename layers::iterator,
                                                    typename layers::node_type>;
 };
@@ -80,15 +84,12 @@ template <class Key, class Hash = hash<Key>, class Equal = equal_to<Key>,
           class Alloc = allocator<Key>>
 class unordered_multiset
     : public detail::node_functions<
-          detail::table<unordered_multiset<Key, Hash, Equal, Alloc>, Key, Key,
-                        Hash, Equal, Alloc, true_type>> {
-  using layers =
-      detail::node_functions<detail::table<unordered_multiset, Key, Key, Hash,
-                                           Equal, Alloc, true_type>>;
+          detail::table<Key, Key, Hash, Equal, Alloc, true_type>> {
+  using layers = detail::node_functions<
+      detail::table<Key, Key, Hash, Equal, Alloc, true_type>>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   unordered_multiset() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `unordered_multiset{a, b}` has no type. GCC
   // 10 wants the hash, too, or it makes a set of sets of
@@ -97,6 +98,12 @@ public:
                                            typename layers::size_type count = 0,
                                            const Hash &hash = Hash())
       : layers(values, count, hash) {}
+  HEADSTART_CONSTEXPR20 unordered_multiset &
+  operator=(std::initializer_list<Key> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
 };
 
 template <class It, class... Args, detail::if_reads<It> = 0,

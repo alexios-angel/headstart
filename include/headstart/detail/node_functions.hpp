@@ -28,10 +28,9 @@ protected:
   using if_like_key = typename layers::template if_like_key<K>;
 
 public:
-  using layers::layers;
-  using layers::operator=;
   using layers::erase;
   using layers::insert;
+  using layers::layers;
   using typename Base::node_type;
   using typename layers::const_iterator;
   using typename layers::iterator;

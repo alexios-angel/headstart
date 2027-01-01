@@ -41,7 +41,6 @@ template <class Base, class T> class map_functions : public Base {
 
 public:
   using Base::Base;
-  using Base::operator=;
   using typename Base::const_iterator;
   using typename Base::iterator;
   using typename Base::key_type;
