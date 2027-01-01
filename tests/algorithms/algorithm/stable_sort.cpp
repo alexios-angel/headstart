@@ -123,7 +123,7 @@ namespace {
 /// Lets std sort. Inside of another function GCC 13 and 14 take the memory of a
 /// vector for something else, and warn of it.
 template <class Row, class Compare>
-[[gnu::noinline]] void let_std_sort(Row &row, Compare less) {
+HEADSTART_NEVER_INLINE void let_std_sort(Row &row, Compare less) {
   std::stable_sort(row.begin(), row.end(), less);
 }
 /// Sorts elements as std does. `make` turns a number and its place into an
@@ -153,7 +153,7 @@ template <class T> std::vector<bool> signs_of_zeros(const std::vector<T> &row) {
   std::vector<bool> signs;
   for (const T &value : row) {
     if (value == T(0)) {
-      signs.push_back(__builtin_signbit(value) != 0);
+      signs.push_back(hs::signbit(value));
     }
   }
   return signs;
