@@ -281,7 +281,9 @@ template <class T> void compare_middles(unsigned row) {
   reads_middle(start + (has_point ? "000" : ".000") + exponent, number);
   compare_with_std<T>(start + "0000000000000000000000001" + exponent);
   compare_with_std<T>(start.substr(0, digits - 1) + "49999" + exponent);
-  compare_with_std<T>(start.substr(0, 20) + exponent);
+  if (start.size() > 20) { // or it is the middle itself
+    compare_with_std<T>(start.substr(0, 20) + exponent);
+  }
 }
 } // namespace
 
