@@ -53,6 +53,9 @@ And these need a rare program or another mistake first:
   glibc. So a text that goes too far can neither show that number nor write it.
 - Two iterators of a `cartesian_product` with more than 2^63 elements have the right order with `<=>`,
   too. In 0.1.0 it compares their distance, which doesn't fit into its type there.
+- `views::take` asks a range for its size before it takes the first iterator. In 0.1.0 clang does it the
+  other way round. If the iterators can't be copied, a `subrange` of them doesn't know its size any more
+  then, and `take(9)` of four elements can go on behind the last one.
 
 The packages and `headstart.hpp` have the licence of compile-time-containers with them now, because they
 contain some of its headers. In 0.1.0 it is missing.
