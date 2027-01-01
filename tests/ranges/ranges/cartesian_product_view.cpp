@@ -299,6 +299,21 @@ static_assert(noexcept(hr::iter_move(hs::declval<place &>())));
 static_assert(noexcept(hr::iter_swap(hs::declval<place &>(),
                                      hs::declval<place &>())));
 
+// All of these have 2^64 combinations or more. However far the places of the
+// first range are, the way through them is never a short one.
+CONSTEXPR_TEST(ranges, cartesian_product_is_long_with_far_places) {
+  constexpr unsigned long long count = (1ULL << 63U) + 5;
+  constexpr auto length = [](const auto &row) {
+    const auto all = views::cartesian_product(row, views::iota(0, 2));
+    return static_cast<unsigned long long>(all.end() - all.begin());
+  };
+  const auto many = views::iota(0ULL, count);
+  CHECK_EQ(length(many), ~0ULL);
+  CHECK_EQ(length(views::enumerate(many)), ~0ULL);
+  CHECK_EQ(length(views::enumerate(many) | views::keys), ~0ULL);
+  CHECK_EQ(length(views::repeat(1, count + 1) | views::drop(1)), ~0ULL);
+}
+
 #if HEADSTART_ASKS_STD && __cpp_lib_ranges_cartesian_product
 template <class... It> consteval bool is_like_std() {
   return like_std::have_alike_parts<

@@ -177,26 +177,28 @@ public:
     return *this;
   }
 
-  // The number says all, so these work for any range.
+  // The number says all, so these work for any range. It is negative in a place
+  // that is too far for a distance, so they count without a sign.
   [[nodiscard]] friend constexpr bool operator==(const iterator &a,
                                                  const iterator &b) noexcept {
     return a.at_ == b.at_;
   }
   [[nodiscard]] friend constexpr bool operator<(const iterator &a,
                                                 const iterator &b) noexcept {
-    return a.at_ < b.at_;
+    return detail::as_length(a.at_) < detail::as_length(b.at_);
   }
 #if HEADSTART_SPACESHIP
   template <same_as<iterator> It>
   [[nodiscard]] friend constexpr auto operator<=>(const It &a,
                                                   const It &b) noexcept
       -> detail::three_way_of<iter_difference_t<It>, iter_difference_t<It>> {
-    return a.index() <=> b.index();
+    return detail::as_length(a.index()) <=> detail::as_length(b.index());
   }
 #endif
   [[nodiscard]] friend constexpr distance
   operator-(const iterator &a, const iterator &b) noexcept {
-    return static_cast<distance>(a.at_ - b.at_);
+    return static_cast<distance>(detail::as_length(a.at_) -
+                                 detail::as_length(b.at_));
   }
 
   [[nodiscard]] friend constexpr auto iter_move(const iterator &it) noexcept(

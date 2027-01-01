@@ -148,11 +148,14 @@ public:
     return *this;
   }
 
-  // A friend of this class can't name the private distance of the view.
+  // A friend of this class can't name the private distance of the view. A place
+  // that is too far for a distance has a negative number in a part of a view,
+  // so all of these count without a sign.
   [[nodiscard]] friend constexpr difference_type operator-(const iterator &a,
                                                            const iterator &b) {
-    return static_cast<difference_type>(static_cast<difference_type>(a.at_) -
-                                        static_cast<difference_type>(b.at_));
+    return static_cast<difference_type>(
+        detail::as_length(static_cast<difference_type>(a.at_)) -
+        detail::as_length(static_cast<difference_type>(b.at_)));
   }
   [[nodiscard]] friend constexpr bool operator==(const iterator &a,
                                                  const iterator &b) {
@@ -160,13 +163,13 @@ public:
   }
   [[nodiscard]] friend constexpr bool operator<(const iterator &a,
                                                 const iterator &b) {
-    return a.at_ < b.at_;
+    return detail::as_length(a.at_) < detail::as_length(b.at_);
   }
 #if HEADSTART_SPACESHIP
   template <same_as<iterator> It>
   [[nodiscard]] friend constexpr auto operator<=>(const It &a, const It &b)
       -> detail::three_way_of<index, index> {
-    return a.at_ <=> b.at_;
+    return detail::as_length(a.at_) <=> detail::as_length(b.at_);
   }
 #endif
 };

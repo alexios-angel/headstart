@@ -100,6 +100,18 @@ static_assert(noexcept(hr::iter_move(hs::declval<place &>())));
 static_assert(hr::borrowed_range<numbered>);
 static_assert(!hr::borrowed_range<hr::enumerate_view<hr::single_view<int>>>);
 
+// A place can be too far for a distance. It still comes after all others.
+CONSTEXPR_TEST(ranges, enumerate_has_an_order_of_far_places) {
+  constexpr unsigned long long count = (1ULL << 63U) + 5;
+  const auto row = views::enumerate(views::iota(0ULL, count));
+  CHECK(row.begin() < row.end() && !(row.end() < row.begin()));
+#if HEADSTART_SPACESHIP
+  CHECK((row.begin() <=> row.end()) < 0 && (row.end() <=> row.begin()) > 0);
+#endif
+  CHECK_EQ(static_cast<unsigned long long>(row.end() - row.begin()), count);
+  CHECK_EQ(row.end() - (row.begin() + 10), (1LL << 62U) + ((1LL << 62U) - 5));
+}
+
 #if HEADSTART_ASKS_STD && __cpp_lib_ranges_enumerate
 template <class It, class Last = It> consteval bool is_like_std() {
   return like_std::have_alike_parts<

@@ -102,6 +102,18 @@ static_assert(same_as<hr::range_difference_t<hr::repeat_view<int, short>>, //
                       short>);
 static_assert(hr::random_access_range<hr::repeat_view<int, unsigned>>);
 
+// A place can be too far for a distance. It still comes after all others.
+CONSTEXPR_TEST(ranges, repeat_has_an_order_of_far_places) {
+  constexpr unsigned long long count = (1ULL << 63U) + 5;
+  const auto row = views::repeat(1, count + 1) | views::drop(1);
+  CHECK(row.begin() < row.end() && !(row.end() < row.begin()));
+#if HEADSTART_SPACESHIP
+  CHECK((row.begin() <=> row.end()) < 0 && (row.end() <=> row.begin()) > 0);
+#endif
+  CHECK_EQ(static_cast<unsigned long long>(row.end() - row.begin()), count);
+  CHECK_EQ(row.end() - (row.begin() + 10), (1LL << 62U) + ((1LL << 62U) - 5));
+}
+
 #if HEADSTART_ASKS_STD && __cpp_lib_ranges_repeat
 static_assert(like_std::are_alike<hr::repeat_view<int, int>,
                                   std::ranges::repeat_view<int, int>>());
