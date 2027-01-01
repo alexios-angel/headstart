@@ -176,9 +176,20 @@ constexpr basic_string_view<Char> check_text(basic_string_view<Char> text) {
   return text;
 }
 
-/// A text for format() that is known only when the program runs.
-template <class Char> struct dynamic_text {
-  basic_string_view<Char> text;
+/// A text for format() that is known only when the program runs. It points to
+/// what somebody else has, so nobody can copy it to use it later.
+template <class Char> class dynamic_text {
+public:
+  constexpr dynamic_text(basic_string_view<Char> text) noexcept : text_(text) {}
+  dynamic_text(const dynamic_text &) = delete;
+  dynamic_text &operator=(const dynamic_text &) = delete;
+  ~dynamic_text() = default;
+  [[nodiscard]] constexpr basic_string_view<Char> get() const noexcept {
+    return text_;
+  }
+
+private:
+  basic_string_view<Char> text_;
 };
 
 /// Whether a text comes from an object that isn't an array.
@@ -201,7 +212,7 @@ public:
   HEADSTART_CONSTEVAL basic_format_string(const Text &text)
       : text_(detail::check_text<Char, remove_reference_t<Args>...>(text)) {}
   constexpr basic_format_string(detail::dynamic_text<Char> text) noexcept
-      : text_(text.text) {}
+      : text_(text.get()) {}
 
   [[nodiscard]] constexpr basic_string_view<Char> get() const noexcept {
     return text_;
