@@ -57,7 +57,7 @@ template <class Derived, class Base = Derived> class has_text {
 
   /// Whether the state can be one after its parts were read. A class for which
   /// that isn't sure has such a function of its own.
-  [[nodiscard]] constexpr bool is_state() const { return true; }
+  [[nodiscard]] static constexpr bool is_state() { return true; }
 
   template <class Stream>
   static HEADSTART_CONSTEXPR20 void write(Stream &to, Derived copy) {
