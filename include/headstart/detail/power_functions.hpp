@@ -269,6 +269,9 @@ template <class T> constexpr T find_hypot(T x, T y, T z) noexcept {
   }
   return detail::nearest<T>(detail::without_noise(detail::square_root(sum)));
 }
+template <class T> constexpr T find_hypot(T x, T y) noexcept {
+  return detail::find_hypot(x, y, T(0));
+}
 
 /// (e^x - e^-x) / 2, from e^x - 1, which is exact for small numbers, too.
 template <class T> constexpr T find_sinh(T x) noexcept {
