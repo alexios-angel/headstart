@@ -1,5 +1,23 @@
 # Release notes
 
+## Not released yet
+
+**Update if your program gives `views::take` a number that comes from outside.** 0.1.0 and 0.1.1 have one
+mistake there that can damage the memory of a program. This version mends it and changes nothing else.
+Take the new headers and compile your whole program again. Your own code can stay as it is.
+
+- **`views::take` can say a size that is too small.** You are hit only if all of this is true:
+  - The range says its size in fewer than 64 bits. That is so for `views::iota` of `int` numbers with
+    another view behind it, such as `views::iota(0, 10) | views::transform(f)`, and for a class of yours
+    with a function such as `uint16_t size()`. Containers, `span` and texts are safe.
+  - The number that you give to `views::take` can be larger than that type can hold, such as 2^32 + 5.
+  - You make room for `size()` elements and then copy all of them. `ranges::to` and containers that are
+    made from a range are safe.
+
+  The loop is right and shows all 10 elements, but `size()` says 5, so the copy ends behind your memory.
+  Until you update, limit the number first, as in `views::take(min(limit, 1000LL))`.
+- `views::drop` says a size that is too large in the same case: 5, where no element is left.
+
 ## 0.1.1
 
 **Update if your program uses 0.1.0, above all if it reads what other people send it.** Three mistakes
