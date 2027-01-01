@@ -1,4 +1,7 @@
 // Every trait gives what the one of std gives, for many kinds of types.
+#if defined(_MSC_VER)
+#pragma warning(disable : 4239) // A trait of std itself hands a T && to a T &.
+#endif
 #include "check.hpp"
 
 #include <headstart/type_traits.hpp>
