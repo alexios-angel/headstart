@@ -24,8 +24,8 @@
 /// rounding, a function that rounds can give the number beside that one at run
 /// time. No function sets errno, and the flags of the processor say nothing.
 ///
-/// Not all of them are quick. tan, log2, asinh, tgamma and 11 others work out
-/// the exact result each time. That takes 2 to 22 microseconds at run time,
+/// Not all of them are quick. tan, asinh, asin, tgamma and 8 others work out
+/// the exact result each time. That takes 3 to 22 microseconds at run time,
 /// where a C library needs less than 0.1. docs/design/ has the list.
 ///
 /// Each function has three names: `sin` for all types, where a whole number
@@ -127,8 +127,8 @@ HEADSTART_OF_ONE(exp2, find_exp2);
 /// e^x - 1, which is exact for small numbers, too.
 HEADSTART_OF_ONE(expm1, find_expm1);
 HEADSTART_OF_ONE(log, find_log);
-HEADSTART_OF_ONE(log2, find_log2);
-HEADSTART_OF_ONE(log10, find_log10);
+HEADSTART_OF_ONE(log2, find_log<2>);
+HEADSTART_OF_ONE(log10, find_log<10>);
 /// log(1 + x), which is exact for small numbers, too.
 HEADSTART_OF_ONE(log1p, find_log1p);
 HEADSTART_OF_TWO(pow, find_pow);

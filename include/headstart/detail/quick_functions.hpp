@@ -307,6 +307,16 @@ logarithm(const quick_number<Double> &x) noexcept {
       less.error + 0x1p-81,
   });
 }
+/// ln(1 + x)
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+logarithm_of_one_plus(const quick_number<Double> &x) noexcept {
+  if (detail::absolute(x.high) < 0x1p-7) {
+    return detail::log_near_1(x);
+  }
+  const auto sum = detail::add_exactly<Double>(1, x.high);
+  return detail::logarithm<false, Double>({sum.high, sum.low + x.low, x.error});
+}
 
 /// 23 bits of x^(1/3) for a normal x > 0. A third of its bits is a third of the
 /// exponent, and gives 4 right bits of the root. A polynomial makes more.

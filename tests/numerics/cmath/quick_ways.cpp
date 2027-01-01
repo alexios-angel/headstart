@@ -195,8 +195,8 @@ TEST(cmath, quick_ways_read_each_row_of_their_tables) {
   }
   for (unsigned i = 0; i < 512; ++i) {
     const auto x = hs::bit_cast<double>((0x3fe008ULL + (16ULL * i)) << 40U);
-    CHECK(knows_its_error(log_formula(), log_formula(), x));
-    CHECK(knows_its_error(WAY(fast_logarithm<true, double>), log_formula(), x));
+    CHECK(knows_its_error(log_formula<0>(), log_formula<0>(), x));
+    CHECK(knows_its_error(WAY(fast_log<0, double>), log_formula<0>(), x));
   }
 }
 
@@ -208,8 +208,8 @@ TEST(cmath, quick_ways_of_exp_log_and_pow_agree_with_the_exact_ones) {
   compare_ways(WAY(fast_exponential<double>), exp_formula(), -50, 59);
   compare_ways([](const auto &x) { return fast_exponential(-x); }, minus, -50,
                59);
-  compare_ways(log_formula(), log_formula(), -1022, 2046);
-  compare_ways(WAY(fast_logarithm<true, double>), log_formula(), -1022, 2046);
+  compare_ways(log_formula<0>(), log_formula<0>(), -1022, 2046);
+  compare_ways(WAY(fast_log<0, double>), log_formula<0>(), -1022, 2046);
   constexpr double powers[] = {1.7, -0.3, 1e-9};
   for (const double y : powers) {
     compare_ways(pow_formula(), pow_formula(), -30, 60, y);
@@ -285,10 +285,10 @@ TEST(cmath, quick_ways_know_logarithms_of_numbers_that_are_not_normal) {
   constexpr double numbers[] = {0x1p-1074, 0x1.8p-1073, 0x1.23456789abcp-1030,
                                 0x0.fffffffffffffp-1022, 0x1p-1022};
   for (const double x : numbers) {
-    CHECK(knows_its_error(log_formula(), log_formula(), x));
+    CHECK(knows_its_error(log_formula<0>(), log_formula<0>(), x));
     CHECK(knows_its_error(pow_formula(), pow_formula(), x, 0.3));
     double result = 0;
-    CHECK(round_quickly(log_formula()(make_quick(x)), result) ||
+    CHECK(round_quickly(log_formula<0>()(make_quick(x)), result) ||
           !has_plain_doubles());
   }
 }

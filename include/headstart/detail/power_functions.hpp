@@ -133,60 +133,66 @@ HEADSTART_COLD constexpr T find_logarithm(Formula formula, T x,
   }
   return detail::is_finite(x) ? detail::find_nearest(formula, x) : x;
 }
-
-struct log_formula {
+/// The logarithm for base 2 or 10, and for e if it is 0.
+template <int Base> struct log_formula {
   template <class Number>
-  HEADSTART_ALWAYS_INLINE constexpr Number
-  operator()(const Number &number) const noexcept {
-    return detail::logarithm(number);
+  constexpr Number operator()(const Number &number) const noexcept {
+    const Number result = detail::logarithm(number);
+    if constexpr (Base == 2) {
+      return result * detail::constant_like(number, inverse_ln_2_words, 1);
+    } else if constexpr (Base == 10) {
+      return result * detail::constant_like(number, inverse_ln_10_words, -1);
+    } else {
+      return result;
+    }
   }
 };
-template <class T> constexpr T find_log(T x) noexcept {
+/// 1 / ln(Base) is first + rest, where `first` has 27 bits, so that the product
+/// with the larger half of a logarithm is exact.
+template <int Base, class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_log(Double x) noexcept {
+  const auto log = detail::fast_logarithm<true>(detail::make_quick(x));
+  if constexpr (Base == 0) {
+    return log;
+  } else {
+    constexpr bool is_2 = Base == 2;
+    constexpr Double first = is_2 ? 0x1.7154764p+0 : 0x1.bcb7b14p-2;
+    constexpr Double rest =
+        is_2 ? 0x1.2b82fe1777d10p-28 : 0x1.26e50e32a6ab7p-30;
+    const Double part = detail::upper_half(log.high);
+    return {
+        part * first,
+        (((log.high - part) * first) + (log.high * rest)) +
+            (log.low * (first + rest)),
+        log.error * (first + rest) * 1.0625,
+    };
+  }
+}
+template <int Base = 0, class T> constexpr T find_log(T x) noexcept {
   T result{};
   return detail::has_first_way<T>() &&
                  detail::round_quickly(
-                     detail::fast_logarithm<true>(detail::make_quick(x)),
-                     result)
+                     detail::fast_log<Base>(detail::as_double(x)), result)
              ? result
-             : detail::find_logarithm(log_formula(), x, T(0));
+             : detail::find_logarithm(log_formula<Base>(), x, T(0));
 }
-
-/// The logarithm for a base, of which `factor` is 1 / ln(base).
-template <class T, int Words>
-constexpr T find_log(T x, const wide_float<Words> &factor) noexcept {
-  if (x == 0) {
-    return -infinity<T>;
+struct log1p_formula {
+  template <class Number>
+  constexpr Number operator()(const Number &number) const noexcept {
+    return detail::logarithm_of_one_plus(number);
   }
-  if (detail::is_less(x, T(0))) {
-    return not_a_number<T>;
-  }
-  if (!detail::is_finite(x)) {
-    return x;
-  }
-  return detail::nearest<T>(detail::logarithm(detail::widen<Words>(x)) *
-                            factor);
-}
-template <class T> constexpr T find_log2(T x) noexcept {
-  return detail::find_log(
-      x, detail::normalize<words_for<T>>(inverse_ln_2_words, 1, false));
-}
-template <class T> constexpr T find_log10(T x) noexcept {
-  return detail::find_log(
-      x, detail::normalize<words_for<T>>(inverse_ln_10_words, -1, false));
-}
-
+};
 template <class T> constexpr T find_log1p(T x) noexcept {
-  if (detail::is_less(x, T(-1))) {
-    return not_a_number<T>;
+  T result{};
+  if (detail::has_first_way<T>() &&
+      detail::round_quickly(detail::fast_logarithm(detail::add_exactly<double>(
+                                1, detail::as_double(x))),
+                            result)) {
+    return result;
   }
-  if (x == -1) {
-    return -infinity<T>;
-  }
-  if (x == 0 || !detail::is_finite(x)) {
-    return x;
-  }
-  return detail::nearest<T>(
-      detail::logarithm_of_one_plus(detail::widen<words_for<T>>(x)));
+  return x == 0 || detail::is_tiny(x, 0x1p-55)
+             ? x
+             : detail::find_logarithm(log1p_formula(), x, T(-1));
 }
 
 struct pow_formula {
