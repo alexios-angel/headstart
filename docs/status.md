@@ -78,14 +78,15 @@ Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`
 
 | | C++17 | C++20 | C++23 |
 |---|---|---|---|
-| Visual Studio 2022, MSVC 14.4 | 34 of 364 | 56 of 432 | 56 of 434 |
-| Visual Studio 2019, MSVC 14.29 | 36 of 364 | 179 of 432 | |
+| Visual Studio 2022, MSVC 14.4 | 34 of 392 | 56 of 460 | 56 of 462 |
+| Visual Studio 2019, MSVC 14.29 | 36 of 392 | 187 of 460 | |
 
 - 30 of them test threads or the files of a system. Headstart doesn't know Windows there: a thread
   can't begin, and whoever waits looks again and again. With clang it does.
 - In a constant, a container in an array can only change, compare or say that it is empty if it is
   the first one. `rows[1].push_back(x)` is an error since C++20, where a constant can have memory.
-- In a constant, Visual Studio 2019 can't make anything in memory that it has got.
+- In a constant, Visual Studio 2019 can't make anything in memory that it has got. So `vector`,
+  `format` and all others with memory work there only while the program runs.
 - The others are single places, in the tests as well as in the headers.
 
 Whoever wants to help can start CI's two jobs for it by hand, see [AGENTS.md](../AGENTS.md).
