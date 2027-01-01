@@ -105,7 +105,7 @@ constexpr void finish_sorting(It first, It last, Compare &less) {
 }
 /// How many these are at most.
 template <bool Light>
-inline constexpr int few = Light ? static_cast<int>(few_light) : 6;
+inline constexpr int few_left = Light ? static_cast<int>(few_light) : 6;
 
 /// Moves the first element to where it belongs: none before it is greater, and
 /// none behind it is less.
@@ -163,7 +163,7 @@ template <class Count> constexpr int chances_for(Count count) {
 template <bool Light, class It, class Compare>
 constexpr void sort_parts(It first, It last, Compare &less, int chances,
                           bool is_first) {
-  while (last - first > few<Light>) {
+  while (last - first > few_left<Light>) {
     const auto count = last - first;
     if (chances == 0) {
       heap<It, Compare>(first, last, less).sort_any();
