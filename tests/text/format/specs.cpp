@@ -9,7 +9,8 @@ namespace {
 using hs::detail::arg_kind;
 using spec = hs::detail::format_spec<char>;
 
-/// What a field says behind its colon. It must end at the brace.
+/// What a field says behind its colon. It must end at the brace. Nobody keeps
+/// it in a constant object, because GCC 16 warns that such a one has no values.
 constexpr spec read(hs::string_view text, arg_kind kind = arg_kind::real) {
   hs::format_parse_context from(text, 9);
   spec all;
@@ -58,7 +59,7 @@ CONSTEXPR_TEST(format, text_and_fields) {
 }
 
 CONSTEXPR_TEST(format, spec_without_anything) {
-  const spec all = read("}");
+  spec all = read("}");
   CHECK(all.fill_size == 1 && all.fill[0] == ' ');
   CHECK(all.align == 0 && all.sign == 0 && all.type == 0);
   CHECK(!all.alternate && !all.zeros);
@@ -67,7 +68,7 @@ CONSTEXPR_TEST(format, spec_without_anything) {
 }
 
 CONSTEXPR_TEST(format, spec_with_everything) {
-  const spec all = read("*^+#012.34Le}");
+  spec all = read("*^+#012.34Le}");
   CHECK(all.fill_size == 1 && all.fill[0] == '*');
   CHECK(all.align == '^' && all.sign == '+' && all.type == 'e');
   CHECK(all.alternate && all.zeros);
@@ -78,16 +79,16 @@ CONSTEXPR_TEST(format, spec_with_a_fill) {
   CHECK(read("<}").align == '<' && read("<}").fill[0] == ' ');
   CHECK(read("><}").align == '<' && read("><}").fill[0] == '>');
   CHECK(read("<<5}").align == '<' && read("<<5}").fill[0] == '<');
-  const spec euro = read("\xe2\x82\xac>}");
+  spec euro = read("\xe2\x82\xac>}");
   CHECK(euro.fill_size == 3 && euro.align == '>');
   CHECK(euro.fill[0] == '\xe2' && euro.fill[2] == '\xac');
   CHECK_EQ(read("\xf0\x9f\x98\x80>}").fill_size, 4);
 }
 
 CONSTEXPR_TEST(format, spec_with_numbers_from_arguments) {
-  const spec in_order = read("{}.{}}");
+  spec in_order = read("{}.{}}");
   CHECK(in_order.width_from == 0 && in_order.precision_from == 1);
-  const spec by_number = read("{5}.{3}f}");
+  spec by_number = read("{5}.{3}f}");
   CHECK(by_number.width_from == 5 && by_number.precision_from == 3);
   CHECK(by_number.type == 'f');
   CHECK(read("2147483647}").width == 2147483647);
