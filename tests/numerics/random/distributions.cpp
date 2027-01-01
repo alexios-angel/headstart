@@ -115,13 +115,13 @@ CONSTEXPR_TEST(random, poisson_numbers) {
   CHECK(becomes(hs::poisson_distribution(4.0), {2, 6, 8, 2, 3, 4}));
   CHECK(becomes(hs::poisson_distribution(100.0), {87, 130, 94, 85, 94, 86}));
 }
-// The standard forbids NaN. But then these end, too.
-CONSTEXPR_TEST(random, no_events_without_a_mean) {
+// The standard forbids NaN. But then these end, too. They only run, because GCC
+// 10 compares no NaN in a constant, and no compiler adds to one there.
+TEST(random, no_events_without_a_mean) {
   hs::minstd_rand random;
   hs::poisson_distribution events(hs::numeric_limits<double>::quiet_NaN());
   CHECK_EQ(events(random), 0);
 }
-// This only runs, because nothing is added to NaN in a constant.
 TEST(random, no_successes_without_a_chance) {
   constexpr double nan = hs::numeric_limits<double>::quiet_NaN();
   hs::minstd_rand random;
