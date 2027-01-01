@@ -578,19 +578,33 @@ write_short(Char *first, const Char *last, float_parts<T> parts,
                               '\0');
 }
 
+/// What depends on the type of a number: where the smallest ones begin in base
+/// 16, and which are the fewest digits that stand for it. Who hands over a
+/// float as a double says both for the float, and changes the parts to its own.
+struct same_type {
+  template <class T>
+  HEADSTART_ALWAYS_INLINE constexpr void
+  begin_hex(float_parts<T> & /*parts*/) const noexcept {}
+  template <class T>
+  HEADSTART_ALWAYS_INLINE constexpr short_decimal
+  find_digits(float_parts<T> &parts) const noexcept {
+    return detail::find_shortest(parts);
+  }
+};
+
 /// Writes a floating-point number. The format can be `no_format`, and a
 /// negative precision stands for none.
-template <class T, class Char>
+template <class T, class Char, class Type = same_type>
 HEADSTART_ALWAYS_INLINE constexpr Char *
 write_float(Char *first, const Char *last, T value, chars_format format,
-            int precision) noexcept {
+            int precision, Type of_type = Type()) noexcept {
   if (first == last) {
     return nullptr;
   }
   // Without a minus, the first digit replaces this.
   *first = '-';
   first += static_cast<ptrdiff_t>(detail::is_negative(value));
-  const float_parts<T> parts = detail::take_apart(value);
+  float_parts<T> parts = detail::take_apart(value);
   if (parts.exponent == infinite_exponent<T>) {
     return last - first < 3
                ? nullptr
@@ -598,6 +612,7 @@ write_float(Char *first, const Char *last, T value, chars_format format,
                                    3);
   }
   if (static_cast<int>(format) == 4) {
+    of_type.begin_hex(parts);
     return detail::write_hex_float(first, last, parts, precision);
   }
   short_decimal digits{0, 0, 0};
@@ -606,7 +621,7 @@ write_float(Char *first, const Char *last, T value, chars_format format,
       return detail::write_long(first, last, parts, format, precision);
     }
   } else if (parts.mantissa != 0) {
-    digits = detail::find_shortest(parts);
+    digits = of_type.find_digits(parts);
   }
   return detail::write_short(first, last, parts, digits, format, precision);
 }
