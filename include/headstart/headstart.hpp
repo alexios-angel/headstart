@@ -28,6 +28,7 @@
 #include "expected.hpp"
 #include "flat_map.hpp"
 #include "flat_set.hpp"
+#include "format.hpp"
 #include "forward_list.hpp"
 #include "functional.hpp"
 #include "initializer_list.hpp"

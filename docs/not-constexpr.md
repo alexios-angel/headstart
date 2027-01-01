@@ -18,6 +18,8 @@ in the way. A test notices when one of them becomes possible.
 | `copy_backward` and `move_backward` with pointers to the base of a larger object | Visual Studio | it can't step back from the end of such a base, and may end with an error of its own. `copy` and `move` work |
 | `fdim` and `lerp` of `long double`, if the result has to be rounded | PowerPC | GCC refuses every sum of its two doubles in a constant that isn't exact |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
+| `format` of a pointer that isn't null | everywhere | the same |
+| `format_to` of a range or a tuple with a width, and of a range that is written like a string | C++17 | the whole text goes into a string first, and no constant of C++17 can have one |
 | changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it. Since C++20, Visual Studio 2022 compiles it nevertheless |
 | changing a container that a function takes by value, and so making a flat container of whole containers, as in `flat_set(keys)` | clang 11 | it ends the container as it was handed over, not as it became; a reference works, and a flat container can be made of a list or a range. The same goes for a view of a temporary, such as `vector<int>{1, 2, 3} \| views::reverse` |
 | `shared_from_this()` | GCC 11 and 12, clang 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
