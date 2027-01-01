@@ -496,8 +496,10 @@ private:
     while (at != nullptr) {
       const int side = side_for<false>(at, key);
       if (side == 0 && side_for<true>(at, key) != 0) {
-        return {find_edge<false>(at, at, key),
-                find_edge<true>(at, greater, key)};
+        return {
+            find_edge<false>(at, at, key),
+            find_edge<true>(at, greater, key),
+        };
       }
       greater = side == 0 ? at : greater;
       at = at->thread[side] ? nullptr : at->child[side];
