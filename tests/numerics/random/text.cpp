@@ -172,7 +172,7 @@ CONSTEXPR_20_TEST(random, numbers_that_are_no_state) {
   CHECK(!refuses<shuffled>({1, 5, 6, 2147483646}));
   CHECK(refuses<shuffled>({1, 5, 6, 2147483647}));
   CHECK(refuses<shuffled>({1, 5, 0, 7}));
-  CHECK(refuses<shuffled>({1, 9000000000, 6, 7}));
+  CHECK(refuses<shuffled>({1, 4000000000, 6, 7}));
 }
 CONSTEXPR_20_TEST(random, numbers_that_are_no_state_of_a_row) {
   // Nothing leads to 0, and nothing leads away from there. The lower bits of
