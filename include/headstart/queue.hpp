@@ -278,6 +278,10 @@ template <class Compare, class Container, class Alloc,
           detail::if_uses<Container, Alloc> = 0>
 priority_queue(Compare, Container, Alloc)
     -> priority_queue<typename Container::value_type, Container, Compare>;
+template <class T, class Container, class Compare, class Alloc,
+          detail::if_uses<Container, Alloc> = 0>
+priority_queue(priority_queue<T, Container, Compare>, Alloc)
+    -> priority_queue<T, Container, Compare>;
 template <class From, class Alloc, detail::if_reads<From> = 0,
           detail::if_allocator<Alloc> = 0>
 priority_queue(From, From, Alloc)
