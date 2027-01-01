@@ -117,21 +117,28 @@ template <class T, class Char> constexpr auto find_parser() noexcept {
     return parser{nullptr};
   }
 }
+template <class Char>
+constexpr void read_checked(basic_string_view<Char> text,
+                            field_checker<Char> fields) {
+  basic_format_parse_context<Char> from(text, fields.kinds.count);
+  text_reader<Char>::tell(from, fields.kinds);
+  text_reader<Char>(from).read_all(fields);
+}
+/// Gives the text back. While compiling it reads the text before that.
 template <class Char, class... Args>
-constexpr void check_text(basic_string_view<Char> text) {
-  using collected = kinds_of<Char, Args...>;
-  const arg_kinds all{collected::row.each, collected::count};
-  basic_format_parse_context<Char> from(text, collected::count);
-  text_reader<Char>::tell(from, all);
-  if constexpr (collected::all_fit) {
-    field_checker<Char> fields{all, nullptr};
-    text_reader<Char>(from).read_all(fields);
-  } else {
-    constexpr void (*parsers[])(basic_format_parse_context<Char> &){
-        detail::find_parser<remove_reference_t<Args>, Char>()...};
-    field_checker<Char> fields{all, parsers};
-    text_reader<Char>(from).read_all(fields);
+constexpr basic_string_view<Char> check_text(basic_string_view<Char> text) {
+  if (__builtin_is_constant_evaluated()) {
+    constexpr const auto &row = kinds_of<Char, Args...>;
+    const arg_kinds known{row.each, sizeof...(Args)};
+    if constexpr (row.all_fit) {
+      detail::read_checked<Char>(text, {known, nullptr});
+    } else {
+      constexpr void (*parsers[])(basic_format_parse_context<Char> &){
+          detail::find_parser<Args, Char>()...};
+      detail::read_checked<Char>(text, {known, parsers});
+    }
   }
+  return text;
 }
 
 /// A text for format() that is known only when the program runs.
@@ -153,11 +160,11 @@ inline constexpr bool is_text_object<T[N], Char> = false;
 template <class Char, class... Args> class basic_format_string {
 public:
   HEADSTART_CONSTEVAL basic_format_string(const Char *text)
-      : basic_format_string(basic_string_view<Char>(text), 0) {}
+      : text_(detail::check_text<Char, remove_reference_t<Args>...>(text)) {}
   template <class Text,
             enable_if_t<detail::is_text_object<Text, Char>, int> = 0>
   HEADSTART_CONSTEVAL basic_format_string(const Text &text)
-      : basic_format_string(basic_string_view<Char>(text), 0) {}
+      : text_(detail::check_text<Char, remove_reference_t<Args>...>(text)) {}
   constexpr basic_format_string(detail::dynamic_text<Char> text) noexcept
       : text_(text.text) {}
 
@@ -166,12 +173,6 @@ public:
   }
 
 private:
-  constexpr basic_format_string(basic_string_view<Char> text, int)
-      : text_(text) {
-    if (__builtin_is_constant_evaluated()) {
-      detail::check_text<Char, Args...>(text);
-    }
-  }
   basic_string_view<Char> text_;
 };
 template <class... Args>
@@ -294,13 +295,13 @@ constexpr Out vformat_to(Out out, wstring_view text, wformat_args args) {
 template <class... Args>
 [[nodiscard]] HEADSTART_CONSTEXPR20 string format(format_string<Args...> text,
                                                   Args &&...args) {
-  return headstart::vformat(
+  return detail::write_string<char>(
       text.get(), detail::boxes_of<format_context, Args...>(in_place, args...));
 }
 template <class... Args>
 [[nodiscard]] HEADSTART_CONSTEXPR20 wstring format(wformat_string<Args...> text,
                                                    Args &&...args) {
-  return headstart::vformat(
+  return detail::write_string<wchar_t>(
       text.get(),
       detail::boxes_of<wformat_context, Args...>(in_place, args...));
 }
@@ -308,13 +309,13 @@ template <class... Args>
 /// Writes the text through an iterator, and returns it.
 template <class Out, class... Args>
 constexpr Out format_to(Out out, format_string<Args...> text, Args &&...args) {
-  return headstart::vformat_to(
+  return detail::write_to<char>(
       static_cast<Out &&>(out), text.get(),
       detail::boxes_of<format_context, Args...>(in_place, args...));
 }
 template <class Out, class... Args>
 constexpr Out format_to(Out out, wformat_string<Args...> text, Args &&...args) {
-  return headstart::vformat_to(
+  return detail::write_to<wchar_t>(
       static_cast<Out &&>(out), text.get(),
       detail::boxes_of<wformat_context, Args...>(in_place, args...));
 }

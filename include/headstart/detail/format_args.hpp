@@ -151,31 +151,30 @@ constexpr bool fits_in_box(arg_kind kind) noexcept {
   return kind != arg_kind::long_real && kind != arg_kind::object;
 }
 
-/// The kinds of some types, 4 bits for each.
-template <class Char, class... Args> struct kinds_of {
-  static constexpr size_t count = sizeof...(Args);
-  static constexpr bool all_fit =
-      (detail::fits_in_box(detail::kind_of<remove_reference_t<Args>, Char>()) &&
-       ...);
-  struct words {
-    uint64 each[(count + 16) / 16];
-  };
-  static constexpr words collect() noexcept {
-    words all{};
-    size_t i = 0;
-    ((all.each[i / 16] |=
-      static_cast<uint64>(detail::kind_of<remove_reference_t<Args>, Char>())
-      << (4 * (i % 16)),
-      ++i),
-     ..., static_cast<void>(i));
-    return all;
+/// The kinds of so many types, 4 bits for each.
+template <size_t Count> struct kind_row {
+  uint64 each[(Count + 16) / 16]{};
+  bool all_fit = true; ///< Into their boxes.
+
+  /// The last kind is there only because an array can't be empty.
+  constexpr explicit kind_row(const arg_kind (&all)[Count + 1]) noexcept {
+    for (size_t i = 0; i < Count; ++i) {
+      each[i / 16] |= static_cast<uint64>(all[i]) << (4 * (i % 16));
+      all_fit = all_fit && detail::fits_in_box(all[i]);
+    }
   }
-  static constexpr words row = collect();
   /// All of them in one number, or if there are too many, how many there are.
-  static constexpr uint64 bits =
-      count <= 16 ? row.each[0]
-                  : static_cast<uint64>(arg_kind::many) | (count << 4U);
+  [[nodiscard]] constexpr uint64 bits() const noexcept {
+    return Count <= 16 ? each[0]
+                       : static_cast<uint64>(arg_kind::many) | (Count << 4U);
+  }
 };
+/// The kinds of some types. Each call of format() makes one, so there is no
+/// more of a template in it than that. MSVC in C++17 reads such a list only if
+/// it stands in braces.
+template <class Char, class... Args>
+inline constexpr kind_row<sizeof...(Args)> kinds_of{
+    {detail::kind_of<Args, Char>()..., arg_kind::none}};
 
 /// The boxes of a call with no more than 16 arguments that all fit into them.
 template <class Context, size_t Count, uint64 Kinds> struct simple_store {
@@ -225,15 +224,14 @@ template <class Context, class Indices, class... Args> class mixed_store;
 template <class Context, size_t... I, class... Args>
 class HEADSTART_EMPTY_BASES mixed_store<Context, index_sequence<I...>, Args...>
     : kept_beside<I, held_as<Context, Args>>... {
-  using kinds = kinds_of<typename Context::char_type, Args...>;
-
 public:
   constexpr explicit mixed_store(in_place_t /*make*/, Args &...args) noexcept
       : detail::kept_beside<I, held_as<Context, Args>>{
             held_as<Context, Args>(args)}...,
         boxes{
             box_of<I, Args>(args)...,
-            boxed<Context>(static_cast<const uint64 *>(kinds::row.each)),
+            boxed<Context>(static_cast<const uint64 *>(
+                kinds_of<typename Context::char_type, Args...>.each)),
         } {}
   mixed_store(const mixed_store &) = delete;
   mixed_store &operator=(const mixed_store &) = delete;
@@ -267,10 +265,10 @@ public:
 /// second one in a function and return it in a constant, if it has two objects.
 template <class Context, class... Args>
 using store_for = conditional_t<
-    kinds_of<typename Context::char_type, Args...>::all_fit &&
+    kinds_of<typename Context::char_type, Args...>.all_fit &&
         sizeof...(Args) <= 16,
     simple_store<Context, sizeof...(Args) == 0 ? 1 : sizeof...(Args),
-                 kinds_of<typename Context::char_type, Args...>::bits>,
+                 kinds_of<typename Context::char_type, Args...>.bits()>,
     mixed_store<Context, index_sequence_for<Args...>, Args...>>;
 
 /// Lets the functions of format() into the classes below.
@@ -376,7 +374,7 @@ public:
   constexpr basic_format_args(
       const detail::mixed_store<Context, Indices, Args...> &store) noexcept
       : boxes_(store.boxes),
-        kinds_(detail::kinds_of<typename Context::char_type, Args...>::bits) {}
+        kinds_(detail::kinds_of<typename Context::char_type, Args...>.bits()) {}
 
   /// The argument with this number, or one that is false.
   [[nodiscard]] constexpr basic_format_arg<Context>
