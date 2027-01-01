@@ -26,8 +26,8 @@ constexpr T least(T first, Others... others) noexcept {
 /// The distance that is nearest to nothing. It may be negative.
 template <class T, class... Others>
 constexpr T nearest(T first, Others... others) noexcept {
-  const auto size = [](T n) { return n < 0 ? static_cast<T>(-n) : n; };
-  ((first = size(others) < size(first) ? others : first), ...);
+  const auto length = [](T n) { return n < 0 ? static_cast<T>(-n) : n; };
+  ((first = length(others) < length(first) ? others : first), ...);
   return first;
 }
 

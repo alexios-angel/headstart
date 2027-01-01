@@ -107,7 +107,8 @@ inline constexpr fraction stirling_factors[17] = {
     {77683, 5796},
     {-236364091, 1506960},
     {657931, 300},
-    {-3392780147, 93960},
+    // Without the LL it has no sign in the C++17 of Visual Studio.
+    {-3392780147LL, 93960},
     {1723168255201, 2492028},
     {-7709321041217, 505920},
     {151628697551, 396},

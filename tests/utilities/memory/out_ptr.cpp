@@ -12,11 +12,13 @@ HEADSTART_CONSTEXPR20 bool open(int **place, int value) {
   *place = value == 0 ? nullptr : new int(value);
   return value != 0;
 }
-/// Frees the old object, if it needs another one.
+/// Frees the old object, if it needs another one. Not with `delete *place`,
+/// after which Visual Studio can't write to it in a constant.
 HEADSTART_CONSTEXPR20 void reopen(int **place, int value) {
-  if (*place != nullptr && **place != value) {
-    delete *place;
+  const int *const old = *place;
+  if (old != nullptr && *old != value) {
     *place = value == 0 ? nullptr : new int(value);
+    delete old;
   }
 }
 /// The same for functions that know no types.

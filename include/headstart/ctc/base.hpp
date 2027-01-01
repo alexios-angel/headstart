@@ -5,9 +5,18 @@
 
 #ifdef _MSVC_LANG
 #define CTC_STANDARD _MSVC_LANG
+#elif defined(__GNUC__) && __GNUC__ < 10 && !defined(__clang__) &&             \
+    __cplusplus > 201703L
+#define CTC_STANDARD 201703L // GCC 9 with -std=c++2a has no <=> yet
 #else
 #define CTC_STANDARD __cplusplus
 #endif
+
+// Without a flag, Visual Studio and GCC 9 and 10 take C++14. One error says
+// more than a hundred, so there is nothing else to read then.
+#if CTC_STANDARD < 201703L
+#error "ctc needs a newer C++: add -std=c++17, or /std:c++17 in Visual Studio"
+#else
 
 #ifdef CTC_IN_A_MODULE
 #define CTC_EXPORT export
@@ -46,6 +55,14 @@ extern "C" __declspec(noreturn) void __fastfail(unsigned int);
 #else
 #define CTC_ABORT() __builtin_abort()
 #define CTC_COLD __attribute__((cold, noinline))
+#endif
+
+// MSVC gives each empty base but the first one a byte of its own, if it isn't
+// told that it can do without.
+#ifdef _MSC_VER
+#define CTC_EMPTY_BASES __declspec(empty_bases)
+#else
+#define CTC_EMPTY_BASES
 #endif
 
 // GCC knows this trait only under its old name.
@@ -105,9 +122,17 @@ extern "C" __declspec(noreturn) void __fastfail(unsigned int);
 #endif
 
 /// Ends the program or the compilation if the caller broke a promise. It isn't
-/// a function, because each call takes steps of its own while compiling.
+/// a function, because each call takes steps of its own while compiling. MSVC
+/// shows the first line where it stops and nothing else, so the reason has to
+/// be on that one.
+#if defined(_MSC_VER) && !defined(__clang__)
+#define CTC_REQUIRE(holds, otherwise)                                          \
+  ((holds) ? static_cast<void>(0)                                              \
+           : ::ctc::detail::precondition_violated(otherwise))
+#else
 #define CTC_REQUIRE(holds, otherwise)                                          \
   ((holds) ? static_cast<void>(0) : ::ctc::detail::demand(false, otherwise))
+#endif
 
 namespace ctc {
 
@@ -198,6 +223,13 @@ template <class T> using bare = typename without_reference<T>::type;
 /// Some value of a type, for expressions that are never worked out.
 template <class T> T &&some() noexcept;
 
+/// Whether an element can be moved, and never throws then. It is asked for
+/// every container, also when its elements can only stay where they are.
+template <class T, class = void> inline constexpr bool can_move_quietly = false;
+template <class T>
+inline constexpr bool can_move_quietly<T, decltype(void(T(some<T>())))> =
+    noexcept(T(some<T>()));
+
 template <class T> constexpr bool accepts(const T & /*value*/) noexcept {
   return true;
 }
@@ -245,6 +277,7 @@ inline void *operator new(ctc::size_t, ctc::detail::here where) noexcept {
   return where.place;
 }
 inline void operator delete(void *, ctc::detail::here) noexcept {}
+#endif
 #endif
 
 #endif

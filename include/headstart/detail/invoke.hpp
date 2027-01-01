@@ -81,7 +81,10 @@ template <class Member, class Class, class T>
 constexpr auto invoke(Member Class::*member, T &&object) noexcept(
     noexcept(detail::object_of<Class>(static_cast<T &&>(object)).*member))
     -> decltype(detail::object_of<Class>(static_cast<T &&>(object)).*member) {
-  return detail::object_of<Class>(static_cast<T &&>(object)).*member;
+  // With a name, because in a constant Visual Studio can't write to a member
+  // of what a function gives.
+  auto &&owner = detail::object_of<Class>(static_cast<T &&>(object));
+  return static_cast<decltype(owner)>(owner).*member;
 }
 
 template <class, class F, class... Args> struct invoke_traits {

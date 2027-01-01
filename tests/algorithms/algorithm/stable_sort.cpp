@@ -2,6 +2,7 @@
 #include "../kinds.hpp"
 
 #include <headstart/algorithm.hpp>
+#include <headstart/cmath.hpp>
 #include <headstart/functional.hpp>
 
 #include <algorithm>
@@ -104,7 +105,7 @@ CONSTEXPR_TEST(algorithm, sorts_both_zeros_stably) {
       kinds::holds(row, {-2., -1., -0.5, 0., 0., 0., 0., 0., 0., 0.5, 1., 2.}));
   const bool is_negative[] = {true, false, false, true, false, true};
   for (int i = 0; i < 6; ++i) {
-    CHECK_EQ(__builtin_copysign(1.0, row[i + 3]) < 0, is_negative[i]);
+    CHECK_EQ(hs::signbit(row[i + 3]), is_negative[i]);
   }
 }
 TEST(algorithm, sorts_every_size_stably) { // Too many steps for a constant.
@@ -122,7 +123,7 @@ namespace {
 /// Lets std sort. Inside of another function GCC 13 and 14 take the memory of a
 /// vector for something else, and warn of it.
 template <class Row, class Compare>
-[[gnu::noinline]] void let_std_sort(Row &row, Compare less) {
+HEADSTART_NEVER_INLINE void let_std_sort(Row &row, Compare less) {
   std::stable_sort(row.begin(), row.end(), less);
 }
 /// Sorts elements as std does. `make` turns a number and its place into an
@@ -152,7 +153,7 @@ template <class T> std::vector<bool> signs_of_zeros(const std::vector<T> &row) {
   std::vector<bool> signs;
   for (const T &value : row) {
     if (value == T(0)) {
-      signs.push_back(__builtin_signbit(value) != 0);
+      signs.push_back(hs::signbit(value));
     }
   }
   return signs;

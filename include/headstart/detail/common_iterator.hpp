@@ -112,15 +112,22 @@ public:
     }
   }
 
+  // Visual Studio can't copy an empty sentinel in a constant right out of
+  // error(), so it gets a name first.
+
   /// Two ends are equal, and so are two iterators that nothing can compare.
   template <class Other, sentinel_for<It> OtherS>
     requires sentinel_for<S, Other>
   [[nodiscard]] friend constexpr bool
   operator==(const common_iterator &a,
              const common_iterator<Other, OtherS> &b) {
-    if (a.held_.has_value() != b.held_.has_value()) {
-      return a.held_.has_value() ? *a.held_ == b.held_.error()
-                                 : a.held_.error() == *b.held_;
+    if (a.held_.has_value() && !b.held_.has_value()) {
+      const OtherS &last = b.held_.error();
+      return *a.held_ == last;
+    }
+    if (!a.held_.has_value() && b.held_.has_value()) {
+      const S &last = a.held_.error();
+      return last == *b.held_;
     }
     if constexpr (equality_comparable_with<It, Other>) {
       return !a.held_.has_value() || *a.held_ == *b.held_;
@@ -132,11 +139,18 @@ public:
     requires sized_sentinel_for<S, Other>
   [[nodiscard]] friend constexpr iter_difference_t<Other>
   operator-(const common_iterator &a, const common_iterator<Other, OtherS> &b) {
-    if (a.held_.has_value()) {
-      return b.held_.has_value() ? *a.held_ - *b.held_
-                                 : *a.held_ - b.held_.error();
+    if (a.held_.has_value() && b.held_.has_value()) {
+      return *a.held_ - *b.held_;
     }
-    return b.held_.has_value() ? a.held_.error() - *b.held_ : 0;
+    if (a.held_.has_value()) {
+      const OtherS &last = b.held_.error();
+      return *a.held_ - last;
+    }
+    if (b.held_.has_value()) {
+      const S &last = a.held_.error();
+      return last - *b.held_;
+    }
+    return 0;
   }
 
   [[nodiscard]] friend constexpr detail::moved_reference<It>

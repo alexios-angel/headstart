@@ -187,9 +187,16 @@ CONSTEXPR_20_TEST(variant, ends_every_value_once) {
 
 #if HEADSTART_EXCEPTIONS
 namespace {
+// A variable, because Visual Studio warns of what follows a call that never
+// returns.
+volatile bool copies_fail = true;
 struct breaks {
   breaks() = default;
-  breaks(const breaks &) { throw 1; }
+  breaks(const breaks & /*other*/) {
+    if (copies_fail) {
+      throw 1;
+    }
+  }
   breaks &operator=(const breaks &) = default;
 };
 template <class E, class F> bool throws(F f) {

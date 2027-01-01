@@ -28,18 +28,21 @@ template <class Ours, class Theirs> void same(Ours ours, Theirs theirs) {
   }
 }
 constexpr bool is_set(bool bit) { return bit; }
+/// Says that a lambda may leave some of its parameters alone. Visual Studio
+/// can't read an attribute in front of `auto` there.
+template <class... T> void unused(const T &.../*all*/) {}
 } // namespace
 
 // An algorithm for the bits from a to z, with m in the middle.
 #define SAME(...)                                                              \
   same(                                                                        \
-      []([[maybe_unused]] auto a, [[maybe_unused]] auto m,                     \
-         [[maybe_unused]] auto z) {                                            \
+      [](auto a, auto m, auto z) {                                             \
+        unused(a, m, z);                                                       \
         namespace lib = headstart;                                             \
         return __VA_ARGS__;                                                    \
       },                                                                       \
-      []([[maybe_unused]] auto a, [[maybe_unused]] auto m,                     \
-         [[maybe_unused]] auto z) {                                            \
+      [](auto a, auto m, auto z) {                                             \
+        unused(a, m, z);                                                       \
         namespace lib = std;                                                   \
         return __VA_ARGS__;                                                    \
       })

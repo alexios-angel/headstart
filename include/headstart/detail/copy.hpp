@@ -18,11 +18,15 @@ namespace detail {
 /// Copies a block of elements to a place that may overlap with it.
 template <class From, class In, class Out>
 constexpr void copy_block(In from, iter_difference<In> count, Out to) {
-  if (!is_simple<iter_value<In>> && count == 1) {
+  if constexpr (!is_simple<iter_value<In>>) {
     // One object alone may be the base of a larger one, and members of that may
     // be in its last bytes.
-    *to = static_cast<From>(*from);
-  } else if (count > 0) {
+    if (count == 1) {
+      *to = static_cast<From>(*from);
+      return;
+    }
+  }
+  if (count > 0) {
     detail::move_elements(__builtin_addressof(*to), __builtin_addressof(*from),
                           static_cast<size_t>(count));
   }

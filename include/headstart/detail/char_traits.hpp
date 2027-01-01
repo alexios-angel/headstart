@@ -39,6 +39,27 @@ constexpr size_t count_until(const Char *text, Char end) noexcept {
   }
   return count;
 }
+/// The same as the functions of char_traits, one character after the other.
+template <class Traits, class Char>
+constexpr int compare_each(const Char *a, const Char *b,
+                           size_t count) noexcept {
+  for (size_t i = 0; i < count; ++i) {
+    if (a[i] != b[i]) {
+      return Traits::lt(a[i], b[i]) ? -1 : 1;
+    }
+  }
+  return 0;
+}
+template <class Char>
+constexpr const Char *find_each(const Char *text, size_t count,
+                                const Char &what) noexcept {
+  for (size_t i = 0; i < count; ++i) {
+    if (text[i] == what) {
+      return text + i;
+    }
+  }
+  return nullptr;
+}
 
 } // namespace detail
 
@@ -76,44 +97,40 @@ template <class Char> struct char_traits {
     }
   }
 
+  // NOLINTBEGIN(bugprone-branch-clone): a constant and a wide character go the
+  // same way, each for a reason of its own.
   /// Negative, 0 or positive, as the first characters that differ.
   [[nodiscard]] static constexpr int compare(const Char *a, const Char *b,
                                              size_t count) noexcept {
     if (count == 0) {
       return 0; // Both may be nullptr.
     }
-    if constexpr (sizeof(Char) == 1) {
-#if HEADSTART_CONSTANT_TEXT
+    if constexpr (sizeof(Char) != 1) {
+      return detail::compare_each<char_traits>(a, b, count);
+    } else if constexpr (HEADSTART_CONSTANT_TEXT) {
       return __builtin_memcmp(a, b, count);
-#else
-      if (!__builtin_is_constant_evaluated()) {
-        return detail::compare_bytes(a, b, count);
-      }
-#endif
+    } else if (__builtin_is_constant_evaluated()) {
+      return detail::compare_each<char_traits>(a, b, count);
+    } else {
+      return detail::compare_bytes(a, b, count);
     }
-    for (size_t i = 0; i < count; ++i) {
-      if (a[i] != b[i]) {
-        return lt(a[i], b[i]) ? -1 : 1;
-      }
-    }
-    return 0;
   }
   // GCC doesn't know that a long string isn't a short one, and warns of reads
   // behind the end of the short one.
   HEADSTART_TRUSTED_WRITES_BEGIN
   /// How many characters come before the 0 at the end of a text.
   [[nodiscard]] static constexpr size_t length(const Char *text) noexcept {
-    if constexpr (is_same_v<Char, char>) {
-#if HEADSTART_CONSTANT_TEXT
+    if constexpr (!is_same_v<Char, char>) {
+      return detail::count_until(text, Char());
+    } else if constexpr (HEADSTART_CONSTANT_TEXT) {
       return __builtin_strlen(text);
-#else
-      if (!__builtin_is_constant_evaluated()) {
-        return __builtin_strlen(text);
-      }
-#endif
+    } else if (__builtin_is_constant_evaluated()) {
+      return detail::count_until(text, Char());
+    } else {
+      return __builtin_strlen(text);
     }
-    return detail::count_until(text, Char());
   }
+  // NOLINTEND(bugprone-branch-clone)
   HEADSTART_TRUSTED_WRITES_END
   /// The first one that is equal to a character, or nullptr.
   [[nodiscard]] static constexpr const Char *
@@ -130,14 +147,12 @@ template <class Char> struct char_traits {
 #if HEADSTART_CONSTANT_TEXT
     if constexpr (is_same_v<Char, char>) {
       return __builtin_char_memchr(text, what, count);
+    } else {
+      return detail::find_each(text, count, what);
     }
+#else
+    return detail::find_each(text, count, what);
 #endif
-    for (size_t i = 0; i < count; ++i) {
-      if (text[i] == what) {
-        return text + i;
-      }
-    }
-    return nullptr;
   }
 
   /// Copies characters to a place that may overlap.

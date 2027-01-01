@@ -13,9 +13,17 @@
 /// this library.
 
 HEADSTART_BEGIN_STD
+#if defined(_MSC_VER)
+// The library of Visual Studio says struct, and a compiler warns of a type that
+// has both words.
+struct strong_ordering;
+struct weak_ordering;
+struct partial_ordering;
+#else
 class strong_ordering;
 class weak_ordering;
 class partial_ordering;
+#endif
 HEADSTART_END_STD
 
 namespace headstart {

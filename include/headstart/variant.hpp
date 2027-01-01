@@ -106,6 +106,10 @@ class variant : private detail::special_members<detail::variant_storage<T...>,
   using base = detail::special_members<detail::variant_storage<T...>,
                                        detail::members_of<T...>>;
   template <size_t Index> using type_at = detail::nth_type_t<Index, T...>;
+  /// Which of the types a value becomes. It has a name here, because Visual
+  /// Studio loses a constructor with this pack in its conditions on the way to
+  /// a class that inherits it.
+  template <class From> using chosen = detail::chosen_type<From, T...>;
   friend struct detail::variant_access;
 
 public:
@@ -120,7 +124,7 @@ public:
       class From, class Plain = remove_cvref_t<From>,
       enable_if_t<!is_same_v<Plain, variant> && !detail::is_in_place<Plain>,
                   int> = 0,
-      size_t Index = detail::chosen_type<From, T...>::value,
+      size_t Index = chosen<From>::value,
       enable_if_t<is_constructible_v<type_at<Index>, From>, int> = 0>
   constexpr variant(From &&from) noexcept(
       is_nothrow_constructible_v<type_at<Index>, From>)
@@ -160,10 +164,10 @@ public:
   variant &operator=(variant &&) = default;
   template <class From,
             enable_if_t<!is_same_v<remove_cvref_t<From>, variant>, int> = 0,
-            size_t Index = detail::chosen_type<From, T...>::value,
-            enable_if_t<is_constructible_v<type_at<Index>, From>
-                            &&__is_assignable(type_at<Index> &, From),
-                        int> = 0>
+            size_t Index = chosen<From>::value,
+            bool Yes = is_constructible_v<type_at<Index>, From> &&
+                       __is_assignable(type_at<Index> &, From),
+            enable_if_t<Yes, int> = 0>
   constexpr variant &operator=(From &&from) noexcept(
       is_nothrow_constructible_v<type_at<Index>, From> &&
       detail::assigns_quietly<type_at<Index> &, From>) {
@@ -210,8 +214,10 @@ public:
   }
   /// The number of the type of the value.
   [[nodiscard]] constexpr size_t index() const noexcept {
-    using number = typename base::index_type;
-    return static_cast<size_t>(static_cast<number>(this->which + 1)) - 1;
+    // In the type of `which`, the next number after `none` is 0.
+    return static_cast<size_t>(
+               static_cast<decltype(this->which)>(this->which + 1)) -
+           1;
   }
 
   constexpr void swap(variant &other) noexcept((
@@ -328,6 +334,8 @@ template <class U, class... T>
 
 // A variant with a smaller index is less, and one without a value is less than
 // all others. Two values of the same type compare as they do by themselves.
+// The values have names, because Visual Studio can't copy an empty one in a
+// constant right out of the function that finds it.
 // NOLINTBEGIN(bugprone-macro-parentheses): the sign is an operator.
 #define HEADSTART_VARIANT_RELATION(sign)                                       \
   template <class... T>                                                        \
@@ -341,8 +349,9 @@ template <class U, class... T>
     }                                                                          \
     return detail::at_index<bool, sizeof...(T)>(a.index(), [&](auto at) {      \
       constexpr size_t index = decltype(at)::value;                            \
-      return static_cast<bool>(detail::choice_of<index>(a)                     \
-                                   sign detail::choice_of<index>(b));          \
+      const auto &value_a = detail::choice_of<index>(a);                       \
+      const auto &value_b = detail::choice_of<index>(b);                       \
+      return static_cast<bool>(value_a sign value_b);                          \
     });                                                                        \
   }
 HEADSTART_VARIANT_RELATION(==)
@@ -364,7 +373,9 @@ template <class... T>
   return detail::at_index<order, sizeof...(T)>(
       a.index(), [&](auto at) -> order {
         constexpr size_t index = decltype(at)::value;
-        return detail::choice_of<index>(a) <=> detail::choice_of<index>(b);
+        const auto &value_a = detail::choice_of<index>(a);
+        const auto &value_b = detail::choice_of<index>(b);
+        return value_a <=> value_b;
       });
 }
 #endif
@@ -418,9 +429,9 @@ constexpr R visit_values(index_sequence<Place...>, F &&f, Variants &&...v) {
     static_assert(
         !SameType ||
             is_same_v<R, decltype(detail::invoke(
-                             static_cast<F &&>(f),
+                             declval<F>(),
                              detail::choice_of<mixed::digit(all, Place)>(
-                                 static_cast<Variants &&>(v))...))>,
+                                 declval<Variants>())...))>,
         "the function has to give the same type for every value");
     return detail::invoke_as<R>(static_cast<F &&>(f),
                                 detail::choice_of<mixed::digit(all, Place)>(
@@ -486,7 +497,8 @@ template <class... T> struct hash_of_variant {
     return detail::at_index<size_t, sizeof...(T)>(v.index(), [&](auto at) {
       constexpr size_t index = decltype(at)::value;
       using type = remove_cv_t<nth_type_t<index, T...>>;
-      return (hash<type>()(detail::choice_of<index>(v)) * 31) + index;
+      const auto &value = detail::choice_of<index>(v);
+      return (hash<type>()(value) * 31) + index;
     });
   }
 };

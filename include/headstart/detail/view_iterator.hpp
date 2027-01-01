@@ -58,7 +58,7 @@ template <class It, class Other, bool Const, class S> class end_along {
 
 public:
   end_along() = default;
-  constexpr explicit end_along(S end) : end_(static_cast<S &&>(end)) {}
+  constexpr explicit end_along(S last) : end_(static_cast<S &&>(last)) {}
   template <class From>
     requires Const && convertible_to<From, S>
   constexpr end_along(end_along<Other, It, !Const, From> other)

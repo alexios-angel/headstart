@@ -14,6 +14,7 @@ template <class T> same::u64 plays() {
 /// twice, and a page has only eight.
 struct alignas(128) large_owner : same::heavy {
   using same::heavy::heavy;
+  PADDED
 };
 } // namespace
 

@@ -201,7 +201,7 @@ namespace {
 /// Lets std sort. Inside of another function GCC 13 and 14 take the memory of a
 /// vector for something else, and warn of it.
 template <class Row, class Compare>
-[[gnu::noinline]] void let_std_sort(Row &row, Compare less) {
+HEADSTART_NEVER_INLINE void let_std_sort(Row &row, Compare less) {
   std::sort(row.begin(), row.end(), less);
 }
 /// Sorts elements as std does. `make` turns a number into an element.

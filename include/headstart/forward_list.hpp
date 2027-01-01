@@ -63,6 +63,7 @@ public:
   using typename layers::size_type;
 
   /// An empty list has no memory.
+  template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20
   forward_list() noexcept(is_nothrow_constructible_v<Alloc>)
       : forward_list(Alloc()) {}

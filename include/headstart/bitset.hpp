@@ -46,7 +46,9 @@ public:
       return *this = static_cast<bool>(other);
     }
     [[nodiscard]] constexpr operator bool() const noexcept {
-      return (*where_ >> bit_ & 1U) != 0;
+      // With `*where_ >> bit_ & 1U`, Visual Studio 2022 ends with an internal
+      // error in a constant.
+      return (*where_ & (word{1} << bit_)) != 0;
     }
     [[nodiscard]] constexpr bool operator~() const noexcept {
       return !static_cast<bool>(*this);

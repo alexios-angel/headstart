@@ -22,7 +22,7 @@ template <bool Light, class It, class Compare>
 constexpr void select(It first, It nth, It last, Compare &less) {
   int chances = detail::chances_for(last - first);
   bool is_first = true;
-  while (last - first > few<Light>) {
+  while (last - first > few_left<Light>) {
     if (nth < first) {
       return; // It is one of those that skip_equal() left behind.
     }

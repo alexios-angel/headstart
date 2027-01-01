@@ -23,6 +23,7 @@ template <bool Quiet> struct alignas(128) wide : fragile {
       use_up(copies_left);
     }
   }
+  PADDED
 };
 template <bool Quiet> using wides = hs::deque<wide<Quiet>>;
 

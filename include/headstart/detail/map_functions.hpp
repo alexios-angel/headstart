@@ -37,7 +37,7 @@ template <class Base, class T> class map_functions : public Base {
                                                  Args...>>,
       int>;
   template <class K, class M>
-  using if_sets = enable_if_t<__is_assignable(T &, M), if_makes_both<K, M>>;
+  using if_sets = enable_if_t<assigns<T &, M>, if_makes_both<K, M>>;
 
 public:
   using Base::Base;

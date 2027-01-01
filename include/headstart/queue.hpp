@@ -102,6 +102,7 @@ public:
   using typename base::value_type;
   using value_compare = Compare;
 
+  template <class C = Compare, detail::if_begin<Container, C> = 0>
   constexpr priority_queue() : comp() {}
   explicit constexpr priority_queue(const Compare &compare) : comp(compare) {}
   /// Takes elements in any order.
@@ -278,6 +279,10 @@ template <class Compare, class Container, class Alloc,
           detail::if_uses<Container, Alloc> = 0>
 priority_queue(Compare, Container, Alloc)
     -> priority_queue<typename Container::value_type, Container, Compare>;
+template <class T, class Container, class Compare, class Alloc,
+          detail::if_uses<Container, Alloc> = 0>
+priority_queue(priority_queue<T, Container, Compare>, Alloc)
+    -> priority_queue<T, Container, Compare>;
 template <class From, class Alloc, detail::if_reads<From> = 0,
           detail::if_allocator<Alloc> = 0>
 priority_queue(From, From, Alloc)

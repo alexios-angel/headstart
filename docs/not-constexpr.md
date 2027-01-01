@@ -8,15 +8,24 @@ in the way. A test notices when one of them becomes possible.
 | `bit_cast` | GCC 10 | it has no `__builtin_bit_cast`, and nothing else can do it in a constant |
 | what gets memory from the heap: `vector`, `string`, `map`, `function`, `shared_ptr` and all others with something in them | GCC 10 | it takes `new T[n]` for an array of one element if it learns `n` only in the constant. std's containers can't do it there either |
 | `<` and `<=>` with a NaN, and what uses them, such as `partial_order` | GCC 10 and 11 | they refuse every such comparison in a constant but `==` and `!=` |
+| `<`, `<=` and `<=>` with a NaN, in what compares the values of a program, such as `less`, `pair` and `optional` | Visual Studio | its own operators say in a constant that a NaN is less than every number, and every number less than a NaN. That is wrong, and it gives no error. `>` and `>=` are right, and so are all functions of `<cmath>`, `compare_three_way` and `partial_order` |
+| a lambda that has captured an array, if it is copied or moved, as into a `function` | Visual Studio | it refuses that in a constant. A class with the array as a member works |
+| an object of a class without members, handed over as it comes out of a `variant`, an `optional` or an `expected`, as in `f(get<0>(v))`, if `f` takes it by value | Visual Studio | it reads the byte of that object, which nobody has written. `const auto &x = get<0>(v); f(x);` works |
+| `row[0]`, `begin(row)` and a loop over `row`, if `row` is the first row of a table and came through a pointer, as in `for (auto &row : table)` or in a function that an algorithm calls | Visual Studio | it takes the name of that row for the whole table. `(&row)[0][0]` is the same element and works, and so does `table[i][0]` |
+| an object that `new` makes of a temporary with a pointer to a variable, as in `new function<int()>(counter{&n})` | Visual Studio 2022 | it reads the temporary once more when that is gone. `const counter counts{&n}; new function<int()>(counts);` works, and so does `make_unique` |
+| writing to a member of a base through a pointer to that member, as in `square.*side = 2` and `invoke(side, square) = 2` with an `int shape::*side` | Visual Studio | it can't find the member from there. `shape &part = square; part.*side = 2;` works |
+| `delete *p; *p = new int(2);`, where `p` points to a pointer | Visual Studio | nothing can be written to `*p` after that. `int *old = *p; *p = new int(2); delete old;` works |
+| `copy_backward` and `move_backward` with pointers to the base of a larger object | Visual Studio | it can't step back from the end of such a base, and may end with an error of its own. `copy` and `move` work |
 | `fdim` and `lerp` of `long double`, if the result has to be rounded | PowerPC | GCC refuses every sum of its two doubles in a constant that isn't exact |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
 | `format` of a pointer that isn't null | everywhere | the same |
 | `format_to` of a range or a tuple with a width, and of a range that is written like a string | C++17 | the whole text goes into a string first, and no constant of C++17 can have one |
-| changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
+| changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it. Since C++20, Visual Studio 2022 compiles it nevertheless |
 | changing a container that a function takes by value, and so making a flat container of whole containers, as in `flat_set(keys)` | clang 11 | it ends the container as it was handed over, not as it became; a reference works, and a flat container can be made of a list or a range. The same goes for a view of a temporary, such as `vector<int>{1, 2, 3} \| views::reverse` |
 | `shared_from_this()` | GCC 11 and 12, clang 11 | they refuse to read a `mutable` member, also of an object that the constant has made |
 | a `const` `stop_callback` | GCC 11 and 12, clang 11 | its neighbours have to change it, and these compilers refuse to read a `mutable` member |
 | a `stop_callback` made by `new` whose function runs | GCC 11 | it doesn't find the way from a base of such an object back to the object |
+| a `stop_callback` made by `new` or `emplace()` | Visual Studio | it makes such an object in another place and copies it from there, so the list of those who wait leads to a place where nothing is any more. One that is a variable works |
 | assigning to a map or a set that is a part of another object | GCC 11 | it doesn't find the way from a base of such an object back to the object |
 | `hash` of floating point | GCC 10 | it has no `__builtin_bit_cast` |
 | the number in a NaN, as in `nan("5")` | GCC 10 | the same. At run time it is there |

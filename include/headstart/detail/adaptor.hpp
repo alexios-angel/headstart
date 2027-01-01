@@ -64,7 +64,7 @@ public:
   using size_type = typename Container::size_type;
   using container_type = Container;
 
-  constexpr adaptor() : c() {}
+  template <class C = Container, if_begin<C> = 0> constexpr adaptor() : c() {}
   explicit constexpr adaptor(const Container &from) : c(from) {}
   explicit constexpr adaptor(Container &&from)
       : c(static_cast<Container &&>(from)) {}

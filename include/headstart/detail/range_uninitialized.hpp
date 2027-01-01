@@ -200,9 +200,9 @@ template <class Read> struct row_reader {
       if (!__builtin_is_constant_evaluated()) {
         const auto given = static_cast<ptrdiff_t>(from_end - from);
         const auto room = static_cast<ptrdiff_t>(to_end - to);
-        const ptrdiff_t count = given < room ? given : room;
-        detail::copy_row_as_bytes(from, static_cast<size_t>(count), to);
-        return {from + count, to + count};
+        const ptrdiff_t fitting = given < room ? given : room;
+        detail::copy_row_as_bytes(from, static_cast<size_t>(fitting), to);
+        return {from + fitting, to + fitting};
       }
     }
     return detail_algorithms::transfer<Read>(
@@ -231,8 +231,8 @@ template <class Read> struct counted_row_reader {
                                                iter_difference_t<From> count,
                                                To to, ToEnd to_end) const {
     if constexpr (random_access_iterator<From>) {
-      const auto end = from + (count > 0 ? count : 0);
-      return row_reader<Read>()(static_cast<From &&>(from), end,
+      const auto goal = from + (count > 0 ? count : 0);
+      return row_reader<Read>()(static_cast<From &&>(from), goal,
                                 static_cast<To &&>(to), to_end);
     } else {
       return detail_algorithms::transfer<Read>(

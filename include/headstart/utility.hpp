@@ -135,7 +135,7 @@ template <class T, class U>
   static_assert(detail::is_counting<T> && detail::is_counting<U>,
                 "in_range is for whole numbers");
   constexpr auto largest = static_cast<detail::unsigned_of<T>>(
-      static_cast<detail::unsigned_of<T>>(-1) >> detail::has_sign<T>);
+      static_cast<detail::unsigned_of<T>>(-1) >> (detail::has_sign<T> ? 1 : 0));
   if constexpr (detail::has_sign<T>) {
     return headstart::cmp_less_equal(
                static_cast<T>(-static_cast<T>(largest) - 1), value) &&

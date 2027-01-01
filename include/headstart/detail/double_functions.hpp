@@ -65,7 +65,7 @@ template <class T>
 HEADSTART_ALWAYS_INLINE bool round_both(double lower, double upper,
                                         T &result) noexcept {
   if constexpr (mantissa_bits<T> < 53) {
-    const double step = __builtin_fabs(upper) * 0x1p-52;
+    const double step = detail::absolute(upper) * 0x1p-52;
     lower -= step;
     upper += step;
   }
@@ -93,11 +93,11 @@ template <class T>
 HEADSTART_ALWAYS_INLINE bool raise_e(double guess, triple_sum x, double error,
                                      T &result) noexcept {
   const double shifted = (guess * 0x1.71547652b82fep+8) + 0x1.8p52;
-  const auto steps = detail::raw_bits<uint64>(shifted);
+  const auto parts = detail::raw_bits<uint64>(shifted);
   const double whole = shifted - 0x1.8p52;
-  const char *row = quick_powers<void_t<T>> + (16 * (steps & 255U));
+  const char *row = quick_powers<void_t<T>> + (16 * (parts & 255U));
   const auto power =
-      detail::raw_bits<double>(detail::load_word(row + 8) + (steps << 44U));
+      detail::raw_bits<double>(detail::load_word(row + 8) + (parts << 44U));
   // This is exact: the constant has 34 bits.
   const double high = x.high - (whole * 0x1.62e42fef80000p-9);
   const double less = detail::alone(whole * 0x1.1cf79abc9e3b4p-44);
@@ -111,7 +111,7 @@ HEADSTART_ALWAYS_INLINE bool raise_e(double guess, triple_sum x, double error,
 
 template <class T>
 HEADSTART_ALWAYS_INLINE bool exp_in_doubles(T x, T &result) noexcept {
-  const double number = x;
+  const auto number = static_cast<double>(x);
   const uint64 size = detail::raw_bits<uint64>(number) << 1U;
   // From 1 / 2^54 on.
   constexpr unsigned lowest = 1023 - 54;
@@ -214,17 +214,18 @@ HEADSTART_ALWAYS_INLINE bool pow_in_doubles(double x, double y, double y_half,
   const double half = detail::upper_half(log.high);
   const double first = y_half * half;
   // This is false for a NaN, too.
-  if (!(__builtin_fabs(first) < (mantissa_bits<T> == 53 ? 512 : 64))) {
+  if (!(detail::absolute(first) < (mantissa_bits<T> == 53 ? 512 : 64))) {
     return false;
   }
-  return detail::raise_e<T>(
-      y * log.high,
-      {
-          first,
-          (y - y_half) * half,
-          y * (((log.high - half) + log.low) + log.last),
-      },
-      Large ? 0x1.44p-61 + (__builtin_fabs(y) * 0x1p-68) : 0x1.62p-61, result);
+  return detail::raise_e<T>(y * log.high,
+                            {
+                                first,
+                                (y - y_half) * half,
+                                y * (((log.high - half) + log.low) + log.last),
+                            },
+                            Large ? 0x1.44p-61 + (detail::absolute(y) * 0x1p-68)
+                                  : 0x1.62p-61,
+                            result);
 }
 
 /// sin(r) - r, where r is at most pi / 1024. It is off by 1 / 2^73.
@@ -267,23 +268,23 @@ HEADSTART_ALWAYS_INLINE bool turn_further(uint64 i, uint64 back, double_sum r,
 template <class T>
 HEADSTART_ALWAYS_INLINE bool sin_in_doubles(T x, uint64 more,
                                             T &result) noexcept {
-  const double number = x;
-  if (!(__builtin_fabs(number) < 1024)) {
+  const auto number = static_cast<double>(x);
+  if (!(detail::absolute(number) < 1024)) {
     return false;
   }
   const double shifted = (number * 0x1.45f306dc9c883p+7) + 0x1.8p52;
-  const uint64 steps = detail::raw_bits<uint64>(shifted) + (more << 8U);
+  const uint64 parts = detail::raw_bits<uint64>(shifted) + (more << 8U);
   const double whole = shifted - 0x1.8p52;
   // Every other quarter goes back.
-  const uint64 back = (steps >> 8U) & 1U;
+  const uint64 back = (parts >> 8U) & 1U;
   // The first product is exact: the constant has 35 bits.
   const bool is_known = detail::turn_further<T>(
-      ((steps ^ (0 - back)) & 255U) + back, back,
+      ((parts ^ (0 - back)) & 255U) + back, back,
       {number - (whole * 0x1.921fb54440000p-8), whole * -0x1.68c234c4c6629p-47},
       result);
   result = static_cast<T>(detail::raw_bits<double>(
       detail::raw_bits<uint64>(static_cast<double>(result)) ^
-      ((steps & 512U) << 54U)));
+      ((parts & 512U) << 54U)));
   return is_known;
 }
 

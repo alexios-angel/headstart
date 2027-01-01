@@ -34,14 +34,20 @@ template <class Keys, class Values> struct pair_rows {
   template <class Alloc>
   static constexpr bool takes =
       uses_allocator_v<Keys, Alloc> && uses_allocator_v<Values, Alloc>;
-  static constexpr bool stays_whole =
-      detail::stays_whole<Keys> && detail::stays_whole<Values> &&
-      is_nothrow_constructible_v<key_type, key_type> &&
-      detail::assigns_quietly<key_type &, key_type> &&
-      is_nothrow_constructible_v<mapped_type, mapped_type> &&
-      detail::assigns_quietly<mapped_type &, mapped_type>;
-  static constexpr bool swaps_quietly =
-      is_nothrow_swappable_v<Keys> && is_nothrow_swappable_v<Values>;
+  static constexpr bool stays_whole() noexcept {
+    return detail::stays_whole<Keys> && detail::stays_whole<Values> &&
+           is_nothrow_constructible_v<key_type, key_type> &&
+           detail::assigns_quietly<key_type &, key_type> &&
+           is_nothrow_constructible_v<mapped_type, mapped_type> &&
+           detail::assigns_quietly<mapped_type &, mapped_type>;
+  }
+  static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Keys> &&
+           is_nothrow_constructible_v<Values>;
+  }
+  static constexpr bool swaps_quietly() noexcept {
+    return is_nothrow_swappable_v<Keys> && is_nothrow_swappable_v<Values>;
+  }
 
   Keys keys;
   Values values;
@@ -171,7 +177,7 @@ public:
     mapped_container_type values;
   };
 
-  flat_pairs() = default;
+  flat_pairs() noexcept(layers::begins_quietly()) = default;
   /// Takes these keys, which may be in any order, and the value of each one.
   HEADSTART_CONSTEXPR20 flat_pairs(key_container_type keys,
                                    mapped_container_type values,
@@ -297,7 +303,7 @@ class flat_map
 public:
   using layers::layers;
   using layers::operator=;
-  flat_map() = default;
+  flat_map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_map{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_map(std::initializer_list<pair<Key, T>> values)
       : layers(values) {}
@@ -375,7 +381,7 @@ class flat_multimap
 public:
   using layers::layers;
   using layers::operator=;
-  flat_multimap() = default;
+  flat_multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   flat_multimap(std::initializer_list<pair<Key, T>> values) : layers(values) {}

@@ -2,6 +2,7 @@
 
 #include <headstart/list.hpp>
 #include <headstart/type_traits.hpp>
+#include <headstart/vector.hpp>
 
 #include <iterator>
 #include <sstream>
@@ -49,6 +50,18 @@ CONSTEXPR_20_TEST(list, of_owners) {
   all.pop_front();
   CHECK_EQ(all.size(), 2U);
   CHECK_EQ(all.back().back(), 2);
+}
+
+// A list points to itself, and a vector that grows moves it.
+CONSTEXPR_20_TEST(list, in_a_vector) {
+  hs::vector<hs::list<int>> all(2);
+  for (int i = 0; i < 9; ++i) {
+    all.push_back({i, i + 1});
+  }
+  all[0].push_back(5);
+  CHECK(all[1].begin() == all[1].end());
+  CHECK_EQ(all[0].back(), 5);
+  CHECK_EQ(all[10].back(), 9);
 }
 
 CONSTEXPR_20_TEST(list, copies_and_moves) {

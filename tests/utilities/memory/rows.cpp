@@ -223,7 +223,7 @@ TEST(memory, align_finds_the_next_place) {
 // Memory with a large alignment comes from another operator new.
 TEST(allocator, keeps_a_large_alignment) {
   struct alignas(256) wide {
-    int value;
+    int values[64];
   };
   hs::allocator<wide> memory;
   wide *place = memory.allocate(2);

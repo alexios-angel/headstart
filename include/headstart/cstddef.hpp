@@ -11,6 +11,11 @@
 /// \file
 /// Sizes, distances and bytes, as in <cstddef>.
 
+// Visual Studio warns of a second offsetof when its <stddef.h> comes later. Its
+// <initializer_list> reads that one, and is as short as a header can be there.
+#if HEADSTART_MSVC
+#include "detail/initializer_list.hpp"
+#endif
 #ifndef offsetof
 #define offsetof(type, member) __builtin_offsetof(type, member)
 #endif

@@ -60,6 +60,12 @@ inline constexpr bool knows_distance =
 
 template <class... R>
 using distance = common_type_t<ptrdiff_t, range_difference_t<R>...>;
+
+template <class Self, bool Const, class... V>
+using steps = detail_walk::stepping<
+    Self, distance<detail::maybe_const<Const, V>...>,
+    detail_product::find_strength<detail::maybe_const<Const, V>...>(),
+    level::input>;
 } // namespace detail_product
 
 /// Each combination of an element of the first range with one of each other
@@ -129,14 +135,9 @@ cartesian_product_view(R &&...) -> cartesian_product_view<views::all_t<R>...>;
 template <input_range First, class... V>
   requires view<First> && detail_packs::are_forward_views<V...>
 template <bool Const>
+// The parentheses are for Visual Studio 2022, as in zip_view.
 class cartesian_product_view<First, V...>::iterator
-    : public detail_walk::stepping<
-          iterator<Const>,
-          detail_product::distance<detail::maybe_const<Const, First>,
-                                   detail::maybe_const<Const, V>...>,
-          detail_product::find_strength<detail::maybe_const<Const, First>,
-                                        detail::maybe_const<Const, V>...>(),
-          detail::level::input> {
+    : public detail_product::steps<iterator<(Const)>, (Const), First, V...> {
   using parent = detail::maybe_const<Const, cartesian_product_view>;
   using first = detail::maybe_const<Const, First>;
   using all_places =
@@ -173,6 +174,12 @@ class cartesian_product_view<First, V...>::iterator
   template <size_t... I>
   constexpr bool is_over(index_sequence<I...> /*some*/) const {
     return ((headstart::get<I>(places_) == ranges::end(base<I>())) || ...);
+  }
+  template <size_t... I>
+  constexpr bool is_at(const iterator &other,
+                       index_sequence<I...> /*all*/) const {
+    return ((headstart::get<I>(places_) == headstart::get<I>(other.places_)) &&
+            ...);
   }
   template <size_t... I>
   constexpr bool has_empty(index_sequence<I...> /*others*/) const {
@@ -217,12 +224,16 @@ class cartesian_product_view<First, V...>::iterator
     if constexpr (I == 0) {
       at += static_cast<step>(n);
     } else if (n != 0) {
-      const auto begin = ranges::begin(base<I>());
-      const distance there = static_cast<distance>(at - begin) + n;
-      const distance rest = there % size<I>();
-      const distance round = rest < 0 ? rest + size<I>() : rest;
-      at = begin + static_cast<step>(round);
-      jump<I - 1>((there - round) / size<I>());
+      const auto from = ranges::begin(base<I>());
+      const distance count = size<I>();
+      if (count == 0) {
+        return; // Nobody can take a step in there.
+      }
+      const distance there = static_cast<distance>(at - from) + n;
+      const distance rest = there % count;
+      const distance round = rest < 0 ? rest + count : rest;
+      at = from + static_cast<step>(round);
+      jump<I - 1>((there - round) / count);
     }
   }
   /// -1 if this place comes before another one, 1 if it comes behind it, and 0
@@ -330,7 +341,7 @@ public:
                                                  const iterator &b)
     requires equality_comparable<iterator_t<first>>
   {
-    return a.places_ == b.places_;
+    return a.is_at(b, all());
   }
   [[nodiscard]] friend constexpr bool operator==(const iterator &it,
                                                  default_sentinel_t) {
@@ -340,7 +351,7 @@ public:
                                                 const iterator &b)
     requires(strength == level::random_access)
   {
-    return a.places_ < b.places_;
+    return a.order(b, all()) < 0;
   }
 #if HEADSTART_SPACESHIP
   template <same_as<iterator> It>

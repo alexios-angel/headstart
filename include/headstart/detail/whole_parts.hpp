@@ -17,30 +17,17 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-/// x < y, where both may be a NaN. In a constant
-/// GCC 10 and 11 refuse the operator.
+/// x < y, where both may be a NaN. In a constant GCC 10 and 11 refuse the
+/// operator, and for Visual Studio a NaN is less than every number and every
+/// number less than a NaN. It is right about > and >=.
 template <class T> constexpr bool is_less(T x, T y) noexcept {
 #if HEADSTART_GCC == 10 || HEADSTART_GCC == 11
   return __builtin_isless(x, y);
 #else
-  return x < y;
+  return y > x;
 #endif
 }
 
-template <class T> constexpr T absolute(T value) noexcept {
-#if !HEADSTART_MSVC
-  if constexpr (is_same_v<T, double>) {
-    return __builtin_fabs(value);
-  } else if constexpr (is_same_v<T, float>) {
-    return __builtin_fabsf(value);
-  } else if constexpr (is_same_v<T, long double>) {
-    return __builtin_fabsl(value);
-  } else
-#endif
-  {
-    return detail::is_negative(value) ? -value : value;
-  }
-}
 /// The first number with the sign of the second.
 template <class T> constexpr T with_sign_of(T value, T sign) noexcept {
 #if !HEADSTART_MSVC
@@ -358,7 +345,8 @@ template <class T> constexpr int find_kind(T value) noexcept {
 /// lerp(). Between numbers of opposite signs no step can get too large, and
 /// otherwise the last step holds the result inside.
 template <class T> constexpr T find_between(T a, T b, T part) noexcept {
-  if ((a <= 0 && b >= 0) || (a >= 0 && b <= 0)) {
+  // Not a <= 0, because a may be a NaN. See is_less().
+  if ((0 >= a && b >= 0) || (a >= 0 && 0 >= b)) {
     return (part * b) + ((1 - part) * a);
   }
   if (part == 1) {
@@ -366,9 +354,9 @@ template <class T> constexpr T find_between(T a, T b, T part) noexcept {
   }
   const T result = a + (part * (b - a));
   if ((part > 1) == (b > a)) {
-    return b < result ? result : b;
+    return detail::is_less(b, result) ? result : b;
   }
-  return result < b ? result : b;
+  return detail::is_less(result, b) ? result : b;
 }
 
 /// The digits of a text as a number: decimal, with 0x hexadecimal, and with 0
@@ -389,15 +377,19 @@ constexpr uint64 read_payload(const char *text) noexcept {
 /// A NaN with a number in its lowest bits, where they can be reached. In a
 /// constant GCC 10 can't reach them.
 template <class T> constexpr T make_nan(const char *text) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    if (HEADSTART_GCC != 10 || !__builtin_is_constant_evaluated()) {
-      constexpr uint64 quiet = uint64{1} << (mantissa_bits<T> - 2U);
-      const uint64 bits = detail::read_payload(text) & (quiet - 1);
-      return detail::put_together<T>({bits + (3 * quiet), infinite_exponent<T>},
-                                     false);
-    }
+#if HEADSTART_GCC == 10
+  if (__builtin_is_constant_evaluated()) {
+    return not_a_number<T>;
   }
-  return not_a_number<T>;
+#endif
+  if constexpr (mantissa_bits<T> <= 53) {
+    constexpr uint64 quiet = uint64{1} << (mantissa_bits<T> - 2U);
+    const uint64 bits = detail::read_payload(text) & (quiet - 1);
+    return detail::put_together<T>({bits + (3 * quiet), infinite_exponent<T>},
+                                   false);
+  } else {
+    return not_a_number<T>;
+  }
 }
 
 } // namespace detail

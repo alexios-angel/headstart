@@ -45,15 +45,16 @@ CONSTEXPR_20_TEST(string, inserts) {
   CHECK(text == "abcdg");
   text.insert(4, "xefx"sv, 1, 2).insert(0, ">"s);
   CHECK(text == ">abcdefg");
-  CHECK(text.insert(text.begin(), '<') == text.begin());
-  CHECK(text.insert(text.end(), 2, '.') == text.end() - 2);
-  CHECK(text.insert(text.begin() + 1, {'1', '2'}) == text.begin() + 1);
+  // The place that a function gives, as a number.
+  const auto number = [&](auto at) { return at - text.begin(); };
+  CHECK_EQ(number(text.insert(text.begin(), '<')), 0);
+  CHECK_EQ(number(text.insert(text.end(), 2, '.')), 9);
+  CHECK_EQ(number(text.insert(text.begin() + 1, {'1', '2'})), 1);
   CHECK(text == "<12>abcdefg..");
   const hs::vector<int> codes{65, 66};
-  CHECK(text.insert(text.end(), codes.begin(), codes.end()) == text.end() - 2);
-  CHECK(text.insert_range(text.begin(), codes) == text.begin());
-  CHECK(text.insert(text.begin(), codes.begin(), codes.begin()) ==
-        text.begin());
+  CHECK_EQ(number(text.insert(text.end(), codes.begin(), codes.end())), 13);
+  CHECK_EQ(number(text.insert_range(text.begin(), codes)), 0);
+  CHECK_EQ(number(text.insert(text.begin(), codes.begin(), codes.begin())), 0);
   CHECK(text == "AB<12>abcdefg..AB");
   text.insert(0, 1, '-');
   CHECK_EQ(text.front(), '-');
@@ -65,10 +66,11 @@ CONSTEXPR_20_TEST(string, erases) {
   CHECK(text == "01234567");
   text.erase(2, 3);
   CHECK(text == "01567");
-  CHECK(text.erase(text.begin()) == text.begin());
-  CHECK(text.erase(text.begin() + 1, text.begin() + 3) == text.begin() + 1);
+  const auto number = [&](auto at) { return at - text.begin(); };
+  CHECK_EQ(number(text.erase(text.begin())), 0);
+  CHECK_EQ(number(text.erase(text.begin() + 1, text.begin() + 3)), 1);
   CHECK(text == "17");
-  CHECK(text.erase(text.end(), text.end()) == text.end());
+  CHECK_EQ(number(text.erase(text.end(), text.end())), 2);
   text.erase();
   CHECK(text.empty());
   text = "banana";

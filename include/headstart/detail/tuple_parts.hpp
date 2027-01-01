@@ -60,7 +60,8 @@ template <size_t Index, class T> struct tuple_leaf {
       : value(static_cast<U &&>(from)..., alloc) {}
 };
 
-template <class Indices, class... T> struct tuple_parts;
+// Visual Studio looks for that word here, and not at the specialisation.
+template <class Indices, class... T> struct HEADSTART_EMPTY_BASES tuple_parts;
 template <size_t... I, class... T>
 struct tuple_parts<index_sequence<I...>, T...> : tuple_leaf<I, T>... {
   tuple_parts() = default;

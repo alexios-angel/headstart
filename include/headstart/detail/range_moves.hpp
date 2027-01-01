@@ -31,11 +31,11 @@ template <class Core> struct splitter {
     requires(Core::template fits<It>)
   constexpr subrange<It> operator()(It first, S last, Test test,
                                     By by = {}) const {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     const auto border = Core::run(detail_algorithms::enter(first),
-                                  detail_algorithms::enter(end),
+                                  detail_algorithms::enter(goal),
                                   detail_algorithms::ask<It>(test, by));
-    return {detail_algorithms::leave(border), end};
+    return {detail_algorithms::leave(border), goal};
   }
   template <forward_range R, class By = identity,
             indirect_unary_predicate<projected<iterator_t<R>, By>> Test>
@@ -65,13 +65,13 @@ struct removes {
 
   template <class It, class S, class Test>
   static constexpr subrange<It> run(It first, S last, Test test) {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     const auto left = detail::keep_others(
-        detail_algorithms::enter(first), detail_algorithms::enter(end),
+        detail_algorithms::enter(first), detail_algorithms::enter(goal),
         [&test](const auto &it) {
           return test(*detail_algorithms::leave(it));
         });
-    return {detail_algorithms::leave(left), end};
+    return {detail_algorithms::leave(left), goal};
   }
 };
 /// The same for the elements with a value.
@@ -95,11 +95,11 @@ struct unifier {
       indirect_equivalence_relation<projected<It, By>> F = ranges::equal_to>
   [[nodiscard]] constexpr subrange<It> operator()(It first, S last, F f = {},
                                                   By by = {}) const {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     const auto left = headstart::unique(detail_algorithms::enter(first),
-                                        detail_algorithms::enter(end),
+                                        detail_algorithms::enter(goal),
                                         detail_algorithms::ask<It>(f, by));
-    return {detail_algorithms::leave(left), end};
+    return {detail_algorithms::leave(left), goal};
   }
   template <forward_range R, class By = identity,
             indirect_equivalence_relation<projected<iterator_t<R>, By>> F =
@@ -116,11 +116,11 @@ struct unifier {
 struct rotator {
   template <permutable It, sentinel_for<It> S>
   constexpr subrange<It> operator()(It first, It middle, S last) const {
-    const It end = ranges::next(middle, last);
-    const auto begin = headstart::rotate(detail_algorithms::enter(first),
-                                         detail_algorithms::enter(middle),
-                                         detail_algorithms::enter(end));
-    return {detail_algorithms::leave(begin), end};
+    const It goal = ranges::next(middle, last);
+    const auto border = headstart::rotate(detail_algorithms::enter(first),
+                                          detail_algorithms::enter(middle),
+                                          detail_algorithms::enter(goal));
+    return {detail_algorithms::leave(border), goal};
   }
   template <forward_range R>
     requires permutable<iterator_t<R>>
@@ -137,15 +137,15 @@ template <bool ToFront> struct shifter {
   template <permutable It, sentinel_for<It> S>
   constexpr subrange<It> operator()(It first, S last,
                                     iter_difference_t<It> places) const {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     const auto from = detail_algorithms::enter(first);
-    const auto to = detail_algorithms::enter(end);
+    const auto to = detail_algorithms::enter(goal);
     if constexpr (ToFront) {
       const auto left = headstart::shift_left(from, to, places);
       return {first, detail_algorithms::leave(left)};
     } else {
       const auto left = headstart::shift_right(from, to, places);
-      return {detail_algorithms::leave(left), end};
+      return {detail_algorithms::leave(left), goal};
     }
   }
   template <forward_range R>

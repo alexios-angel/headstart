@@ -27,30 +27,34 @@ constexpr bool equal_parts(const tuple_parts<index_sequence<I...>, T...> &a,
 }
 /// Looks at one part of each and says whether the order is known now.
 template <class T, class U>
-constexpr bool decides(const T &a, const U &b, bool &is_less) {
-  is_less = static_cast<bool>(a < b);
-  return is_less || static_cast<bool>(b < a);
+constexpr bool decides(const T &a, const U &b, bool &is_first) {
+  is_first = static_cast<bool>(a < b);
+  return is_first || static_cast<bool>(b < a);
 }
 template <size_t... I, class... T, class... U>
 constexpr bool less_parts(const tuple_parts<index_sequence<I...>, T...> &a,
                           const tuple_parts<index_sequence<I...>, U...> &b) {
-  bool is_less = false;
+  bool is_first = false;
   static_cast<void>(
       (detail::decides(static_cast<const tuple_leaf<I, T> &>(a).value,
                        static_cast<const tuple_leaf<I, U> &>(b).value,
-                       is_less) ||
+                       is_first) ||
        ...));
-  return is_less;
+  return is_first;
 }
 } // namespace detail
 
+// What the parts have to be able to do stands in front of these two and not in
+// the type of their result. Otherwise a lambda that is the first to compare two
+// tuples doesn't find them, in C++17 with Visual Studio.
 template <class... T, class... U,
-          enable_if_t<sizeof...(T) == sizeof...(U), int> = 0>
-[[nodiscard]] constexpr auto operator==([[maybe_unused]] const tuple<T...> &a,
-                                        [[maybe_unused]] const tuple<U...> &b)
-    -> decltype((static_cast<bool>(declval<const T &>() ==
-                                   declval<const U &>()) &&
-                 ... && true)) {
+          enable_if_t<sizeof...(T) == sizeof...(U), int> = 0,
+          class Answer = decltype((static_cast<bool>(declval<const T &>() ==
+                                                     declval<const U &>()) &&
+                                   ... && true))>
+[[nodiscard]] constexpr Answer
+operator==([[maybe_unused]] const tuple<T...> &a,
+           [[maybe_unused]] const tuple<U...> &b) {
   if constexpr (sizeof...(T) == 0) {
     return true;
   } else {
@@ -58,14 +62,15 @@ template <class... T, class... U,
   }
 }
 /// The first parts that differ decide.
-template <class... T, class... U,
-          enable_if_t<sizeof...(T) == sizeof...(U), int> = 0>
-[[nodiscard]] constexpr auto operator<([[maybe_unused]] const tuple<T...> &a,
-                                       [[maybe_unused]] const tuple<U...> &b)
-    -> decltype((
+template <
+    class... T, class... U, enable_if_t<sizeof...(T) == sizeof...(U), int> = 0,
+    class Answer = decltype((
         (static_cast<bool>(declval<const T &>() < declval<const U &>()) &&
          static_cast<bool>(declval<const U &>() < declval<const T &>())) &&
-        ... && true)) {
+        ... && true))>
+[[nodiscard]] constexpr Answer
+operator<([[maybe_unused]] const tuple<T...> &a,
+          [[maybe_unused]] const tuple<U...> &b) {
   if constexpr (sizeof...(T) == 0) {
     return false;
   } else {
@@ -172,8 +177,12 @@ template <size_t... I, class... Tuples>
 struct cat_tuples<index_sequence<I...>, Tuples...> {
   static constexpr auto plan =
       detail::plan_cat<sizeof...(I), tuple_size_v<remove_cvref_t<Tuples>>...>();
-  using type = tuple<tuple_element_t<
-      plan.inner[I], remove_cvref_t<nth_type_t<plan.outer[I], Tuples...>>>...>;
+  /// The type of part number N. Visual Studio can't expand both packs at once.
+  template <size_t N>
+  using part =
+      tuple_element_t<plan.inner[N],
+                      remove_cvref_t<nth_type_t<plan.outer[N], Tuples...>>>;
+  using type = tuple<part<I>...>;
   static constexpr type make(tuple<Tuples &&...> all) {
     return type(get<plan.inner[I]>(
         get<plan.outer[I]>(static_cast<decltype(all) &&>(all)))...);

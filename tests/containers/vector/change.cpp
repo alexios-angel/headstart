@@ -26,14 +26,16 @@ CONSTEXPR_20_TEST(vector, grows_at_its_end) {
 CONSTEXPR_20_TEST(vector, inserts) {
   hs::vector<int> all{1, 5};
   const int seven = 7;
-  CHECK(all.insert(all.begin() + 1, 2) == all.begin() + 1);
-  CHECK(all.insert(all.begin() + 2, {3, 4}) == all.begin() + 2);
-  CHECK(all.insert(all.end(), seven) == all.end() - 1);
-  CHECK(all.insert(all.begin(), 2, 0) == all.begin());
+  // The place that a function gives, as a number.
+  const auto number = [&](auto at) { return at - all.begin(); };
+  CHECK_EQ(number(all.insert(all.begin() + 1, 2)), 1);
+  CHECK_EQ(number(all.insert(all.begin() + 2, {3, 4})), 2);
+  CHECK_EQ(number(all.insert(all.end(), seven)), 5);
+  CHECK_EQ(number(all.insert(all.begin(), 2, 0)), 0);
   CHECK(all == hs::vector<int>{0, 0, 1, 2, 3, 4, 5, 7});
-  CHECK(all.insert(all.begin() + 3, 0, 9) == all.begin() + 3);
-  CHECK(all.insert(all.begin() + 3, &seven, &seven) == all.begin() + 3);
-  CHECK(all.emplace(all.begin() + 7, 6) == all.begin() + 7);
+  CHECK_EQ(number(all.insert(all.begin() + 3, 0, 9)), 3);
+  CHECK_EQ(number(all.insert(all.begin() + 3, &seven, &seven)), 3);
+  CHECK_EQ(number(all.emplace(all.begin() + 7, 6)), 7);
   CHECK(all == hs::vector<int>{0, 0, 1, 2, 3, 4, 5, 6, 7});
 }
 
@@ -67,11 +69,12 @@ CONSTEXPR_20_TEST(vector, inserts_anywhere) {
 
 CONSTEXPR_20_TEST(vector, takes_away) {
   hs::vector<int> all{0, 1, 2, 3, 4, 5, 6, 7};
-  CHECK(all.erase(all.begin()) == all.begin());
-  CHECK(all.erase(all.end() - 1) == all.end());
-  CHECK(all.erase(all.begin() + 1, all.begin() + 3) == all.begin() + 1);
+  const auto number = [&](auto at) { return at - all.begin(); };
+  CHECK_EQ(number(all.erase(all.begin())), 0);
+  CHECK_EQ(number(all.erase(all.end() - 1)), 6);
+  CHECK_EQ(number(all.erase(all.begin() + 1, all.begin() + 3)), 1);
   CHECK(all == hs::vector<int>{1, 4, 5, 6});
-  CHECK(all.erase(all.begin(), all.begin()) == all.begin());
+  CHECK_EQ(number(all.erase(all.begin(), all.begin())), 0);
   CHECK_EQ(all.size(), 4U);
   CHECK_EQ(hs::erase(all, 5), 1U);
   CHECK_EQ(hs::erase_if(all, [](int i) { return i > 3; }), 2U);
@@ -117,7 +120,8 @@ CONSTEXPR_20_TEST(vector, takes_ranges) {
   hs::vector<int> all{1};
   all.append_range(numbers);
   CHECK(all == hs::vector<int>{1, 5, 6, 7});
-  CHECK(all.insert_range(all.begin() + 1, numbers) == all.begin() + 1);
+  const int *const at = all.insert_range(all.begin() + 1, numbers);
+  CHECK(at == all.begin() + 1);
   CHECK(all == hs::vector<int>{1, 5, 6, 7, 5, 6, 7});
   all.assign_range(numbers);
   CHECK(all == hs::vector<int>{5, 6, 7});
@@ -139,7 +143,8 @@ CONSTEXPR_20_TEST(vector, takes_its_own_elements) {
     all.assign(all.size() + 1, all[4]);
     CHECK_EQ(all.size(), 10U);
     all.shrink_to_fit(); // The next one goes to the end of a new block.
-    CHECK(all.emplace(all.end(), all[0]) == all.end() - 1);
+    const row *const at = all.emplace(all.end(), all[0]);
+    CHECK(at == all.end() - 1);
     CHECK(all.back() == all[9]);
     all.assign(3, all[9]);
     CHECK(all == hs::vector<row>(3, row{1}));
