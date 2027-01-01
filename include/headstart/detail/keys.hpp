@@ -77,7 +77,7 @@ public:
 protected:
   explicit constexpr pair_compare(const Less &less) : comp(less) {}
   Less comp;
-  template <class, class, class, class, class, class> friend class tree;
+  template <class, class, class, class, class> friend class tree_elements;
   template <class, class, class> friend class flat_elements;
 };
 

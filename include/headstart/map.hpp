@@ -29,23 +29,28 @@ inline namespace HEADSTART_ABI {
 /// be made, the map is as before.
 template <class Key, class T, class Less = less<Key>,
           class Alloc = allocator<pair<const Key, T>>>
-class map : public detail::map_functions<
-                detail::node_functions<
-                    detail::tree<map<Key, T, Less, Alloc>, Key,
-                                 pair<const Key, T>, Less, Alloc, false_type>>,
-                T> {
+class map
+    : public detail::map_functions<
+          detail::node_functions<
+              detail::tree<Key, pair<const Key, T>, Less, Alloc, false_type>>,
+          T> {
   using layers = detail::map_functions<
       detail::node_functions<
-          detail::tree<map, Key, pair<const Key, T>, Less, Alloc, false_type>>,
+          detail::tree<Key, pair<const Key, T>, Less, Alloc, false_type>>,
       T>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `map{a, b}` has no type.
   HEADSTART_CONSTEXPR20 map(std::initializer_list<pair<const Key, T>> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 map &
+  operator=(std::initializer_list<pair<const Key, T>> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
   using insert_return_type = detail::inserted_node<typename layers::iterator,
                                                    typename layers::node_type>;
 };
@@ -102,19 +107,24 @@ swap(map<Key, T, Less, Alloc> &a,
 /// the same key are in the order in which they came.
 template <class Key, class T, class Less = less<Key>,
           class Alloc = allocator<pair<const Key, T>>>
-class multimap : public detail::node_functions<
-                     detail::tree<multimap<Key, T, Less, Alloc>, Key,
-                                  pair<const Key, T>, Less, Alloc, true_type>> {
+class multimap
+    : public detail::node_functions<
+          detail::tree<Key, pair<const Key, T>, Less, Alloc, true_type>> {
   using layers = detail::node_functions<
-      detail::tree<multimap, Key, pair<const Key, T>, Less, Alloc, true_type>>;
+      detail::tree<Key, pair<const Key, T>, Less, Alloc, true_type>>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   multimap(std::initializer_list<pair<const Key, T>> values) : layers(values) {}
+  HEADSTART_CONSTEXPR20 multimap &
+  operator=(std::initializer_list<pair<const Key, T>> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
   using mapped_type = T;
 };
 

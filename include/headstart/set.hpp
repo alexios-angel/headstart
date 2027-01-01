@@ -25,18 +25,22 @@ inline namespace HEADSTART_ABI {
 /// An element never moves, also not when it goes to another set. If one can't
 /// be made, the set is as before.
 template <class Key, class Less = less<Key>, class Alloc = allocator<Key>>
-class set : public detail::node_functions<detail::tree<
-                set<Key, Less, Alloc>, Key, Key, Less, Alloc, false_type>> {
-  using layers = detail::node_functions<
-      detail::tree<set, Key, Key, Less, Alloc, false_type>>;
+class set : public detail::node_functions<
+                detail::tree<Key, Key, Less, Alloc, false_type>> {
+  using layers =
+      detail::node_functions<detail::tree<Key, Key, Less, Alloc, false_type>>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   set() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `set{a, b}` has no type.
   HEADSTART_CONSTEXPR20 set(std::initializer_list<Key> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 set &operator=(std::initializer_list<Key> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
   using insert_return_type = detail::inserted_node<typename layers::iterator,
                                                    typename layers::node_type>;
 };
@@ -77,19 +81,22 @@ swap(set<Key, Less, Alloc> &a,
 
 /// Values that are sorted. Equal ones are in the order in which they came.
 template <class Key, class Less = less<Key>, class Alloc = allocator<Key>>
-class multiset
-    : public detail::node_functions<detail::tree<
-          multiset<Key, Less, Alloc>, Key, Key, Less, Alloc, true_type>> {
-  using layers = detail::node_functions<
-      detail::tree<multiset, Key, Key, Less, Alloc, true_type>>;
+class multiset : public detail::node_functions<
+                     detail::tree<Key, Key, Less, Alloc, true_type>> {
+  using layers =
+      detail::node_functions<detail::tree<Key, Key, Less, Alloc, true_type>>;
 
 public:
   using layers::layers;
-  using layers::operator=;
   multiset() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `multiset{a, b}` has no type.
   HEADSTART_CONSTEXPR20 multiset(std::initializer_list<Key> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 multiset &operator=(std::initializer_list<Key> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
 };
 
 template <class It, class Less = less<detail::iter_value<It>>,

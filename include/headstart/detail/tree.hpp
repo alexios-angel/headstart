@@ -3,7 +3,7 @@
 
 #include "allocator.hpp"
 #include "arithmetic.hpp"
-#include "container.hpp"
+#include "container_layers.hpp"
 #include "from_range.hpp"
 #include "keys.hpp"
 #include "node_handle.hpp"
@@ -40,25 +40,13 @@ inline constexpr bool compares_at_once<greater<void>, T, U> =
 ///
 /// An element never moves. If one can't be made, or a comparison throws, no
 /// element is added or lost.
-template <class Self, class Key, class T, class Less, class Alloc, class Many>
-class tree : public reversible_container<
-                 Self, T, Alloc,
-                 node_iterator<tree_links,
-                               conditional_t<is_same_v<Key, T>, const T, T>>,
-                 node_iterator<tree_links, const T>> {
+template <class Key, class T, class Less, class Alloc, class Many>
+class tree_elements {
   using links = tree_links;
   using node = detail::node<links, T>;
   using traits = allocator_traits<Alloc>;
   using node_alloc = typename traits::template rebind_alloc<node>;
-  static constexpr bool is_set = is_same_v<Key, T>;
-  static constexpr bool is_unique = !Many::value;
-  using layers = reversible_container<
-      Self, T, Alloc, node_iterator<links, conditional_t<is_set, const T, T>>,
-      node_iterator<links, const T>>;
-  template <class, class, class, class, class> friend class container;
-  template <class> friend class keyed_functions;
-  template <class> friend class node_functions;
-  template <class, class, class, class, class, class> friend class tree;
+  template <class, class, class, class, class> friend class tree_elements;
   static_assert(is_same_v<typename traits::value_type, T>,
                 "the allocator is one for another type of element");
 
@@ -71,6 +59,11 @@ class tree : public reversible_container<
   };
 
 protected:
+  static constexpr bool is_set = is_same_v<Key, T>;
+  static constexpr bool is_unique = !Many::value;
+  /// Keeps a function out that needs a U of these arguments if there can't be
+  /// one. Here nobody knows, because an allocator may add some of its own.
+  template <class /*U*/, class... /*Args*/> using if_makes = int;
   /// Whether the constructor without arguments never throws. The containers
   /// say so, too, because Visual Studio 2019 doesn't always find it out.
   [[nodiscard]] static constexpr bool begins_quietly() noexcept {
@@ -82,106 +75,37 @@ protected:
       typename key_argument<is_transparent<Less>>::template type<K, Key>;
 
 public:
-  using typename layers::const_iterator;
-  using typename layers::iterator;
-  using typename layers::size_type;
+  using value_type = T;
+  using reference = T &;
+  using const_reference = const T &;
+  using iterator = node_iterator<links, conditional_t<is_set, const T, T>>;
+  using const_iterator = node_iterator<links, const T>;
+  using reverse_iterator = headstart::reverse_iterator<iterator>;
+  using const_reverse_iterator = headstart::reverse_iterator<const_iterator>;
+  using allocator_type = Alloc;
+  using size_type = typename traits::size_type;
+  using difference_type = typename traits::difference_type;
+  using pointer = typename traits::pointer;
+  using const_pointer = typename traits::const_pointer;
   using key_type = Key;
   using key_compare = Less;
   using value_compare = conditional_t<is_set, Less, pair_compare<T, Less>>;
   using node_type = conditional_t<is_set, set_node<links, T, Alloc>,
                                   map_node<links, T, Alloc>>;
 
-  /// An empty container has no memory.
   template <class A = Alloc, if_begin<Less, A> = 0>
-  HEADSTART_CONSTEXPR20 tree() noexcept(begins_quietly())
+  HEADSTART_CONSTEXPR20 tree_elements() noexcept(begins_quietly())
       : alloc_(Alloc()), less_() {}
-  explicit HEADSTART_CONSTEXPR20 tree(const Less &less,
-                                      const Alloc &alloc = Alloc())
+  HEADSTART_CONSTEXPR20 tree_elements(const Less &less, const Alloc &alloc)
       : alloc_(alloc), less_(less) {}
-  explicit HEADSTART_CONSTEXPR20 tree(const Alloc &alloc)
-      : alloc_(alloc), less_() {}
-  /// Copies of the elements from the first to the last. They may be in any
-  /// order, but it is quickest if they are sorted.
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 tree(From first, From last, const Less &less = Less(),
-                             const Alloc &alloc = Alloc())
-      : tree(less, alloc) {
-    add_from(first, last);
-  }
-  template <class From, if_reads<From> = 0>
-  HEADSTART_CONSTEXPR20 tree(From first, From last, const Alloc &alloc)
-      : tree(first, last, Less(), alloc) {}
-  HEADSTART_CONSTEXPR20 tree(std::initializer_list<T> values,
-                             const Less &less = Less(),
-                             const Alloc &alloc = Alloc())
-      : tree(values.begin(), values.end(), less, alloc) {}
-  HEADSTART_CONSTEXPR20 tree(std::initializer_list<T> values,
-                             const Alloc &alloc)
-      : tree(values.begin(), values.end(), Less(), alloc) {}
-  /// Copies of the elements of a range.
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 tree(from_range_t /*tag*/, Range &&range,
-                             const Less &less = Less(),
-                             const Alloc &alloc = Alloc())
-      : tree(less, alloc) {
-    add_from(headstart::begin(range), headstart::end(range));
-  }
-  template <class Range, if_range_of<Range, T> = 0>
-  HEADSTART_CONSTEXPR20 tree(from_range_t /*tag*/, Range &&range,
-                             const Alloc &alloc)
-      : tree(alloc) {
-    add_from(headstart::begin(range), headstart::end(range));
-  }
-
-  HEADSTART_CONSTEXPR20 tree(const tree &other)
-      : tree(other, traits::select_on_container_copy_construction(
-                        Alloc(other.alloc_))) {}
-  HEADSTART_CONSTEXPR20 tree(const tree &other,
-                             const type_identity_t<Alloc> &alloc)
-      : tree(other.less_, alloc) {
-    add_copies(other, [&](const T &value) {
-      return detail::make_node(alloc_, value);
-    });
-  }
-  /// The other container is empty afterwards.
-  HEADSTART_CONSTEXPR20
-  tree(tree &&other) noexcept(is_nothrow_constructible_v<Less, const Less &>)
+  /// The other one is empty afterwards.
+  HEADSTART_CONSTEXPR20 tree_elements(tree_elements &&other) noexcept(
+      is_nothrow_constructible_v<Less, const Less &>)
       : alloc_(static_cast<node_alloc &&>(other.alloc_)), less_(other.less_) {
     swap_nodes(other);
   }
-  HEADSTART_CONSTEXPR20 tree(tree &&other, const type_identity_t<Alloc> &alloc)
-      : tree(other.less_, alloc) {
-    if (this->shares_memory_with(other.self())) {
-      swap_nodes(other);
-    } else {
-      move_elements(other);
-    }
-  }
-  HEADSTART_CONSTEXPR20 ~tree() { clear(); }
-
-  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
-  HEADSTART_CONSTEXPR20 tree &operator=(const tree &other) {
-    return this->assign_copy(other.self());
-  }
-  HEADSTART_CONSTEXPR20 tree &
-  operator=(tree &&other) noexcept(traits::is_always_equal::value &&
-                                   detail::assigns_quietly<Less &, Less>) {
-    return this->assign_moved(other.self());
-  }
-  HEADSTART_CONSTEXPR20 Self &operator=(std::initializer_list<T> values) {
-    clear();
-    add_from(values.begin(), values.end());
-    return this->self();
-  }
-  /// Exchanges the elements of two containers without a move of any of them.
-  HEADSTART_CONSTEXPR20 void
-  swap(Self &other) noexcept(traits::is_always_equal::value &&
-                             is_nothrow_swappable_v<Less>) {
-    if constexpr (traits::propagate_on_container_swap::value) {
-      detail::swap_values(alloc_, other.alloc_);
-    }
-    swap_elements(other);
-  }
+  tree_elements(const tree_elements &) = delete;
+  tree_elements &operator=(const tree_elements &) = delete;
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
     return iterator(end_place()->child[1]);
@@ -247,8 +171,8 @@ public:
   }
   /// Moves all elements here from another container, but those whose key is
   /// here already.
-  template <class S, class L, class M>
-  HEADSTART_CONSTEXPR20 void merge(tree<S, Key, T, L, Alloc, M> &other) {
+  template <class L, class M>
+  HEADSTART_CONSTEXPR20 void merge(tree_elements<Key, T, L, Alloc, M> &other) {
     HEADSTART_EXPECT(alloc_ == other.alloc_,
                      "merge() of containers with different allocators");
     if (&other.end_ == &end_) {
@@ -264,8 +188,8 @@ public:
       }
     }
   }
-  template <class S, class L, class M>
-  HEADSTART_CONSTEXPR20 void merge(tree<S, Key, T, L, Alloc, M> &&other) {
+  template <class L, class M>
+  HEADSTART_CONSTEXPR20 void merge(tree_elements<Key, T, L, Alloc, M> &&other) {
     merge(other);
   }
 
@@ -337,7 +261,6 @@ protected:
     return {iterator(put(at, made)), true};
   }
 
-private:
   /// The end as a place, also for a function that only reads. Nobody gets a way
   /// to change it: an iterator that reads has no other.
   [[nodiscard]] HEADSTART_CONSTEXPR20 links *end_place() const noexcept {
@@ -595,22 +518,23 @@ private:
     }
   }
 
-  // For the layers below.
+  // For the layers above.
   HEADSTART_CONSTEXPR20 void give_back() noexcept { clear(); }
-  HEADSTART_CONSTEXPR20 void swap_nodes(tree &other) noexcept {
+  HEADSTART_CONSTEXPR20 void swap_nodes(tree_elements &other) noexcept {
     detail::swap_trees(*end_place(), *other.end_place());
     detail::swap_values(size_, other.size_);
   }
-  HEADSTART_CONSTEXPR20 void swap_elements(tree &other) {
+  HEADSTART_CONSTEXPR20 void swap_elements(tree_elements &other) {
     detail::swap_values(less_, other.less_);
     swap_nodes(other);
   }
-  HEADSTART_CONSTEXPR20 void copy_elements(const tree &other) {
-    tree made(other, this->get_allocator());
+  HEADSTART_CONSTEXPR20 void copy_elements(const tree_elements &other) {
+    owning<tree_elements> made(other.less_, Alloc(alloc_));
+    made.copy_nodes(other);
     swap_elements(made);
   }
-  HEADSTART_CONSTEXPR20 void move_elements(tree &other) {
-    tree made(other.less_, this->get_allocator());
+  HEADSTART_CONSTEXPR20 void move_elements(tree_elements &other) {
+    owning<tree_elements> made(other.less_, Alloc(alloc_));
     made.add_copies(other, [&](T &value) {
       if constexpr (is_set || __is_constructible(T, T)) {
         return detail::make_node(alloc_, static_cast<T &&>(value));
@@ -623,6 +547,12 @@ private:
     });
     other.clear();
     swap_elements(made);
+  }
+  /// Fills this container, which is empty, with copies of another one.
+  HEADSTART_CONSTEXPR20 void copy_nodes(const tree_elements &other) {
+    add_copies(other, [&](const T &value) {
+      return detail::make_node(alloc_, value);
+    });
   }
   /// Fills this container, which is empty, with a node for each one of another,
   /// in the same place. So there is nothing to compare. `make` makes a node.
@@ -650,6 +580,98 @@ private:
   size_type size_ = 0;
   HEADSTART_NO_UNIQUE_ADDRESS node_alloc alloc_;
   HEADSTART_NO_UNIQUE_ADDRESS Less less_;
+};
+
+/// The layer above container_functions for them: they come and go.
+template <class Key, class T, class Less, class Alloc, class Many>
+class tree
+    : public container_functions<tree_elements<Key, T, Less, Alloc, Many>,
+                                 true> {
+  using elements = tree_elements<Key, T, Less, Alloc, Many>;
+  using base = container_functions<elements, true>;
+  using traits = allocator_traits<Alloc>;
+
+public:
+  /// An empty container has no memory.
+  template <class A = Alloc, if_begin<Less, A> = 0>
+  HEADSTART_CONSTEXPR20 tree() noexcept(base::begins_quietly()) : base{} {}
+  explicit HEADSTART_CONSTEXPR20 tree(const Less &less,
+                                      const Alloc &alloc = Alloc())
+      : base{{less, alloc}} {}
+  explicit HEADSTART_CONSTEXPR20 tree(const Alloc &alloc)
+      : base{{Less(), alloc}} {}
+  /// Copies of the elements from the first to the last. They may be in any
+  /// order, but it is quickest if they are sorted.
+  template <class From, if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 tree(From first, From last, const Less &less = Less(),
+                             const Alloc &alloc = Alloc())
+      : tree(less, alloc) {
+    this->add_from(first, last);
+  }
+  template <class From, if_reads<From> = 0>
+  HEADSTART_CONSTEXPR20 tree(From first, From last, const Alloc &alloc)
+      : tree(first, last, Less(), alloc) {}
+  HEADSTART_CONSTEXPR20 tree(std::initializer_list<T> values,
+                             const Less &less = Less(),
+                             const Alloc &alloc = Alloc())
+      : tree(values.begin(), values.end(), less, alloc) {}
+  HEADSTART_CONSTEXPR20 tree(std::initializer_list<T> values,
+                             const Alloc &alloc)
+      : tree(values.begin(), values.end(), Less(), alloc) {}
+  /// Copies of the elements of a range.
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 tree(from_range_t /*tag*/, Range &&range,
+                             const Less &less = Less(),
+                             const Alloc &alloc = Alloc())
+      : tree(less, alloc) {
+    this->add_from(headstart::begin(range), headstart::end(range));
+  }
+  template <class Range, if_range_of<Range, T> = 0>
+  HEADSTART_CONSTEXPR20 tree(from_range_t /*tag*/, Range &&range,
+                             const Alloc &alloc)
+      : tree(alloc) {
+    this->add_from(headstart::begin(range), headstart::end(range));
+  }
+
+  HEADSTART_CONSTEXPR20 tree(const tree &other)
+      : tree(other, traits::select_on_container_copy_construction(
+                        other.get_allocator())) {}
+  HEADSTART_CONSTEXPR20 tree(const tree &other,
+                             const type_identity_t<Alloc> &alloc)
+      : tree(other.less_, alloc) {
+    this->copy_nodes(other);
+  }
+  /// The other container is empty afterwards.
+  HEADSTART_CONSTEXPR20
+  tree(tree &&other) noexcept(is_nothrow_constructible_v<Less, const Less &>)
+      : base{{static_cast<elements &&>(other)}} {}
+  HEADSTART_CONSTEXPR20 tree(tree &&other, const type_identity_t<Alloc> &alloc)
+      : tree(other.less_, alloc) {
+    if (detail::share_memory(this->alloc_, other.alloc_)) {
+      this->swap_nodes(other);
+    } else {
+      this->move_elements(other);
+    }
+  }
+  HEADSTART_CONSTEXPR20 ~tree() { this->clear(); }
+
+  // NOLINTNEXTLINE(bugprone-unhandled-self-assignment): assign_copy() sees it.
+  HEADSTART_CONSTEXPR20 tree &operator=(const tree &other) {
+    this->assign_copy(other);
+    return *this;
+  }
+  HEADSTART_CONSTEXPR20 tree &
+  operator=(tree &&other) noexcept(traits::is_always_equal::value &&
+                                   detail::assigns_quietly<Less &, Less>) {
+    this->assign_moved(other);
+    return *this;
+  }
+  /// Exchanges the elements of two containers without a move of any of them.
+  HEADSTART_CONSTEXPR20 void
+  swap(tree &other) noexcept(traits::is_always_equal::value &&
+                             is_nothrow_swappable_v<Less>) {
+    base::swap(other);
+  }
 };
 
 } // namespace detail
