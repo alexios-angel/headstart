@@ -104,14 +104,15 @@ void stacks_are_given_back() {
 }
 
 /// Tells Linux to have no memory for mprotect() from now on, with the filter of
-/// seccomp(2). QEMU doesn't know it.
+/// seccomp(2). QEMU doesn't know it. On other processors this asks nothing: for
+/// a number like -1, which no call has, Linux for ARM ends the program.
 bool refuses_gaps() {
 #if defined(__x86_64__)
   constexpr int prctl = 157;
 #elif defined(__aarch64__)
   constexpr int prctl = 167;
 #else
-  constexpr int prctl = -1;
+  constexpr int prctl = 0;
 #endif
   struct step {
     unsigned short code;
@@ -127,7 +128,7 @@ bool refuses_gaps() {
     unsigned short count;
     const step *first;
   } filter = {4, steps};
-  return sys::call(prctl, 38, 1, 0, 0, 0) == 0 &&
+  return prctl != 0 && sys::call(prctl, 38, 1, 0, 0, 0) == 0 &&
          sys::call(prctl, 22, 2, &filter) == 0;
 }
 /// Without what is below its stack, a thread doesn't begin.
