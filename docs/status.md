@@ -100,6 +100,6 @@ These are the others:
 
 - **GCC 13 can't let the strings and vectors of an array grow in a constant** if the array began
   empty. [The list of what isn't constexpr](not-constexpr.md) shows a way around it.
-- **`tan`, `asinh`, `tgamma` and 9 other functions of `<cmath>` are slow at run time.** They need 3
+- **`tan`, `asin`, `tgamma` and 6 other functions of `<cmath>` are slow at run time.** They need 3
   to 22 microseconds, 150 times as long as in a C library and more. [This
   table](design/0007-mathematics.md) shows each of them.

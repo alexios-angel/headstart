@@ -57,8 +57,8 @@ rounding, which makes exact again what was exact.
 ### The quick ways
 
 The exact way takes 0.6 to 23 microseconds. So these functions of a `float` or `double` have quicker
-ones in front of it: `exp` and `log` and their relatives, `sin`, `cos`, `pow`, `cbrt` and `hypot`. Each
-knows how far off it can be.
+ones in front of it: `exp` and `log` and their relatives, all hyperbolic functions, `sin`, `cos`, `pow`,
+`cbrt` and `hypot`. Each knows how far off it can be.
 If every number within that distance rounds to the same result, that is the right one, and else the
 next way has to decide (Ziv).
 
@@ -84,6 +84,8 @@ How many of 1,000,000 random numbers a way passes on to the next one:
 | `pow` | 0.01 to 20 | 9,000 | 39 to 47 |
 | `cbrt` | -100 to 100 | | 1 to 2 |
 | `hypot` | -100 to 100 | 0 | |
+| `asinh` `acosh` | -100 to 100, 1 to 1,000 | 16 to 35 | 0 |
+| `atanh` | -1 to 1 | | 0 |
 | `sin` `cos` | -100 to 100 | 16,500 to 16,900 | 37 to 63 |
 
 Both quick ways have the same ideas and the same three tables:
@@ -98,6 +100,7 @@ Both quick ways have the same ideas and the same three tables:
   is off by less than 1 / 2^65 of the result.
   `log2` and `log10` multiply that by a constant of two doubles, and `log1p` keeps what 1 + x rounds
   away.
+  `asinh`, `acosh` and `atanh` are the logarithm of a sum or a quotient.
 - **Roots.** What a rounded square root lacks is in x - root^2, which is exact. `cbrt` starts with a third
   of the bits of x, which has a third of its exponent. A polynomial makes 23 right bits of that, and a
   short series the rest. Off by less than 1 / 2^73 of the result.
@@ -127,13 +130,12 @@ and else the next way has to decide.
 
 ### What has no quick way yet
 
-12 functions work out the exact result each time, and so do all functions of
+Nine functions work out the exact result each time, and so do all functions of
 a `long double`. This is the time for one random `double`, with GCC 16 and clang 23 on an AMD EPYC
 9R14, beside glibc 2.39:
 
 | | ours | glibc |
 |---|---|---|
-| `asinh` `acosh` `atanh` | 3.2 to 4.4 µs | 0.007 to 0.010 µs |
 | `tan` `asin` `acos` `atan` `atan2` | 4.3 to 7.0 µs | 0.006 to 0.013 µs |
 | `erf` `erfc` | 9.6 to 11.4 µs | 0.012 to 0.013 µs |
 | `tgamma` `lgamma` | 10.9 to 14.0 µs | 0.010 to 0.068 µs |

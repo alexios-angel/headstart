@@ -448,49 +448,89 @@ template <class T> constexpr T find_tanh(T x) noexcept {
              : detail::find_odd(tanh_formula(), x);
 }
 
+/// ln(more + less), where less.low isn't known that early, and needs no more
+/// than a few bits.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+fast_logarithm_of_sum(Double more, Double less, Double low) noexcept {
+  const auto sum = detail::add_less(more, less);
+  const auto log = detail::fast_logarithm<true>(detail::make_quick(sum.high));
+  return {log.high, log.low + ((sum.low + low) / sum.high), log.error};
+}
 /// ln(x + sqrt(x^2 + 1)), written so that small numbers stay exact.
-template <class T> constexpr T find_asinh(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return x;
+struct asinh_formula {
+  template <class Number>
+  constexpr Number operator()(const Number &size) const noexcept {
+    const auto square = size * size;
+    return detail::logarithm_of_one_plus(
+        size + (square / (detail::square_root(square + 1) + 1)));
   }
-  constexpr auto one = wide_one<words_for<T>>;
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto square = size * size;
-  const auto root = detail::square_root(square + one);
-  auto result = detail::logarithm_of_one_plus(size + square / (root + one));
-  result.negative = x < 0;
-  return detail::nearest<T>(result);
+};
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_asinh(Double size) noexcept {
+  if (!(size < 0x1p+500)) {
+    return hopeless<Double>;
+  }
+  const auto root = detail::root_of_sum<Double>(
+      size, 1, -0.0, detail::rough_root((size * size) + 1));
+  return detail::fast_logarithm_of_sum(root.high, size, root.low);
+}
+template <class T> constexpr T find_asinh(T x) noexcept {
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(
+                     detail::fast_asinh(detail::as_double(detail::absolute(x))),
+                     result)
+             ? detail::with_sign_of(result, x)
+             : detail::find_rare_odd(asinh_formula(), x);
+}
+struct acosh_formula {
+  template <class Number>
+  constexpr Number operator()(const Number &number) const noexcept {
+    const auto more = number + -1;
+    return detail::logarithm_of_one_plus(
+        more + detail::square_root(more * (more + 2)));
+  }
+};
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_acosh(Double x) noexcept {
+  // Closer to 1 the root has less right bits.
+  if (!(x > 0x1.004p+0 && x < 0x1p+500)) {
+    return hopeless<Double>;
+  }
+  const auto root =
+      detail::root_of_sum<Double>(x, -1, -0.0, detail::rough_root((x * x) - 1));
+  return detail::fast_logarithm_of_sum(x, root.high, root.low);
 }
 template <class T> constexpr T find_acosh(T x) noexcept {
+  T result{};
+  if (detail::has_first_way<T>() &&
+      detail::round_quickly(detail::fast_acosh(detail::as_double(x)), result)) {
+    return result;
+  }
   if (detail::is_less(x, T(1))) {
     return not_a_number<T>;
   }
-  if (x == 1 || !detail::is_finite(x)) {
-    return x == 1 ? T(0) : x;
+  if (x == 1) {
+    return 0;
   }
-  constexpr int words = words_for<T>;
-  const auto more = detail::widen<words>(x) - wide_one<words>;
-  const auto root =
-      detail::square_root(more * (more + detail::make_wide<words>(2)));
-  return detail::nearest<T>(detail::logarithm_of_one_plus(more + root));
+  return detail::is_finite(x) ? detail::find_nearest(acosh_formula(), x) : x;
 }
+struct atanh_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &size) const noexcept {
+    return detail::halve(
+        detail::logarithm_of_one_plus((size + size) / (-size + 1)));
+  }
+};
 template <class T> constexpr T find_atanh(T x) noexcept {
   const T size = detail::absolute(x);
-  if (detail::is_less(T(1), size)) {
-    return not_a_number<T>;
-  }
   if (size == 1) {
     return detail::overflow<T>(true, x < 0);
   }
-  if (x == 0 || detail::is_nan(x)) {
-    return x;
-  }
-  const auto wide = detail::widen<words_for<T>>(size);
-  auto result = detail::logarithm_of_one_plus(wide * 2 /
-                                              (wide_one<words_for<T>> - wide)) /
-                2;
-  result.negative = x < 0;
-  return detail::nearest<T>(result);
+  return detail::is_less(T(1), size) ? not_a_number<T>
+                                     : detail::find_odd(atanh_formula(), x);
 }
 
 } // namespace detail
