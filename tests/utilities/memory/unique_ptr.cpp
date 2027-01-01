@@ -136,6 +136,13 @@ CONSTEXPR_20_TEST(unique_ptr, owns_arrays) {
   text[1] = 'x';
   CHECK_EQ(text[1], 'x');
 }
+struct made_explicitly {
+  int value = 4;
+  explicit made_explicitly() {} // NOLINT(modernize-use-equals-default)
+};
+TEST(unique_ptr, makes_arrays_with_an_explicit_constructor) {
+  CHECK_EQ(hs::make_unique<made_explicitly[]>(2)[1].value, 4);
+}
 
 CONSTEXPR_20_TEST(unique_ptr, is_compared_like_its_pointer) {
   int numbers[2] = {};

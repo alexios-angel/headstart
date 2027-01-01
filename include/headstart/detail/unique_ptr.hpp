@@ -316,7 +316,16 @@ template <class T, class... Args, enable_if_t<!is_array_v<T>, int> = 0>
 /// Makes this many objects of nothing. Numbers are 0.
 template <class T, enable_if_t<is_unbounded_array_v<T>, int> = 0>
 [[nodiscard]] HEADSTART_CONSTEXPR20 unique_ptr<T> make_unique(size_t count) {
-  return unique_ptr<T>(new remove_extent_t<T>[count]());
+  using element = remove_extent_t<T>;
+#if HEADSTART_MSVC && HEADSTART_CONCEPTS
+  // There only {} is a constant. It can't call an explicit constructor.
+  if constexpr (requires(void (&take)(const element &)) { take({}); }) {
+    return unique_ptr<T>(new element[count]{});
+  } else
+#endif
+  {
+    return unique_ptr<T>(new element[count]());
+  }
 }
 template <class T, class... Args, enable_if_t<is_bounded_array_v<T>, int> = 0>
 void make_unique(Args &&...) = delete;
