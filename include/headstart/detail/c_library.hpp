@@ -12,7 +12,16 @@
 /// in the buffer of the standard output. For these Headstart calls the function
 /// of that library. start.hpp has the same ones for a program without it.
 
-#if !HEADSTART_MSVC
+#if HEADSTART_MSVC
+/// Stands before our declaration of a function of C. A program may read the
+/// header of C after it, which says if the function comes from a DLL, and it is
+/// an error if ours doesn't.
+#ifdef _DLL
+#define HEADSTART_C_FUNCTION extern "C" __declspec(dllimport)
+#else
+#define HEADSTART_C_FUNCTION extern "C"
+#endif
+#else
 #define HEADSTART_AS_TEXT_2(name) #name
 #define HEADSTART_AS_TEXT(name) HEADSTART_AS_TEXT_2(name)
 /// The name that a function of C has for the linker. Our declaration of it gets

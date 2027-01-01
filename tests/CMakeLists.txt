@@ -194,7 +194,8 @@ foreach(folder IN LISTS folders)
   endif()
 endforeach()
 
-# Each header has to compile alone, and twice in one file.
+# Each header has to compile alone, and twice in one file. All of them together
+# have to come before the headers of C, too.
 file(GLOB headers CONFIGURE_DEPENDS RELATIVE ${PROJECT_SOURCE_DIR}/include
      ${PROJECT_SOURCE_DIR}/include/headstart/*.hpp)
 set(sources)
@@ -204,6 +205,6 @@ foreach(header IN LISTS headers)
   file(GENERATE OUTPUT ${source} CONTENT "#include <${header}>\n#include <${header}>\n")
   list(APPEND sources ${source})
 endforeach()
-add_library(headers-alone OBJECT ${sources})
+add_library(headers-alone OBJECT ${sources} before_c.cpp)
 target_link_libraries(headers-alone PRIVATE headstart)
 set_warnings(headers-alone)

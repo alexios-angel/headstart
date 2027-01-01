@@ -21,7 +21,7 @@ inline namespace HEADSTART_ABI {
 /// It isn't constexpr: clang would call it for both texts in
 /// `good ? puts("yes") : puts("no")`.
 #if HEADSTART_MSVC
-extern "C" int puts(const char *text);
+HEADSTART_C_FUNCTION int __cdecl puts(const char *text);
 #else
 int puts(const char *text) HEADSTART_FROM_C(puts);
 #endif
