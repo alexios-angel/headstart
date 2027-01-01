@@ -10,6 +10,7 @@ in the way. A test notices when one of them becomes possible.
 | `<` and `<=>` with a NaN, and what uses them, such as `partial_order` | GCC 10 and 11 | they refuse every such comparison in a constant but `==` and `!=` |
 | `fdim` and `lerp` of `long double`, if the result has to be rounded | PowerPC | GCC refuses every sum of its two doubles in a constant that isn't exact |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
+| `format` of a pointer that isn't null | everywhere | the same |
 | changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
 | changing a container that a function takes by value, and so making a flat container of whole containers, as in `flat_set(keys)` | clang 11 | it ends the container as it was handed over, not as it became; a reference works, and a flat container can be made of a list or a range. The same goes for a view of a temporary, such as `vector<int>{1, 2, 3} \| views::reverse` |
 | `shared_from_this()` | GCC 11 and 12, clang 11 | they refuse to read a `mutable` member, also of an object that the constant has made |

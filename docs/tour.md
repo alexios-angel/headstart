@@ -123,6 +123,58 @@ The answer is 42
 26 letters
 ```
 
+## Text with values in it
+
+`format` puts values into the braces of a text. If the text doesn't fit the values, that is an error
+while compiling. `format_to` writes into memory that is there already, and does so in a constant of
+C++17, too. A type of your own needs a `formatter`.
+
+```cpp
+#include <cstdio>
+#include <headstart/format.hpp>
+
+namespace hs = headstart;
+
+struct point {
+  int x;
+  int y;
+};
+// What a field says, such as the + of "{:+}", goes to both numbers.
+template <> struct headstart::formatter<point> : headstart::formatter<int> {
+  template <class Context> constexpr auto format(point p, Context &to) const {
+    to.advance_to(hs::format_to(to.out(), "("));
+    to.advance_to(hs::formatter<int>::format(p.x, to));
+    to.advance_to(hs::format_to(to.out(), ", "));
+    to.advance_to(hs::formatter<int>::format(p.y, to));
+    return hs::format_to(to.out(), ")");
+  }
+};
+
+static_assert(hs::format("{:>5}", 42) == "   42");
+
+int main() {
+  std::puts(hs::format("{} of {} are {:.1f} %", 3, "eight", 37.5).c_str());
+  std::puts(hs::format("{:>6}|{:<6}|{:^6}|{:06}", 42, 42, 42, 42).c_str());
+  std::puts(hs::format("{0:#x} {0:#b} {1:?}", 10, "a\tb").c_str());
+  std::puts(hs::format("{} {:+}", point{3, -4}, point{3, -4}).c_str());
+
+  char text[20];
+  *hs::format_to(text, "{:e}", 1234.5) = '\0'; // no memory from the heap
+  std::puts(text);
+}
+```
+
+```text
+3 of eight are 37.5 %
+    42|42    |  42  |000042
+0xa 0b1010 "a\tb"
+(3, -4) (+3, -4)
+1.234500e+03
+```
+
+A text that is only known while the program runs goes through `dynamic_format(text)`. Before C++20
+every text is checked only then, unless it is in a constant. A wrong one throws a `format_error`.
+
 ## Containers
 
 They have the names and the rules that you know. `vector` is the one to begin with. `map` and `set`

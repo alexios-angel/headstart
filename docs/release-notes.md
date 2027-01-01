@@ -1,5 +1,14 @@
 # Release notes
 
+## Not released yet
+
+- `<format>` is there. A text that doesn't fit its values is an error while compiling, from C++20 on.
+  `format` works in a constant of C++20, and `format_to` in one of C++17.
+  - It writes numbers, `bool`, characters, texts, pointers, and every type with a `formatter` of its
+    own. Ranges, pairs and tuples have to wait.
+  - A `long double` is written with the digits of a `double`, because `to_chars` can't write more yet.
+  - There are no locales. `"{:L}"` stands for the locale "C".
+
 ## 0.1.0
 
 The first version. [status.md](status.md) lists what it has.
