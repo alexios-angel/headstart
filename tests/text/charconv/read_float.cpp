@@ -45,8 +45,7 @@ constexpr void read_all(const known<T> (&all)[Count]) {
     CHECK(result.ec == one.error);
     CHECK_EQ(value, one.value);
     // Zero has a sign, too.
-    CHECK_EQ(__builtin_copysign(1.0, static_cast<double>(value)),
-             __builtin_copysign(1.0, static_cast<double>(one.value)));
+    CHECK_EQ(hs::signbit(value), hs::signbit(one.value));
   }
 }
 
