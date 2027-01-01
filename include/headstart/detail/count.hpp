@@ -1,8 +1,12 @@
 #ifndef HEADSTART_DETAIL_COUNT_HPP
 #define HEADSTART_DETAIL_COUNT_HPP
 
-#include "../arch/msvc.hpp"
 #include "core.hpp"
+
+// Others have the builtins that it makes, and needn't even read it.
+#if HEADSTART_MSVC
+#include "../arch/msvc.hpp"
+#endif
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
