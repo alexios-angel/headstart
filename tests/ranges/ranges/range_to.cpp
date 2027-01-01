@@ -161,6 +161,24 @@ struct total {
     }
   }
 };
+#if HEADSTART_EXCEPTIONS
+template <class C> bool is_too_short_for(long long count) {
+  try {
+    static_cast<void>(views::iota(0LL, count) | hs::ranges::to<C>());
+  } catch (const hs::length_error &) {
+    return true;
+  }
+  return false;
+}
+/// A size_t with 32 bits can't say how many these are. It would say 3.
+TEST(ranges, to_refuses_more_than_a_container_can_have) {
+  constexpr long long many = (1LL << 62) + 3;
+  CHECK(is_too_short_for<hs::vector<long long>>(many));
+  CHECK(is_too_short_for<hs::deque<long long>>(many));
+  CHECK(!is_too_short_for<hs::vector<long long>>(3));
+}
+#endif
+
 CONSTEXPR_TEST(ranges, to_makes_other_classes) {
   const int numbers[] = {1, 2, 3};
   CHECK_EQ((numbers | hs::ranges::to<total>()).sum, 6);

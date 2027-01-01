@@ -2,9 +2,10 @@
 
 ## Not released yet
 
-**Update if your program gives `views::take` a number that comes from outside.** 0.1.0 and 0.1.1 have one
-mistake there that can damage the memory of a program. This version mends it and changes nothing else.
-Take the new headers and compile your whole program again. Your own code can stay as it is.
+**Update if your program gives `views::take` or, on a system with 32 bits, `views::iota` a number that
+comes from outside.** 0.1.0 and 0.1.1 have two mistakes there that can damage the memory of a program.
+This version mends them and changes nothing else. Take the new headers and compile your whole program
+again. Your own code can stay as it is.
 
 - **`views::take` can say a size that is too small.** You are hit only if all of this is true:
   - The range says its size in fewer than 64 bits. That is so for `views::iota` of `int` numbers with
@@ -12,11 +13,18 @@ Take the new headers and compile your whole program again. Your own code can sta
     with a function such as `uint16_t size()`. Containers, `span` and texts are safe.
   - The number that you give to `views::take` can be larger than that type can hold, such as 2^32 + 5.
   - You make room for `size()` elements and then copy all of them. `ranges::to` and containers that are
-    made from a range are safe.
+    made from a range don't ask for that size.
 
   The loop is right and shows all 10 elements, but `size()` says 5, so the copy ends behind your memory.
   Until you update, limit the number first, as in `views::take(min(limit, 1000LL))`.
 - `views::drop` says a size that is too large in the same case: 5, where no element is left.
+- **On a system with 32 bits, a `vector` can take too little memory for a long row of numbers.** Systems
+  with 64 bits are safe. You are hit if you make a `vector` from a range or from two iterators, as in
+  `views::iota(0LL, count) | ranges::to<hs::vector>()`, if `count` has 64 bits and comes from outside,
+  and if it can be 2^32 or more. Then the elements are written behind the memory of the `vector`. What
+  has a `vector` inside, such as `flat_set` and `priority_queue`, is hit as well. A `deque` only gets too
+  few elements. All of them throw a `length_error` now. Until you update, look first whether `count` is
+  small enough.
 
 ## 0.1.1
 

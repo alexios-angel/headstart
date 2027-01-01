@@ -186,18 +186,21 @@ template <class Alloc, class T> struct growing_row {
   }
 };
 
-/// How many elements there are up to the end, which may have another type.
+/// How many elements there are up to the end, which may have another type. On a
+/// system with 32 bits a row of 64-bit numbers can have more than a size_t can
+/// say. Then this is the largest one, and every container refuses so many.
 template <class It, class End>
 [[nodiscard]] constexpr size_t count_between(It first, End last) {
+  constexpr auto most = static_cast<size_t>(-1);
+  unsigned long long count = 0;
   if constexpr (is_same_v<It, End>) {
-    return static_cast<size_t>(headstart::distance(first, last));
+    count = static_cast<unsigned long long>(headstart::distance(first, last));
   } else {
-    size_t count = 0;
     for (; first != last; ++first) {
       ++count;
     }
-    return count;
   }
+  return count < most ? static_cast<size_t>(count) : most;
 }
 
 /// An element that is made before it gets its place, because its arguments may
