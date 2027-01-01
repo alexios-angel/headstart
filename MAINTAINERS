@@ -438,3 +438,10 @@ M:	Alexios Angel
 S:	Growing
 F:	include/headstart/thread.hpp
 T:	tests/threads/thread
+
+FORMAT
+M:	Alexios Angel
+S:	Growing
+F:	include/headstart/detail/format_*.hpp
+F:	include/headstart/detail/unicode_tables.hpp
+T:	tests/text/format
