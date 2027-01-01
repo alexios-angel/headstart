@@ -4,6 +4,10 @@
 
 namespace {
 
+// MSVC can't read a null pointer of these types in a constant, unless it's one.
+constexpr void *nowhere = nullptr;
+constexpr const void *nothing = nullptr;
+
 int somewhere = 0;
 template <bool IsNull> struct write_a_place {
   constexpr void operator()() const {
@@ -16,8 +20,12 @@ template <bool IsNull> struct write_a_place {
 
 CONSTEXPR_TEST(format, null_pointer) {
   CHECK_EQ(say::with("{} {:p} {:P}", nullptr, nullptr, nullptr), "0x0 0x0 0X0");
-  CHECK_EQ(say::with("{}", static_cast<void *>(nullptr)), "0x0");
-  CHECK_EQ(say::with("{}", static_cast<const void *>(nullptr)), "0x0");
+  CHECK_EQ(say::with("{} {:p}", nowhere, nothing), "0x0 0x0");
+}
+TEST(format, null_pointer_from_a_program) {
+  void *const changeable = nullptr;
+  const void *const pointer = nullptr;
+  CHECK_EQ(hs::format("{} {:p}", changeable, pointer), "0x0 0x0");
 }
 
 CONSTEXPR_TEST(format, pointer_in_a_field) {

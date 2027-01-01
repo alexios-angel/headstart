@@ -4,7 +4,9 @@
 CONSTEXPR_TEST(format, text_in_quotes) {
   CHECK_EQ(say::with("{:?}", "hello"), "\"hello\"");
   CHECK_EQ(say::with("{:?}", ""), "\"\"");
-  CHECK_EQ(say::with("{:?}", "a\tb\nc\rd\"e\\f'g"), R"("a\tb\nc\rd\"e\\f'g")");
+  // In the macro itself MSVC would take a " in a raw text for its end.
+  const char *const expected = R"("a\tb\nc\rd\"e\\f'g")";
+  CHECK_EQ(say::with("{:?}", "a\tb\nc\rd\"e\\f'g"), expected);
 }
 
 CONSTEXPR_TEST(format, character_in_quotes) {
@@ -32,9 +34,12 @@ CONSTEXPR_TEST(format, accent_without_a_letter) {
 }
 
 CONSTEXPR_TEST(format, broken_characters) {
-  CHECK_EQ(say::with("{:?}", "\xc3("), R"("\x{c3}(")");
-  CHECK_EQ(say::with("{:?}", "\xf0\x9f\x98"), R"("\x{f0}\x{9f}\x{98}")");
-  CHECK_EQ(say::with("{:?}", "\xed\xa0\x80"), R"("\x{ed}\x{a0}\x{80}")");
+  const char *const one = R"("\x{c3}(")";
+  const char *const three = R"("\x{f0}\x{9f}\x{98}")";
+  const char *const half_a_pair = R"("\x{ed}\x{a0}\x{80}")";
+  CHECK_EQ(say::with("{:?}", "\xc3("), one);
+  CHECK_EQ(say::with("{:?}", "\xf0\x9f\x98"), three);
+  CHECK_EQ(say::with("{:?}", "\xed\xa0\x80"), half_a_pair);
   CHECK_EQ(say::with("{:?}", "a\xcc\x81\x80\xcc\x81"),
            "\"a\xcc\x81\\x{80}\\u{301}\"");
 }

@@ -10,10 +10,10 @@ CONSTEXPR_TEST(format, formatted_size) {
 }
 
 // The size of an array can come from it, since a constant knows it.
-constexpr hs::size_t length = hs::formatted_size("{}/{}", 3, 4);
+constexpr hs::size_t fraction_size = hs::formatted_size("{}/{}", 3, 4);
 CONSTEXPR_TEST(format, array_that_fits) {
-  char text[length]{};
+  char text[fraction_size]{};
   char *const first = text;
   hs::format_to(first, "{}/{}", 3, 4);
-  CHECK_EQ(hs::string_view(text, length), "3/4");
+  CHECK_EQ(hs::string_view(text, fraction_size), "3/4");
 }

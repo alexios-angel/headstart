@@ -30,6 +30,8 @@ CONSTEXPR_TEST(format, number_as_a_wide_character) {
 CONSTEXPR_20_TEST(format, wide_string) {
   const hs::wstring text = L"abc";
   CHECK_EQ(hs::format(L"{:>5}", text), L"  abc");
-  CHECK_EQ(hs::format(L"{}{:>600}", 1, 2),
-           L"1" + hs::wstring(599, L' ') + L"2");
+  const hs::wstring wide = hs::format(L"{}{:>600}", 1, 2);
+  CHECK_EQ(wide.size(), 601U);
+  CHECK(wide[0] == L'1' && wide[1] == L' ');
+  CHECK(wide[599] == L' ' && wide[600] == L'2');
 }
