@@ -112,6 +112,8 @@ CONSTEXPR_TEST(random, parameters_of_normal_distributions) {
 CONSTEXPR_TEST(random, parameters_of_quotients) {
   CHECK(has_parameters(hs::chi_squared_distribution(3.0)));
   CHECK(has_parameters(hs::fisher_f_distribution(3.0, 2.0)));
+}
+CONSTEXPR_TEST(random, parameters_of_a_quotient_with_a_root) {
   CHECK(has_parameters(hs::student_t_distribution(3.0)));
 }
 CONSTEXPR_TEST(random, parameters_of_waiting_distributions) {
