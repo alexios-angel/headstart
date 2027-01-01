@@ -12,6 +12,10 @@ namespace hs = headstart;
 namespace detail = headstart::detail;
 using hs::chars_format;
 
+// The short names below aren't global ones. Templates of the headers have local
+// variables with the same names, and Visual Studio would warn that they hide
+// these (C4459).
+namespace reading {
 namespace {
 constexpr auto scientific = chars_format::scientific;
 constexpr auto fixed = chars_format::fixed;
@@ -282,3 +286,4 @@ TEST(read_float, any_text_as_std) {
   }
 }
 #endif
+} // namespace reading
