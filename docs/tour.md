@@ -179,6 +179,8 @@ int main() {
 A text that is only known while the program runs goes through `dynamic_format(text)`. Before C++20
 every text is checked only then, unless it is in a constant. A wrong one throws a `format_error`.
 
+[A page of its own](format.md) shows all that a field can say, and how a type gets letters of its own.
+
 ## Containers
 
 They have the names and the rules that you know. `vector` is the one to begin with. `map` and `set`

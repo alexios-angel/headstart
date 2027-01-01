@@ -448,3 +448,4 @@ F:	include/headstart/detail/text_sink.hpp
 F:	include/headstart/detail/unicode_tables.hpp
 T:	tests/text/format
 D:	docs/design/0009-format.md
+D:	docs/format.md
