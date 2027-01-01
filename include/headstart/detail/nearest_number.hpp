@@ -173,7 +173,8 @@ constexpr bool round_power(const quick_number<Double> &x, T &result) noexcept {
   auto power = detail::raise(count);
   power.error += power.high * x.error;
   constexpr int most = (exponent_count<T> / 2) - 1;
-  if (exponent <= most && (is_short || exponent > 1 - most)) {
+  const bool is_normal = exponent <= most && (is_short || exponent > 1 - most);
+  if (is_normal) {
     // A normal double keeps its bits. A float doesn't, so both numbers are
     // further away than the exact one, and it can be rounded twice.
     const auto scale =

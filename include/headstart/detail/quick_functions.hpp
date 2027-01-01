@@ -521,8 +521,10 @@ sine_of(const counted_steps<Double> &x, int quarters) noexcept {
       detail::load_number<Double>(table, i, sign),
       detail::load_number<Double>(table, 256 - i, sign ^ (back << 63U)),
       x.rest);
-  if (Fast && i < 3) {
-    result.error = 0x1.04p-61;
+  if constexpr (Fast) {
+    if (i < 3) {
+      result.error = 0x1.04p-61;
+    }
   }
   return result;
 }
