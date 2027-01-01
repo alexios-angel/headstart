@@ -35,6 +35,9 @@
 - If `compare_exchange_strong` or `_weak` of an `atomic<shared_ptr<T>>` exchanges nothing, the new object
   ends outside of the lock. In 0.1.0 it ends inside, and if its destructor uses the same `atomic`, the
   thread waits forever. The same goes for `atomic_compare_exchange_strong` and its relatives.
+- A wait until a moment that is more than 2^63 nanoseconds ago, such as `time_point::min()`, ends at
+  once. In 0.1.0 a `condition_variable`, the mutexes with a time and the semaphores can wait for
+  centuries then.
 
 ## 0.1.0
 
