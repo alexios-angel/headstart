@@ -32,6 +32,9 @@
 - `discrete_distribution` gives no number above `max()` if all weights are 0, and the two piecewise
   ones don't read behind their points then. `poisson_distribution` and the two binomial ones end if
   they get NaN. The standard forbids such parameters.
+- If `compare_exchange_strong` or `_weak` of an `atomic<shared_ptr<T>>` exchanges nothing, the new object
+  ends outside of the lock. In 0.1.0 it ends inside, and if its destructor uses the same `atomic`, the
+  thread waits forever. The same goes for `atomic_compare_exchange_strong` and its relatives.
 
 ## 0.1.0
 
