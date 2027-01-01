@@ -154,5 +154,7 @@ CONSTEXPR_20_TEST(map, is_flat_when_keys_come_in_order) {
 }
 
 // A set of numbers needs no more memory than that of libstdc++, for example.
+// Visual Studio puts nothing into the free bytes at the end of a base.
 static_assert(sizeof(void *) != 8 ||
-              sizeof(headstart::detail::node<links, int>) == 32);
+              sizeof(headstart::detail::node<links, int>) ==
+                  (HEADSTART_MSVC ? 40 : 32));
