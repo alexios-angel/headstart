@@ -93,12 +93,21 @@ auto has_at_least(int)
                 true_type());
 template <class, class> false_type has_at_least(long);
 
-/// Keeps a function out for all but types that look like an allocator.
 template <class A>
-using if_allocator =
-    enable_if_t<!is_same_v<typename A::value_type,
-                           decltype(declval<A &>().allocate(size_t()))>,
-                int>;
+auto has_allocate(int)
+    -> bool_constant<!is_same_v<typename A::value_type,
+                                decltype(declval<A &>().allocate(size_t()))>>;
+template <class> false_type has_allocate(long);
+
+/// Whether a type looks like an allocator. It asks a function, because a
+/// container may have an allocate() that is private. GCC 10 takes that for an
+/// error in a specialisation, and Visual Studio can use it in a deduction
+/// guide.
+template <class A>
+inline constexpr bool is_allocator =
+    decltype(detail::has_allocate<A>(0))::value;
+/// Keeps a function out for all but allocators.
+template <class A> using if_allocator = enable_if_t<is_allocator<A>, int>;
 } // namespace detail
 
 /// Everything that a container needs of its allocator, which has to have only
