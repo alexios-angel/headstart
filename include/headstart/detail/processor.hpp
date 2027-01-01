@@ -8,11 +8,15 @@
 #include "../arch/arm64.hpp"
 #include "../arch/armv7.hpp"
 #include "../arch/i386.hpp"
-#include "../arch/msvc.hpp"
 #include "../arch/ppc64le.hpp"
 #include "../arch/riscv64.hpp"
 #include "../arch/s390x.hpp"
 #include "../arch/x86_64.hpp"
+
+// This one is for a compiler. The others needn't even read it.
+#if HEADSTART_MSVC
+#include "../arch/msvc.hpp"
+#endif
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
