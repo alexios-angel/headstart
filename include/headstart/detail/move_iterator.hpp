@@ -86,7 +86,13 @@ public:
 #if HEADSTART_CONCEPTS
     return ranges::iter_move(current_ + n);
 #else
-    return static_cast<reference>(current_[n]);
+    if constexpr (is_reference_v<reference>) {
+      // For Visual Studio a cast of current_[n] itself is no constant.
+      auto &&element = current_[n];
+      return static_cast<reference>(element);
+    } else {
+      return current_[n];
+    }
 #endif
   }
 
