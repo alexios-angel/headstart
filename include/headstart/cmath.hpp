@@ -21,13 +21,12 @@
 /// All of them work in a constant, and give the same there as at run time: the
 /// number that is nearest to the exact result, for float, double and long
 /// double. docs/design/ says how. If a program sets another direction of
-/// rounding, sqrt, fma, exp, log, sin, cos and pow can give the number beside
-/// that one at run time. No function sets errno, and the flags of the processor
-/// say nothing.
+/// rounding, a function that rounds can give the number beside that one at run
+/// time. No function sets errno, and the flags of the processor say nothing.
 ///
 /// Not all of them are quick. tan, cbrt, hypot, tgamma and 18 others work out
-/// the exact result each time. That takes 0.7 to 14 microseconds at run time,
-/// where a C library needs about 0.01. docs/design/ has the list.
+/// the exact result each time. That takes 0.6 to 22 microseconds at run time,
+/// where a C library needs less than 0.1. docs/design/ has the list.
 ///
 /// Each function has three names: `sin` for all types, where a whole number
 /// counts as a double, `sinf` for float and `sinl` for long double.

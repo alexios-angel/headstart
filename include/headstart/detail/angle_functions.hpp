@@ -1,9 +1,7 @@
 #ifndef HEADSTART_DETAIL_ANGLE_FUNCTIONS_HPP
 #define HEADSTART_DETAIL_ANGLE_FUNCTIONS_HPP
 
-#include "double_functions.hpp"
-#include "quarter_turns.hpp"
-#include "whole_parts.hpp"
+#include "nearest_number.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -26,56 +24,53 @@ constexpr wide_float<Words> turn_sine(const turned_angle<Words> &angle,
   return quarters % 4 < 2 ? result : -result;
 }
 
-template <class T> HEADSTART_COLD constexpr T find_exact_sin(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return x == 0 ? x : not_a_number<T>;
+/// The sine for 0 quarter turns more, and the cosine for 1.
+template <int Quarters> struct sine_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr auto
+  operator()(const Number &size) const noexcept {
+    return detail::sine_of(size, Quarters);
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto result = detail::turn_sine(detail::take_quarters(size), 0);
-  return detail::nearest<T>(x < 0 ? -result : result);
-}
-template <class T> HEADSTART_COLD constexpr T find_whole_sin(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::sin_quickly(x, 0, result)) {
-      return result;
-    }
+  template <class Double>
+  HEADSTART_ALWAYS_INLINE auto
+  operator()(const counted_steps<Double> &x) const noexcept {
+    return detail::sine_of<true>(x, Quarters);
   }
-  return detail::find_exact_sin(x);
+};
+template <int Quarters>
+inline constexpr double largest_for<sine_formula<Quarters>> =
+    0x1.fffffffffffffp+1023;
+/// Tries one of them for a double below 1024, whose steps are easy to count. A
+/// sine of 0 would lose its sign.
+template <class Formula, class T>
+HEADSTART_ALWAYS_INLINE constexpr bool turn_quickly(Formula formula, T x,
+                                                    T &result) noexcept {
+  const auto number = detail::as_double(x);
+  return detail::has_first_way<T>() &&
+         detail::raw_bits<uint64>(detail::absolute(number)) - 1 <
+             (uint64{1033} << 52U) - 1 &&
+         detail::round_quickly(formula(detail::count_few_steps(number)),
+                               result);
 }
 template <class T> constexpr T find_sin(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::has_plain_doubles() && detail::sin_in_doubles(x, 0, result)) {
-      return result;
-    }
-  }
-  return detail::find_whole_sin(x);
+  T result{};
+  return detail::turn_quickly(sine_formula<0>(), x, result)
+             ? result
+             : detail::find_rare_odd(sine_formula<0>(), detail::is_finite(x)
+                                                            ? x
+                                                            : not_a_number<T>);
 }
-template <class T> HEADSTART_COLD constexpr T find_exact_cos(T x) noexcept {
+template <class T> constexpr T find_cos(T x) noexcept {
+  T result{};
+  if (detail::turn_quickly(sine_formula<1>(), x, result)) {
+    return result;
+  }
   if (!detail::is_finite(x)) {
     return not_a_number<T>;
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  return detail::nearest<T>(detail::turn_sine(detail::take_quarters(size), 1));
-}
-template <class T> HEADSTART_COLD constexpr T find_whole_cos(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::sin_quickly(x, 1, result)) {
-      return result;
-    }
-  }
-  return detail::find_exact_cos(x);
-}
-template <class T> constexpr T find_cos(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::has_plain_doubles() && detail::sin_in_doubles(x, 1, result)) {
-      return result;
-    }
-  }
-  return detail::find_whole_cos(x);
+  return detail::is_tiny(x, 0x1p-27)
+             ? T(1)
+             : detail::find_nearest(sine_formula<1>(), detail::absolute(x));
 }
 template <class T> constexpr T find_tan(T x) noexcept {
   if (x == 0 || !detail::is_finite(x)) {

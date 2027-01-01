@@ -1,9 +1,8 @@
 #ifndef HEADSTART_DETAIL_QUICK_FUNCTIONS_HPP
 #define HEADSTART_DETAIL_QUICK_FUNCTIONS_HPP
 
-#include "characters.hpp"
-#include "float_parts.hpp"
 #include "quarter_turns.hpp"
+#include "quick_number.hpp"
 #include "quick_tables.hpp"
 #include "wide_multiply.hpp"
 
@@ -12,520 +11,438 @@
 #endif
 
 /// \file
-/// Quick ways for some functions of <cmath>. They calculate about 70 bits with
-/// whole numbers, and know how far off the result can be at most. Nearly always
-/// that is enough to say which number is the nearest. If it isn't, they return
-/// false, and the exact way has to find out (Ziv).
+/// The functions of wide_functions.hpp for the numbers of quick_number.hpp,
+/// with tables and short polynomials. They take two to ten nanoseconds each,
+/// and their results have 66 right bits or more.
+///
+/// The errors below are sums. Each time that a double is calculated, 1 / 2^53
+/// of it can be rounded away. What counts is the largest double that isn't
+/// exact.
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-/// The number 0.high low * 2^exponent, whose first bit is a 1. The exact one is
-/// less than error / 2^88 * 2^exponent away.
-struct quick_number {
-  uint64 high;
-  uint64 low;
-  int exponent;
-  uint64 error;
-};
-
 /// A double of a table.
 constexpr double load_double(const char *from) noexcept {
   return detail::raw_bits<double>(detail::load_word(from));
 }
-/// A number of a table without what is behind the point, modulo 2^64.
-constexpr uint64 whole_word(double x) noexcept {
-  return static_cast<uint64>(static_cast<long long>(x));
-}
-/// high * 2^64 + low * 2^left.
-constexpr wide_number join_words(uint64 high, double low,
-                                 unsigned left) noexcept {
-  const uint64 rest = detail::whole_word(low);
+/// A row of a table that has 12 bytes for each number. The second double begins
+/// with the last four bytes of the first one, which don't matter there: it is
+/// what is missing, and 20 right bits of that are enough. If the first bit of
+/// `sign` is set, the number gets the other sign.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+load_number(const char *table, uint64 row, uint64 sign) noexcept {
+  const char *from = table + (12 * row);
   return {
-      high + (rest >> (64 - left)) - ((rest >> 63U) << left),
-      rest << left,
+      detail::raw_bits<double>(detail::load_word(from) ^ sign),
+      detail::raw_bits<double>(detail::load_word(from + 4) ^ sign),
+      -0.0,
   };
 }
-
-/// The upper 64 bits of a product.
-constexpr uint64 multiply_high(uint64 a, uint64 b) noexcept {
-  return detail::multiply_wide(a, b).high;
-}
-constexpr long long multiply_high(long long a, long long b) noexcept {
-#ifdef __SIZEOF_INT128__
-  const auto product = static_cast<uint128>(static_cast<int128>(a) * b);
-  return static_cast<long long>(static_cast<uint64>(product >> 64U));
-#else
-  const auto x = static_cast<uint64>(a), y = static_cast<uint64>(b);
-  return static_cast<long long>(detail::multiply_high(x, y) - (a < 0 ? y : 0) -
-                                (b < 0 ? x : 0));
-#endif
-}
-
-/// c0 - x * (c1 - x * c2), where x is from 0 to 1, times 2^64.
-constexpr uint64 alternate(uint64 x, uint64 c0, uint64 c1, uint64 c2) noexcept {
-  return c0 - detail::multiply_high(x, c1 - detail::multiply_high(x, c2));
-}
-
-/// How many zeros a number from 2^11 on begins with. Its exponent as a double
-/// says it faster than the old instruction of x86.
-constexpr unsigned count_zeros(uint64 value) noexcept {
-#if defined(__x86_64__) && !defined(__LZCNT__) && HEADSTART_GCC != 10
-  const auto number = static_cast<double>(static_cast<long long>(value >> 11U));
-  return static_cast<unsigned>(1075 -
-                               (detail::raw_bits<uint64>(number) >> 52U));
-#else
-  return static_cast<unsigned>(detail::leading_zeros(value));
-#endif
-}
-
-/// Whether the bits of a number can't be looked at here: GCC 10 has no
-/// __builtin_bit_cast for a constant.
-constexpr bool hides_bits() noexcept {
-#if HEADSTART_GCC == 10
-  return __builtin_is_constant_evaluated();
-#else
-  return false;
-#endif
-}
-/// The bits of a number as a double, without its sign.
-template <class T> constexpr uint64 double_bits(T x) noexcept {
-  return detail::raw_bits<uint64>(static_cast<double>(x)) & (~uint64{0} >> 1U);
-}
-/// The mantissa of a double, which begins with a 1, and its exponent. It is
-/// first_bits(bits) / 2^63 * 2^exponent_of(bits).
-constexpr uint64 first_bits(uint64 bits) noexcept {
-  return (bits << 11U) | (uint64{1} << 63U);
-}
-constexpr int exponent_of(uint64 bits) noexcept {
-  return static_cast<int>(bits >> 52U) - 1023;
-}
-
-/// round_quickly() for a number that is too large or too small for a normal T.
-template <class T>
-HEADSTART_COLD constexpr bool round_rarely(quick_number value, bool negative,
-                                           T &result) noexcept {
-  // How many bits there is room for.
-  const int bits = value.exponent - lowest_exponent<T>;
-  if (value.high == 0 || bits == 0 || bits == -1) {
-    return false;
-  }
-  float_parts<T> parts{0, lowest_exponent<T>};
-  if (bits >= mantissa_bits<T>) {
-    parts.exponent = infinite_exponent<T>;
-  } else if (bits > 0) {
-    const auto size = static_cast<unsigned>(bits);
-    const uint64 rest = (value.high << size) | (value.low >> (64 - size));
-    const uint64 bound = size < 24 ? value.error : value.error << (size - 24);
-    if (rest - ((uint64{1} << 63U) - bound) < 2 * bound) {
-      return false;
-    }
-    parts.mantissa = (value.high >> (64 - size)) + (rest >> 63U);
-  }
-  result = parts.exponent == infinite_exponent<T>
-               ? static_cast<T>(__builtin_huge_val())
-               : detail::put_together(parts, false);
-  result = negative ? -result : result;
-  return true;
-}
-
-/// Rounds to the nearest T. That fails if the exact number could be on the
-/// other side of the middle between two of them.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr bool
-round_quickly(const quick_number &value, bool negative, T &result) noexcept {
-  constexpr unsigned bits = mantissa_bits<T>;
-  constexpr uint64 middle = uint64{1} << 63U;
-  const uint64 rest = (value.high << bits) | (value.low >> (64 - bits));
-  const uint64 bound = value.error << (bits < 24 ? 0 : bits - 24);
-  const int exponent = value.exponent - static_cast<int>(bits);
-  if (static_cast<unsigned>(exponent - lowest_exponent<T>) >=
-      static_cast<unsigned>(exponent_count<T> - 2)) {
-    return detail::round_rarely(value, negative, result);
-  }
-  if (rest - (middle - bound) < 2 * bound) {
-    return false;
-  }
-  result = detail::put_together<T>(
-      {(value.high >> (64 - bits)) + (rest >> 63U), exponent}, negative);
-  return true;
-}
-
-/// 2^(y / 256), where y is 0.high low * 2^shift, and shift is from -63 to 20.
-/// It is off by less than 9 / 2^72: the polynomial by 3, each of the products
-/// below by 1, and the last one by 2.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr quick_number
-raise_two(uint64 high, uint64 low, int shift, bool negative) noexcept {
-  const auto left = static_cast<unsigned>(shift);
-  uint64 whole = 0;
-  uint64 part = high >> (0U - left) % 64;
-  if (shift > 0) {
-    whole = high >> (64 - left);
-    part = (high << left) | (low >> (64 - left));
-  }
-  if (negative) {
-    // -y - 1 and 1 - part, so that part is from 0 to 1 again.
-    whole = ~whole;
-    part = ~part;
-  }
-  // (2^(part / 256) - 1) * 2^72
-  uint64 more = detail::multiply_high(part, 0x000000000057804e);
-  more = detail::multiply_high(part, 0x0000000276554bdd + more);
-  more = detail::multiply_high(part, 0x00000e35846b9400 + more);
-  more = detail::multiply_high(part, 0x003d7f7bff0586f8 + more);
-  more = detail::multiply_high(part, 0xb17217f7d1cf7a07 + more);
-  const char *row = quick_powers<void_t<T>> + (16 * (whole & 255U));
-  const uint64 bits = detail::load_word(row + 8) + ((whole & 255U) << 44U);
-  const wide_number power = detail::join_words(
-      detail::first_bits(bits),
-      detail::raw_bits<double>(bits) * 0x1p115 * detail::load_double(row), 12);
-  more = detail::multiply_high(power.high, more);
-  const uint64 last = power.low + (more << 56U);
-  const uint64 carry = last < (more << 56U) ? 1 : 0;
-  return {
-      power.high + (more >> 8U) + carry,
-      last,
-      static_cast<int>((whole + (4096U << 8U)) >> 8U) - 4095,
-      uint64{9} << 16U,
-  };
-}
-
-template <class T> constexpr bool exp_quickly(T x, T &result) noexcept {
-  if (detail::hides_bits()) {
-    return false;
-  }
-  const uint64 bits = detail::double_bits(x);
-  const int exponent = detail::exponent_of(bits);
-  if (exponent < -54) {
-    result = 1;
-    return true;
-  }
-  if (exponent > 9) {
-    result = x < 0 ? T(0) : static_cast<T>(__builtin_huge_val());
-    return bits <= uint64{2047} << 52U;
-  }
-  // x * 256 / ln(2) / 2^9 / 2^exponent / 2
-  const uint64 size = detail::first_bits(bits);
-  const wide_number product =
-      detail::multiply_add(size, 0xb8aa3b295c17f0bb,
-                           detail::multiply_high(size, 0xbe87fed0691d3e88), 0);
-  return detail::round_quickly(
-      detail::raise_two<T>(product.high, product.low, exponent + 10, x < 0),
-      false, result);
-}
-
-/// |more + z + 2^-9 - less| for log_of(), where the first number is times
-/// 2^117, z + 2^-9 times 2^72, and less times 2^80. All of it is times
-/// 2^spread.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr quick_number
-add_logarithm(wide_number more, uint64 z, uint64 less, int spread) noexcept {
-  const uint64 low = more.low + (z << 45U);
-  uint64 high = more.high + (z >> 19U) + (low < more.low ? 1 : 0);
-  const uint64 rest = low - (less << 37U);
-  high -= (less >> 27U) + (low < rest ? 1 : 0);
-  // A number below 0 with all bits turned around is its size, less the last
-  // bit.
-  const uint64 flip = 0 - (high >> 63U);
-  high ^= flip;
-  const unsigned left = detail::count_zeros(high);
-  return {
-      (high << left) | ((rest ^ flip) >> 1U >> (63 - left)),
-      (rest ^ flip) << left,
-      11 - static_cast<int>(left) - spread,
-      uint64{1} << left,
-  };
-}
-
-/// The bits of a number that is more than 0 as if it were a normal one. If it
-/// isn't, its exponent is less than 0, and goes around.
-constexpr uint64 normal_bits(uint64 bits) noexcept {
-  if (bits >> 52U != 0) {
-    return bits;
-  }
-  const auto left = static_cast<unsigned>(detail::leading_zeros(bits) - 11);
-  return (bits << left) - (uint64{left} << 52U);
-}
-
-/// (z - ln(1 + z)) / z^2 = 1 / 2 - z / 3 + ..., times 2^64, from z * 2^72.
-constexpr uint64 log_factor(long long z) noexcept {
-  long long sum = detail::multiply_high(z, -0x000000000012492aLL);
-  sum = detail::multiply_high(z, 0x0000000015555b55LL + sum);
-  sum = detail::multiply_high(z, -0x0000001999999999LL + sum);
-  sum = detail::multiply_high(z, 0x00001fffffffff70LL + sum);
-  sum = detail::multiply_high(z, -0x002aaaaaaaaaaaabLL + sum);
-  return 2 * static_cast<uint64>(0x4000000000000002LL + sum);
-}
-
-/// (e ln(2) - ln(r) - 2^-9) * 2^117 for e + 5184 and a row of the table.
-constexpr wide_number add_powers(uint64 power, const char *row) noexcept {
-  const wide_number inverse = detail::join_words(
-      detail::whole_word(detail::load_double(row + 8) * 0x1p40) << 13U,
-      detail::load_double(row + 16) * 0x1p92, 25);
-  wide_number sum =
-      detail::multiply_add(power, 0x35793c7673007e5f, inverse.low, 0);
-  sum.high += (power * 0x00162e42fefa39ef) + inverse.high - (uint64{1} << 44U);
-  return sum;
-}
-
-/// The size of ln(x) for the normal_bits() of a number that isn't 1.
-///
-/// x is v * 2^e with v from 0.69 to 1.37, and a table has an inverse r of v, so
-/// that ln(x) = e ln(2) - ln(r) + ln(1 + z). z = v * r - 1 is exact, and at
-/// most 2^-9. The result is off by less than 8 / 2^80: the polynomial by 1, its
-/// products by 2, the last one by 1, and the logarithm of the table by 1.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr quick_number log_of(uint64 bits) noexcept {
-  constexpr uint64 fraction = (uint64{1} << 52U) - 1;
-  const uint64 moved = bits - 0x3fe5f80000000000;
-  const uint64 v = bits - (moved & ~fraction);
-  const char *row =
-      quick_logarithms<void_t<T>> + (24 * ((moved >> 44U) & 255U));
-  // z * 2^72. The product is 2^72 more, which is outside of its 64 bits.
-  const auto z = static_cast<long long>(
-      (((v & fraction) | (fraction + 1)) << (1U + ((v >> 52U) & 1U))) *
-      detail::whole_word(detail::load_double(row) * 0x1p18));
-  // Where e is 0 and r is 1, z is all there is, and gets as many bits as fit.
-  const bool near = moved >> 44U == 160;
-  const int spread =
-      near ? detail::leading_zeros(static_cast<uint64>(z < 0 ? -z : z)) - 1 : 0;
-  const auto wide = static_cast<long long>(static_cast<uint64>(z)
-                                           << static_cast<unsigned>(spread));
-  const wide_number more =
-      near ? wide_number{~uint64{0} << 44U, 0}
-           : detail::add_powers((((moved >> 52U) + 1088) & 4095U) + 4096, row);
-  return detail::add_logarithm<T>(
-      more, static_cast<uint64>(wide) + (uint64{1} << 63U),
-      detail::multiply_high(static_cast<uint64>(detail::multiply_high(wide, z)),
-                            detail::log_factor(z)),
-      spread);
-}
-
-template <class T> constexpr bool log_quickly(T x, T &result) noexcept {
-  constexpr uint64 one = uint64{1023} << 52U;
-  if (detail::hides_bits()) {
-    return false;
-  }
-  const auto bits = detail::raw_bits<uint64>(static_cast<double>(x));
-  if (bits == one) {
-    result = 0;
-    return true;
-  }
-  if (bits - 1 >= (uint64{2047} << 52U) - 1) {
-    return false; // It isn't finite, or not above 0.
-  }
-  return detail::round_quickly(detail::log_of<T>(detail::normal_bits(bits)),
-                               bits < one, result);
-}
-
-/// x^y for finite numbers above 0, where x isn't 1. If `negative` it is below
-/// 0.
-template <class T>
-constexpr bool pow_quickly(T x, T y, bool negative, T &result) noexcept {
-  constexpr uint64 one = uint64{1023} << 52U;
-  if (detail::hides_bits()) {
-    return false;
-  }
-  const uint64 bits = detail::double_bits(x);
-  const uint64 power = detail::double_bits(y);
-  const bool below = (bits < one) != (y < 0);
-  const quick_number log = detail::log_of<T>(detail::normal_bits(bits));
-  const int shift = log.exponent + detail::exponent_of(power) + 10;
-  if (shift < -60 || shift > 20) {
-    // Nearly 1, or far too large or small.
-    const int exponent = shift < 0 ? 1 : 0x10000;
-    return detail::round_quickly(
-        {uint64{1} << 63U, 0, below && shift > 0 ? -exponent : exponent, 0},
-        negative, result);
-  }
-  // ln(x) * y, and then as in exp_quickly().
-  const uint64 factor = detail::first_bits(power);
-  wide_number product = detail::multiply_add(
-      log.high, factor, detail::multiply_high(log.low, factor), 0);
-  product = detail::multiply_add(
-      product.high, 0xb8aa3b295c17f0bb,
-      detail::multiply_high(product.high, 0xbe87fed0691d3e88),
-      detail::multiply_high(product.low, 0xb8aa3b295c17f0bb));
-  quick_number value =
-      detail::raise_two<T>(product.high, product.low, shift, below);
-  // The error of the exponent is the size of that of the result.
-  value.error += log.error << static_cast<unsigned>(shift > 9 ? shift - 9 : 0);
-  return detail::round_quickly(value, negative, result);
-}
-
-/// How many quarter turns an angle has, and what is behind the point.
-struct quick_angle {
-  uint64 quarters;
-  uint64 high;
-  uint64 low;
+/// A number as some steps of a table and what is left of it.
+template <class Double> struct counted_steps {
+  uint64 steps;
+  quick_number<Double> rest;
 };
 
-/// x / (pi / 2) for the bits of a normal number from 2^-28 on, as
-/// take_quarters() does it.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr quick_angle
-count_quarters(uint64 bits) noexcept {
-  uint64 inverse[3] = {
-      0xa2f9836e4e441529,
-      0xfc2757d1f534ddc0,
-      0xdb6295993c439041,
+/// 2^(n / 256) from a table, and how much is missing, as a part of it.
+template <class Double> struct known_power {
+  Double power;
+  Double missing;
+};
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr known_power<Double>
+load_power(uint64 n) noexcept {
+  const char *row = quick_powers<void_t<Double>> + (12 * (n & 255U));
+  return {
+      detail::raw_bits<double>(detail::load_word(row) + (n << 44U)),
+      detail::load_double(row + 4),
   };
-  uint64 size = detail::first_bits(bits);
-  int exponent = detail::exponent_of(bits);
-  if (exponent > 62) {
-    const char *from =
-        two_over_pi<void_t<T>> + (ptrdiff_t{8} * ((exponent - 62) / 64));
-    const auto skipped = static_cast<unsigned>((exponent - 62) % 64);
-    for (uint64 &word : inverse) {
-      word = (detail::load_word(from) << skipped) |
-             (detail::load_word(from + 8) >> 1U >> (63 - skipped));
-      from += 8;
+}
+/// e^r - 1 - r, where r is at most ln(2) / 512. It is off by 1 / 2^69.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr Double exp_curve(Double r) noexcept {
+  const Double square = r * r;
+  return square * ((0x1.ffffffffffff5p-2 + (r * 0x1.5555555555552p-3)) +
+                   (square * (0x1.555556b496e11p-5 +
+                              detail::finish(r * 0x1.111111d9c8ce9p-7))));
+}
+/// 2^(steps / 256) * e^(high + low), where the sum is at most ln(2) / 512, and
+/// low less than 1 / 2^25.
+///
+/// The product of the larger halves is exact. The rest is at most 1 / 2^20, and
+/// is rounded eight times: 1 / 2^70. The polynomial is off by 1 / 2^69.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+raise(const counted_steps<Double> &x) noexcept {
+  const auto known = detail::load_power<Double>(x.steps);
+  const Double r = x.rest.high + x.rest.low;
+  const Double part = detail::upper_half(r);
+  const Double half = detail::upper_half(known.power);
+  const auto sum = detail::add_less(known.power, half * part);
+  const Double rest = (detail::exp_curve(r) +
+                       (detail::finish(x.rest.high - part) + x.rest.low)) +
+                      (known.missing + (known.missing * r));
+  return {
+      sum.high,
+      sum.low + (((known.power - half) * part) + (known.power * rest)),
+      known.power * 0x1.9p-69,
+  };
+}
+/// The same with half of the operations. It is off by less than `error`, which
+/// is at least 1.3 / 2^61 and a part of the result.
+///
+/// The sum and the product are less than 1 / 2^9.4 of the result. Each is
+/// rounded once, and the product once more when its error is added: 0.25 / 2^61
+/// and twice 0.36. What is missing in the table times r is another 0.36.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+fast_raise(uint64 n, Double high, Double low, Double error) noexcept {
+  const auto known = detail::load_power<Double>(n);
+  const Double rest = detail::exp_curve(high + low) + (known.missing + low);
+  return {
+      known.power,
+      known.power * (high + rest),
+      known.power * error,
+  };
+}
+
+/// x as steps * ln(2) / 256 and a rest, for raise(). The first product is
+/// exact: its constant has 34 bits. The larger part of the rest is exact, too.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr counted_steps<Double>
+count_powers(const quick_number<Double> &x) noexcept {
+  const Double shifted =
+      detail::finish((x.high * 0x1.71547652b82fep+8) + 0x1.8p52);
+  const Double whole = shifted - 0x1.8p52;
+  return {
+      detail::raw_bits<uint64>(shifted),
+      {
+          detail::finish(x.high - (whole * 0x1.62e42fef80000p-9)),
+          x.low - detail::finish(whole * 0x1.1cf79abc9e3b4p-44),
+          x.error,
+      },
+  };
+}
+/// Whether e^x and e^-x are so far from the smallest normal number that a low
+/// part keeps all of its bits: whether |x| < 664. This is false for a NaN, too.
+///
+/// It compares whole numbers, because the units of a processor that calculate
+/// with doubles have enough to do here.
+template <class Double> constexpr bool has_power(Double x) noexcept {
+  return detail::raw_bits<uint64>(x) << 1U < 0x8109800000000000;
+}
+/// e^x
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+exponential(const quick_number<Double> &x) noexcept {
+  if (!detail::has_power(x.high)) {
+    return hopeless<Double>;
+  }
+  auto result = detail::raise(detail::count_powers(x));
+  result.error += result.high * x.error;
+  return detail::tidy(result);
+}
+/// The same with fast_raise().
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+fast_exponential(const quick_number<Double> &x) noexcept {
+  if (!detail::has_power(x.high)) {
+    return hopeless<Double>;
+  }
+  const auto count = detail::count_powers(x);
+  return detail::fast_raise<Double>(count.steps, count.rest.high,
+                                    count.rest.low, x.error + 0x1.5p-61);
+}
+/// x + half * x^2 + x^3 * curve, where x is at most 1 / 2^5. The first two are
+/// exact. The last one is rounded seven times.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+add_powers(const quick_number<Double> &x, Double half, Double curve) noexcept {
+  const Double all = x.high + x.low;
+  const Double part = detail::upper_half(all);
+  const Double rest = detail::finish(x.high - part) + x.low;
+  const Double cube = ((all * all) * all) * curve;
+  const auto sum = detail::add_less(part, (part * part) * half);
+  auto result = detail::add_less(
+      sum.high, (sum.low + (rest + ((rest * (all + part)) * half))) + cube);
+  result.error =
+      ((detail::absolute(cube) * 0x1p-50) + (detail::absolute(all) * 0x1p-75)) +
+      (x.error * 1.0625);
+  return result;
+}
+
+/// ln(1 + x) for x below 1 / 2^7.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+log_near_1(const quick_number<Double> &x) noexcept {
+  const Double r = x.high + x.low;
+  const Double square = r * r;
+  return detail::add_powers<Double>(
+      x, -0.5,
+      ((0x1.5555555555555p-2 - (r * 0x1.000000000002dp-2)) +
+       (square * (0x1.99999999999ebp-3 - (r * 0x1.5555554a21e57p-3)))) +
+          ((square * square) *
+           ((0x1.2492491a63858p-3 - (r * 0x1.000599b0ef46fp-3)) +
+            (square * 0x1.c726a07dd3b00p-4))));
+}
+/// The logarithm of a number in two parts, as high + low and ln(1 + rest).
+template <class Double> struct log_parts {
+  Double high;
+  Double low;
+  quick_number<Double> rest;
+};
+/// Whether take_logarithm() can take a number. If it isn't exact, the largest
+/// ones have an inverse that isn't normal.
+template <bool Exact, class Double>
+constexpr bool has_logarithm(Double x) noexcept {
+  return (detail::raw_bits<uint64>(x) >> 52U) - 1 < (Exact ? 2046 : 2000);
+}
+/// x is v * 2^e with v from 0.69 to 1.37, and a table has an inverse r of v, so
+/// that ln(x) = e ln(2) - ln(r) + ln(1 + z) with z = v * r - 1. That is at most
+/// 1 / 2^9. It is exact if x is: the larger half of v and r are short. Else the
+/// rest of it is less than 1 / 2^25, and off by 1 / 2^78. high is a sum of
+/// short numbers, too. low is at most 1 / 2^30, and off by 1 / 2^82.
+///
+/// `less` is how much smaller the exponent of the exact x is.
+template <bool Exact, class Double>
+HEADSTART_ALWAYS_INLINE constexpr log_parts<Double>
+take_logarithm(const quick_number<Double> &x, uint64 less = 0) noexcept {
+  // The upper 12 bits are e + 1088, the next 8 the row of the table.
+  const uint64 moved = detail::raw_bits<uint64>(x.high) + 0x041a080000000000;
+  const uint64 power = moved & (~uint64{0} << 52U);
+  const char *row =
+      quick_logarithms<void_t<Double>> + (24 * ((moved >> 44U) & 255U));
+  const Double inverse = detail::load_double(row);
+  const auto v = detail::raw_bits<double>(moved - power + 0x3fe5f80000000000);
+  const Double part = detail::upper_half(v);
+  Double rest = (v - part) * inverse;
+  Double error = -0.0;
+  if constexpr (!Exact) {
+    // r / 2^e
+    const Double factor =
+        inverse * detail::raw_bits<double>((uint64{2111} << 52U) - power);
+    rest += x.low * factor;
+    error = (x.error * factor) + 0x1p-78;
+  }
+  // 1 + (e + 1088) / 4096. The table has 5184 ln(2) less.
+  const auto scale = detail::raw_bits<double>(((power - (less << 52U)) >> 12U) |
+                                              (uint64{1023} << 52U));
+  return {
+      detail::finish(detail::finish(scale * 0x1.62e42fefa4000p+11) +
+                     detail::load_double(row + 8)),
+      detail::load_double(row + 16) -
+          detail::finish(scale * 0x1.8432a1b0e2634p-31),
+      {detail::finish((part * inverse) - 1), rest, error},
+  };
+}
+/// ln(x), off by less than 1 / 2^68 and a 30th of that for each further
+/// rounding. This is for a result that isn't close to 0.
+///
+/// The polynomial is (ln(1 + z) - z + z^2 / 2) / z^3 and off by 1 / 2^68.8. The
+/// square is at most 1 / 2^19 and is rounded three times.
+template <bool Exact = false, class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+fast_logarithm(const quick_number<Double> &x) noexcept {
+  if (!detail::has_logarithm<Exact>(x.high)) {
+    return hopeless<Double>;
+  }
+  const auto parts = detail::take_logarithm<Exact>(x);
+  const Double z = parts.rest.high + parts.rest.low;
+  const Double square = z * z;
+  const Double curve = (0x1.555555555430ap-2 - (z * 0x1.fffffffffdffdp-3)) +
+                       (square * (0x1.9999e2c1f714cp-3 -
+                                  detail::finish(z * 0x1.55559558a770dp-3)));
+  return {
+      parts.high + parts.rest.high,
+      ((parts.low + parts.rest.low) - detail::finish(square * 0.5)) +
+          ((square * z) * curve),
+      0x1p-67,
+  };
+}
+/// ln(x), where the error is a small part of the result, too.
+template <bool Exact = true, class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+logarithm(const quick_number<Double> &x) noexcept {
+  if (detail::absolute(x.high - 1) < 0x1p-7) {
+    return detail::log_near_1<Double>({x.high - 1, x.low, x.error});
+  }
+  const bool is_normal = detail::has_logarithm<Exact>(x.high);
+  if constexpr (!Exact) {
+    if (!is_normal) {
+      return hopeless<Double>;
     }
-    exponent = 62;
   }
-  if (exponent < -1) {
-    size >>= static_cast<unsigned>(-1 - exponent);
-    exponent = -1;
-  }
-  const wide_number low = detail::multiply_add(
-      size, inverse[1], detail::multiply_high(size, inverse[2]), 0);
-  const wide_number high = detail::multiply_add(size, inverse[0], low.high, 0);
-  const auto left = static_cast<unsigned>(exponent + 1);
+  // An exact x is above 0. If it isn't normal, it gets 52 more bits.
+  const auto parts = detail::take_logarithm<Exact, Double>(
+      {is_normal ? x.high : x.high * 0x1p+52, x.low, x.error},
+      is_normal ? 0 : 52);
+  const auto less = detail::log_near_1(parts.rest);
+  const auto sum = detail::add_less(parts.high, less.high);
+  return detail::tidy<Double>({
+      sum.high,
+      sum.low + (parts.low + less.low),
+      less.error + 0x1p-81,
+  });
+}
+
+/// An exact x below 1024 as steps of 1 / 256 of a quarter turn, and a rest.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr counted_steps<Double>
+count_few_steps(Double x) noexcept {
+  const Double shifted = detail::finish((x * 0x1.45f306dc9c883p+7) + 0x1.8p52);
+  const Double whole = shifted - 0x1.8p52;
+  const Double less = whole * -0x1.68c234c4c6629p-47;
+  // The first product is exact: the constant has 35 bits.
   return {
-      high.high >> 1U >> (63 - left),
-      (high.high << left) | (high.low >> 1U >> (63 - left)),
-      (high.low << left) | (low.low >> 1U >> (63 - left)),
+      detail::raw_bits<uint64>(shifted),
+      {
+          detail::finish(x - (whole * 0x1.921fb54440000p-8)),
+          less,
+          detail::absolute(less) * 0x1p-52,
+      },
   };
 }
-
-/// A result that nobody can round.
-inline constexpr quick_number too_far_off = {0, 0, 0x10000, 0};
-
-/// The sine of a part of a quarter turn that is less than 1 / 256, from
-/// sin(part) / part * 2^71.
-template <class T>
-constexpr quick_number small_sine(quick_angle part, uint64 factor) noexcept {
-  if (part.high == 0) {
-    return too_far_off;
-  }
-  const auto left = static_cast<unsigned>(detail::leading_zeros(part.high));
-  const wide_number product = detail::multiply_wide(
-      (part.high << left) | (part.low >> 1U >> (63 - left)), factor);
-  const auto more = static_cast<unsigned>(~product.high >> 63U);
+/// 64 bits of 2 / pi, from a place on.
+template <class Double> constexpr uint64 load_inverse(int place) noexcept {
+  const char *from =
+      two_over_pi<void_t<Double>> + (ptrdiff_t{8} * (place / 64));
+  const uint64 words[2] = {
+      detail::load_word(from),
+      detail::load_word(from + 8),
+  };
+  return detail::bits_from(words, place % 64);
+}
+/// The steps in an angle that is a number of quarter turns, with its point
+/// behind `point` bits. Only the last two bits of the quarters count.
+template <class Double>
+constexpr counted_steps<Double> finish_steps(const uint64 (&angle)[3],
+                                             int point) noexcept {
+  // What is behind the nearest step, as a number with a sign: its first 53
+  // bits, and the next 63.
+  const uint64 part = detail::bits_from(angle, point + 8);
+  const Double next = static_cast<double>(static_cast<long long>(
+                          detail::bits_from(angle, point + 61) >> 1U)) *
+                      0x1p-116;
+  auto rest = detail::add_less<Double>(
+      static_cast<double>(static_cast<long long>(part & (~uint64{0} << 11U))) *
+          0x1p-64,
+      next);
+  rest.error = (next * 0x1p-53) + 0x1p-115;
   return {
-      (product.high << more) | (product.low >> 1U >> (63 - more)),
-      product.low << more,
-      1 - static_cast<int>(left + more),
-      uint64{1} << 28U,
+      (detail::bits_from(angle, point - 2) >> 54U) + (part >> 63U),
+      rest *
+          quick_number<Double>{
+              0x1.921fb54442d18p-8,
+              0x1.1a62633145c07p-62,
+              0x1p-114,
+          },
   };
 }
-
-/// (1 - cos(a)) * 2^79 for sine_of(), from a^2.
-constexpr uint64 cosine_loss(uint64 square) noexcept {
-  return detail::multiply_high(
-      square, detail::alternate(square, 0x9de9e64df22ef2d1, 0x000020783e1036a5,
-                                0x02aba763));
+/// The steps of any finite x from 1 on, as take_quarters() counts them. It
+/// multiplies the bits of x with those of 2 / pi that matter.
+template <class Double>
+constexpr counted_steps<Double> count_steps(Double x) noexcept {
+  const auto bits = detail::raw_bits<uint64>(x);
+  const uint64 size = ((bits << 11U) | (uint64{1} << 63U)) >> 1U;
+  const int exponent = static_cast<int>(bits >> 52U) - 1023;
+  const int skipped = exponent > 62 ? exponent - 62 : 0;
+  const auto low = detail::multiply_add(
+      size, detail::load_inverse<Double>(skipped + 64),
+      detail::multiply_wide(size, detail::load_inverse<Double>(skipped + 128))
+          .high,
+      0);
+  const auto high = detail::multiply_add(
+      size, detail::load_inverse<Double>(skipped), low.high, 0);
+  return detail::finish_steps<Double>({high.high, high.low, low.low},
+                                      exponent - skipped + 2);
 }
-
-/// sin(i / 256 of a quarter turn) * 2^128, where i is from 1 to 255.
-template <class T> constexpr wide_number load_sine(uint64 i) noexcept {
-  const char *row = quick_sines<void_t<T>> + (16 * i);
-  return detail::join_words(
-      detail::whole_word(detail::load_double(row) * 0x1p62) << 2U,
-      detail::load_double(row + 8) * 0x1p116, 12);
+/// sin(a + r) = sin(a) cos(r) + cos(a) sin(r) for a small r.
+///
+/// The product of the larger halves of cos(a) and r is exact. The next one is
+/// sin(a) r^2 / 2, at most 1 / 2^17.7 of sin(a) and rounded six times. r^3 / 6
+/// is smaller still.
+///
+/// The `Fast` way has two thirds of the operations. There the product cos(a) r
+/// is rounded, which is less than 1 / 2^8 and loses 1 / 2^62. All else loses
+/// less than 1 / 2^67: the six roundings 1 / 2^68.1, two sums 1 / 2^70, and the
+/// r^7 / 5040 that it leaves out 1 / 2^70.7.
+template <bool Fast, class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+turn_on(const quick_number<Double> &sine, const quick_number<Double> &cosine,
+        const quick_number<Double> &rest) noexcept {
+  const Double r = rest.high + rest.low;
+  const Double square = r * r;
+  // For the fast way, r^7 / 5040 is too small to count.
+  const Double seventh =
+      Fast ? 0 : detail::finish(square * 0x1.a019fc41b382dp-13);
+  const Double cube =
+      (square * r) *
+      (-0x1.5555555555555p-3 + (square * (0x1.11111111110c1p-7 - seventh)));
+  const Double loss =
+      square *
+      (0.5 + (square * (-0x1.55555555554a2p-5 +
+                        detail::finish(square * 0x1.6c16bb61e374fp-10))));
+  if constexpr (Fast) {
+    const auto sum = detail::add_less(sine.high, cosine.high * rest.high);
+    return {
+        sum.high,
+        sum.low + (((sine.low + (cosine.low * r)) +
+                    (cosine.high * (rest.low + cube))) -
+                   (sine.high * loss)),
+        0x1.08p-62,
+    };
+  } else {
+    const Double part = detail::upper_half(r);
+    const Double half = detail::upper_half(cosine.high);
+    const Double curve = (detail::finish(rest.high - part) + rest.low) + cube;
+    const auto sum = detail::add_less(sine.high, half * part);
+    return detail::tidy<Double>({
+        sum.high,
+        (sum.low + ((sine.low + (cosine.low * r)) +
+                    (((cosine.high - half) * part) + (cosine.high * curve)))) -
+            (sine.high * loss),
+        ((detail::absolute(sine.high) + detail::absolute(r)) * 0x1p-68) +
+            rest.error,
+    });
+  }
 }
-
-/// The sine of a part of a quarter turn: sin(i + a) with the sines of i / 256
-/// and of its other side from a table, and with a polynomial for a. It is off
-/// by less than 6 / 2^71: sin(a) by 4, and each product by 1.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr quick_number
-sine_of(const quick_angle &part) noexcept {
-  const uint64 a = (part.high << 8U) | (part.low >> 56U);
-  const uint64 square = detail::multiply_high(a, a);
-  // sin(a) / a * 2^71
-  const uint64 up = 0xc90fdaa22168c235 -
-                    detail::multiply_high(
-                        square, detail::alternate(square, 0x000052aef39896f9,
-                                                  0x0a335e34, 0x99));
-  const uint64 i = part.high >> 56U;
-  if (i == 0) {
-    return detail::small_sine<T>(part, up);
-  }
-  const wide_number sine = detail::load_sine<T>(i);
-  const uint64 more =
-      detail::multiply_high(detail::load_sine<T>(256 - i).high,
-                            detail::multiply_high(a, up)) -
-      (detail::multiply_high(sine.high, detail::cosine_loss(square)) >> 8U);
-  const uint64 low = sine.low + (more << 57U);
-  const uint64 high = sine.high + (more >> 7U) + (low < more << 57U ? 1 : 0);
-  // It can go beyond 1, and be a very small number then.
-  const unsigned left = detail::count_zeros(high | (uint64{1} << 11U));
-  return left > 8 ? too_far_off
-                  : quick_number{
-                        (high << left) | (low >> 1U >> (63 - left)),
-                        low << left,
-                        -static_cast<int>(left),
-                        uint64{6} << (17 + left),
-                    };
-}
-
-/// sin(x) for the bits of a number from 2^-30 to 2^-7: x - x^3 / 6 + ...
-/// It is off by less than 8 / 2^80 of x.
-template <class T>
-HEADSTART_ALWAYS_INLINE constexpr quick_number
-sine_near_0(uint64 bits) noexcept {
-  const uint64 size = detail::first_bits(bits);
-  const int exponent = detail::exponent_of(bits);
-  // x * 2^71, x^2 * 2^78, and (1 - sin(x) / x) * 2^80
-  const uint64 x = size >> static_cast<unsigned>(-8 - exponent);
-  const uint64 square = detail::multiply_high(x, x);
-  const uint64 factor = detail::multiply_high(
-      square, detail::alternate(square, 0xaaaaaaaaaaaaaaa9, 0x0000222222222208,
-                                0x034033be));
-  const uint64 less = detail::multiply_high(size, factor);
-  const uint64 low = 0 - (less << 48U);
-  const uint64 high = size - (less >> 16U) - (low != 0 ? 1 : 0);
-  const auto left = static_cast<unsigned>(~high >> 63U);
-  return {
-      (high << left) | (low >> 1U >> (63 - left)),
-      low << left,
-      exponent + 1 - static_cast<int>(left),
-      uint64{8} << 8U,
-  };
-}
-
-/// The sine of x and some more quarter turns, of which there are 0 or 1.
-template <class T>
-constexpr bool sin_quickly(T x, uint64 more, T &result) noexcept {
-  if (detail::hides_bits()) {
-    return false;
-  }
-  const uint64 bits = detail::double_bits(x);
-  const int exponent = detail::exponent_of(bits);
-  if (exponent > 1023) {
-    return false;
-  }
-  const bool negative = more == 0 && x < 0;
-  if (exponent < -30) {
-    result = more == 0 ? x : T(1);
-    return true;
-  }
-  if (exponent < -7 && more == 0) {
-    return detail::round_quickly(detail::sine_near_0<T>(bits), negative,
-                                 result);
-  }
-  quick_angle angle = detail::count_quarters<T>(bits);
-  angle.quarters += more;
+/// The sine of some steps and some more quarter turns. A table has the sine and
+/// the cosine of the steps.
+///
+/// For the first three rows, the `Fast` way claims twice its error. So it
+/// leaves each result below 1 / 2^7 to the next way. While a program rounds
+/// upward, the steps can be one too many, and such a result would be two
+/// numbers off.
+template <bool Fast = false, class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+sine_of(const counted_steps<Double> &x, int quarters) noexcept {
+  const uint64 turned = x.steps + (static_cast<uint64>(quarters) << 8U);
   // Every other quarter goes back.
-  const uint64 flip = 0 - (angle.quarters & 1U);
-  angle.high ^= flip;
-  angle.low ^= flip;
-  const bool below = (angle.quarters & 2U) != 0;
-  return detail::round_quickly(detail::sine_of<T>(angle), below != negative,
-                               result);
+  const uint64 back = (turned >> 8U) & 1U;
+  const uint64 i = ((turned ^ (0 - back)) & 255U) + back;
+  const uint64 sign = (turned & 512U) << 54U;
+  const char *table = quick_sines<void_t<Double>>;
+  auto result = detail::turn_on<Fast>(
+      detail::load_number<Double>(table, i, sign),
+      detail::load_number<Double>(table, 256 - i, sign ^ (back << 63U)),
+      x.rest);
+  if (Fast && i < 3) {
+    result.error = 0x1.04p-61;
+  }
+  return result;
+}
+/// The sine of an exact x > 0 and some more quarter turns. A larger one can be
+/// next to a multiple of them, as pi is when it is a double. What is left then
+/// is so small that count_few_steps() knows too little of it.
+template <class Double>
+constexpr quick_number<Double> sine_of(const quick_number<Double> &x,
+                                       int quarters) noexcept {
+  return detail::sine_of(x.high < 1.5 ? detail::count_few_steps(x.high)
+                                      : detail::count_steps(x.high),
+                         quarters);
 }
 
 } // namespace detail

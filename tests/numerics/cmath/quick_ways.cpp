@@ -1,11 +1,6 @@
-#include "same_number.hpp"
+#include "quick_ways.hpp"
 
-#include <headstart/bit.hpp>
-#include <headstart/cmath.hpp>
-
-// exp, log, sin, cos and pow have a way with doubles, one with whole numbers
-// and an exact one. All have to give the same number, so the quick ones have to
-// know when they can't say.
+// The quick ways of exp, log, sin, cos and pow.
 
 // The exact results lie less than 1/1000 of a unit beside the middle between
 // two numbers. A quick way that trusts itself too much takes the wrong one.
@@ -38,17 +33,7 @@ CONSTEXPR_TEST(cmath, pow_near_the_middle) {
 }
 
 // The way with doubles gets each of these wrong if it takes half of its error
-// for all there is. A compiler that knows the numbers may calculate the results
-// itself, and in another way.
-namespace {
-template <class T> constexpr T unknown(T x) {
-  if (__builtin_is_constant_evaluated()) {
-    return x;
-  }
-  const volatile T hidden = x;
-  return hidden;
-}
-} // namespace
+// for all there is.
 CONSTEXPR_TEST(cmath, exp_and_log_need_all_of_the_error) {
   CHECK_SAME(hs::exp(unknown(0x1.08341443f640bp+6)), 0x1.394430c300fc3p+95);
   CHECK_SAME(hs::exp(unknown(0x1.11488e09f4919p+5)), 0x1.377f79ce4b18fp+49);
@@ -70,6 +55,19 @@ CONSTEXPR_TEST(cmath, floats_are_rounded_only_once) {
   CHECK_SAME(hs::log(unknown(0x1.6351d8p+95F)), 0x1.08b512p+6F);
   CHECK_SAME(hs::pow(unknown(0x1.8436cap-6F), -0x1.5d6854p-2F), 0x1.cafeeap+1F);
   CHECK_SAME(hs::pow(unknown(0x1.0c539ap+3F), 0x1.f5d31ap+1F), 0x1.04ed72p+12F);
+}
+// What is known of the first two leaves it open on which side of 1 + 1 / 2^24
+// they are, which is the middle between two floats.
+TEST(cmath, quick_ways_do_not_guess_a_float) {
+  using number = hs::detail::quick_number<double>;
+  float result = 0;
+  CHECK(!hs::detail::round_quickly(number{0x1.0000010004p+0, 0, 0x1.8p-38},
+                                   result));
+  CHECK(!hs::detail::round_quickly(number{0x1.000000fffcp+0, 0, 0x1.8p-38},
+                                   result));
+  CHECK(
+      hs::detail::round_quickly(number{0x1.00000101p+0, 0, 0x1.8p-38}, result));
+  CHECK_SAME(result, 0x1.000002p+0F);
 }
 CONSTEXPR_TEST(cmath, sin_needs_all_of_the_error) {
   CHECK_SAME(hs::sin(unknown(0x1.144a54a23af48p+5)), 0x1.5bb9367ab22afp-6);
@@ -174,118 +172,174 @@ CONSTEXPR_TEST(cmath, pow_at_its_limits) {
   CHECK_SAME(hs::pow(-1.0, 0.5), not_a_number);
 }
 
-// The largest numbers that can get into the polynomials don't go over the end
-// of their 128 bits. This only runs, because GCC 10 can't read the tables in a
-// constant.
-TEST(cmath, quick_ways_at_the_end_of_a_table) {
-  constexpr unsigned long long all = ~0ULL;
-  const auto power = hs::detail::raise_two<double>(all, all, 20, false);
-  CHECK(power.high >> 63U == 1 && power.exponent == 4096);
-  const auto sine = hs::detail::sine_of<double>({0, all, all});
-  CHECK(sine.high >> 63U == 1 || sine.high == 0);
+/// What is asked first for a number below 1024.
+template <int Quarters>
+constexpr auto fast_sine = [](double x) {
+  return hs::detail::sine_formula<Quarters>()(hs::detail::count_few_steps(x));
+};
+// Each row of each table, in a number that leads there. Such a row is only
+// right if the others beside it are in their places, too.
+TEST(cmath, quick_ways_read_each_row_of_their_tables) {
+  using namespace hs::detail;
+  for (int i = 0; i < 1024; ++i) {
+    const double x = (i + 0.3) * 0x1.921fb54442d18p-8;
+    CHECK(knows_its_error(sine_formula<0>(), sine_formula<0>(), x));
+    CHECK(knows_its_error(sine_formula<1>(), sine_formula<1>(), x));
+    CHECK(knows_its_error(fast_sine<0>, sine_formula<0>(), x));
+    CHECK(knows_its_error(fast_sine<1>, sine_formula<1>(), x));
+  }
+  for (int i = -256; i < 256; ++i) {
+    const double x = (i + 0.3) * 0x1.62e42fefa39efp-9;
+    CHECK(knows_its_error(exp_formula(), exp_formula(), x));
+    CHECK(knows_its_error(WAY(fast_exponential<double>), exp_formula(), x));
+  }
+  for (unsigned i = 0; i < 512; ++i) {
+    const auto x = hs::bit_cast<double>((0x3fe008ULL + (16ULL * i)) << 40U);
+    CHECK(knows_its_error(log_formula(), log_formula(), x));
+    CHECK(knows_its_error(WAY(fast_logarithm<true, double>), log_formula(), x));
+  }
 }
 
-// GCC 10 has no quick way in a constant, so these only run, as many as they
-// are.
-namespace {
-
-/// Asks both ways with bits as random as they come. The numbers are positive
-/// and have exponents from `low` on.
-template <class T, class Quick, class Exact>
-void compare_ways(int low, int exponents, const Quick &quick,
-                  const Exact &exact) {
-  unsigned long long state = 20261230;
+TEST(cmath, quick_ways_of_exp_log_and_pow_agree_with_the_exact_ones) {
+  using namespace hs::detail;
+  const auto minus = [](const auto &x) { return exp_formula()(-x); };
+  compare_ways(exp_formula(), exp_formula(), -50, 59);
+  compare_ways(minus, minus, -50, 59);
+  compare_ways(WAY(fast_exponential<double>), exp_formula(), -50, 59);
+  compare_ways([](const auto &x) { return fast_exponential(-x); }, minus, -50,
+               59);
+  compare_ways(log_formula(), log_formula(), -1022, 2046);
+  compare_ways(WAY(fast_logarithm<true, double>), log_formula(), -1022, 2046);
+  constexpr double powers[] = {1.7, -0.3, 1e-9};
+  for (const double y : powers) {
+    compare_ways(pow_formula(), pow_formula(), -30, 60, y);
+    compare_ways(WAY(fast_pow<false, double>), pow_formula(), -30, 60, y);
+  }
+  compare_ways(pow_formula(), pow_formula(), -1, 2, -45.6);
+  compare_ways(WAY(fast_pow<true, double>), pow_formula(), -1, 2, -45.6);
+}
+TEST(cmath, quick_ways_of_sin_and_cos_agree_with_the_exact_ones) {
+  using namespace hs::detail;
+  compare_ways(sine_formula<0>(), sine_formula<0>(), -27, 1050);
+  compare_ways(sine_formula<1>(), sine_formula<1>(), -27, 1050);
+  // The error of the first way is as large for a small result as for 1.
+  compare_ways<700>(fast_sine<0>, sine_formula<0>(), -8, 18);
+  compare_ways(fast_sine<1>, sine_formula<1>(), -8, 18);
+}
+// A double next to a multiple of a quarter turn, as people write it. Only the
+// exact way knew its sine or cosine once, and that takes microseconds. Of the
+// 400 it still has to decide one: 29 quarter turns are unusually close.
+TEST(cmath, quick_ways_know_the_sine_of_pi) {
+  using namespace hs::detail;
   int answers = 0;
-  for (int i = 0; i < 4000; ++i) {
-    state = (state * 6364136223846793005U) + 1442695040888963407U;
-    const auto exponent = static_cast<unsigned long long>(
-        1023 + low + static_cast<int>((state >> 20U) % unsigned(exponents)));
-    const auto x = static_cast<T>(hs::bit_cast<double>(
-        ((state ^ (state >> 30U)) >> 12U) | (exponent << 52U)));
+  for (int i = 1; i <= 200 && has_plain_doubles(); ++i) {
+    const auto x = make_quick(i * 0x1.921fb54442d18p+0);
+    double result = 0;
+    answers += round_quickly(sine_formula<0>()(x), result) ? 1 : 0;
+    answers += round_quickly(sine_formula<1>()(x), result) ? 1 : 0;
+  }
+  CHECK(answers >= 399 || !has_plain_doubles());
+}
+
+namespace {
+/// Whether round_power() agrees with the exact way from `low` on, and how often
+/// it knows an answer.
+template <class T> int compare_powers(T low, T step) {
+  using namespace hs::detail;
+  int answers = 0;
+  for (int i = 0; i < 1000 && has_plain_doubles(); ++i) {
+    const T x = low + (static_cast<T>(i) * step);
     T result = 0;
-    if (quick(x, result)) {
+    if (round_power(make_quick(x), result)) {
       ++answers;
-      CHECK_SAME(result, exact(x));
+      CHECK_SAME(result, find_exactly(exp_formula(), x));
     }
   }
-  CHECK(answers > 3700);
+  return has_plain_doubles() ? answers : 1000;
 }
-template <class T> void compare_all_ways() {
-  constexpr int most = sizeof(T) == 4 ? 7 : 10;
-  using hs::detail::exp_quickly;
-  compare_ways<T>(
-      -60, 60 + most, [](T x, T &to) { return exp_quickly(x, to); },
-      [](T x) { return hs::detail::find_exact_exp(x); });
-  compare_ways<T>(
-      -60, 60 + most, [](T x, T &to) { return exp_quickly(-x, to); },
-      [](T x) { return hs::detail::find_exact_exp(-x); });
-  compare_ways<T>(
-      -100, 200, [](T x, T &to) { return hs::detail::log_quickly(x, to); },
-      [](T x) { return hs::detail::find_exact_log(x); });
-  compare_ways<T>(
-      -40, 160, [](T x, T &to) { return hs::detail::sin_quickly(x, 0, to); },
-      [](T x) { return hs::detail::find_exact_sin(x); });
-  compare_ways<T>(
-      -40, 160, [](T x, T &to) { return hs::detail::sin_quickly(x, 1, to); },
-      [](T x) { return hs::detail::find_exact_cos(x); });
-  compare_ways<T>(
-      -30, 60,
-      [](T x, T &to) { return hs::detail::pow_quickly(x, T(1.7), false, to); },
-      [](T x) { return hs::detail::find_exact_pow(x, T(1.7), false); });
-}
-
-template <bool Large, class T> bool pow_in_doubles(T x, T y, T &to) {
-  const double half = hs::detail::upper_half(y);
-  return hs::detail::pow_in_doubles<Large>(x, y, half, to);
-}
-/// The larger number of each pair is the last exponent that the way with
-/// doubles takes for a double, or a float.
-template <class T> void compare_doubles() {
-  using namespace hs::detail;
-  constexpr bool small = sizeof(T) == 4;
-  compare_ways<T>(
-      -50, 50 + (small ? 6 : 9),
-      [](T x, T &to) { return exp_in_doubles(x, to); },
-      [](T x) { return find_exact_exp(x); });
-  compare_ways<T>(
-      -50, 50 + (small ? 6 : 9),
-      [](T x, T &to) { return exp_in_doubles(-x, to); },
-      [](T x) { return find_exact_exp(-x); });
-  compare_ways<T>(
-      -100, 200, [](T x, T &to) { return log_in_doubles(x, to); },
-      [](T x) { return find_exact_log(x); });
-  compare_ways<T>(
-      -3, 13, [](T x, T &to) { return sin_in_doubles(x, 0, to); },
-      [](T x) { return find_exact_sin(x); });
-  compare_ways<T>(
-      -3, 13, [](T x, T &to) { return sin_in_doubles(-x, 1, to); },
-      [](T x) { return find_exact_cos(x); });
-}
-template <class T> void compare_doubles_for_pow() {
-  using hs::detail::find_exact_pow;
-  compare_ways<T>(
-      -30, 60, [](T x, T &to) { return pow_in_doubles<false>(x, T(1.7), to); },
-      [](T x) { return find_exact_pow(x, T(1.7), false); });
-  compare_ways<T>(
-      -30, 60, [](T x, T &to) { return pow_in_doubles<false>(x, T(-0.3), to); },
-      [](T x) { return find_exact_pow(x, T(-0.3), false); });
-  compare_ways<T>(
-      -1, 2, [](T x, T &to) { return pow_in_doubles<true>(x, T(-45.6), to); },
-      [](T x) { return find_exact_pow(x, T(-45.6), false); });
-}
-
 } // namespace
-
-TEST(cmath, quick_ways_agree_with_the_exact_ones) {
-  compare_all_ways<double>();
-  compare_all_ways<float>();
+// 0, each number of bits that a number below the normal ones can have, and
+// infinity.
+TEST(cmath, quick_ways_know_powers_that_are_not_normal) {
+  CHECK_SAME(compare_powers(-761.0, 0.0612345), 1000);
+  CHECK_SAME(compare_powers(690.0, 0.0712345), 1000);
+  CHECK_SAME(compare_powers(-205.0F, 0.1234567F), 1000);
+  CHECK_SAME(compare_powers(80.0F, 0.1234567F), 1000);
 }
-// These are only right where a double is calculated as one.
-TEST(cmath, doubles_agree_with_the_exact_ways) {
-  if (hs::detail::has_plain_doubles()) {
-    compare_doubles<double>();
-    compare_doubles<float>();
-    compare_doubles_for_pow<double>();
-    compare_doubles_for_pow<float>();
+CONSTEXPR_TEST(cmath, powers_at_the_largest_number) {
+  CHECK_SAME(hs::exp(unknown(0x1.62e42fefa39efp+9)), 0x1.fffffffffff2ap+1023);
+  CHECK_SAME(hs::exp(unknown(0x1.62e42fefa39fp+9)), inf);
+  CHECK_SAME(hs::pow(unknown(0x1.fffffffffffffp+1023), unknown(1.0)),
+             0x1.fffffffffffffp+1023);
+  CHECK_SAME(hs::pow(unknown(2.0), unknown(1024.0)), inf);
+  CHECK_SAME(hs::pow(unknown(2.0), unknown(-1074.0)), 0x1p-1074);
+  CHECK_SAME(hs::pow(unknown(2.0), unknown(-1075.0)), 0.0);
+  CHECK_SAME(hs::pow(unknown(0x1.fffffep+127F), unknown(1.0F)),
+             0x1.fffffep+127F);
+  CHECK_SAME(hs::pow(unknown(2.0F), unknown(-149.0F)), 0x1p-149F);
+  CHECK_SAME(hs::pow(unknown(1.5), unknown(1e300)), inf);
+  CHECK_SAME(hs::pow(unknown(1.5), unknown(-1e300)), 0.0);
+}
+TEST(cmath, quick_ways_know_logarithms_of_numbers_that_are_not_normal) {
+  using namespace hs::detail;
+  constexpr double numbers[] = {0x1p-1074, 0x1.8p-1073, 0x1.23456789abcp-1030,
+                                0x0.fffffffffffffp-1022, 0x1p-1022};
+  for (const double x : numbers) {
+    CHECK(knows_its_error(log_formula(), log_formula(), x));
+    CHECK(knows_its_error(pow_formula(), pow_formula(), x, 0.3));
+    double result = 0;
+    CHECK(round_quickly(log_formula()(make_quick(x)), result) ||
+          !has_plain_doubles());
   }
+}
+CONSTEXPR_TEST(cmath, floats_that_are_exactly_0) {
+  CHECK_SAME(hs::log(unknown(1.0F)), 0.0F);
+  CHECK_SAME(hs::acos(unknown(1.0F)), 0.0F);
+  CHECK_SAME(hs::atan(unknown(-0.0F)), -0.0F);
+  CHECK_SAME(hs::atan2(unknown(-0.0F), unknown(2.0F)), -0.0F);
+  CHECK_SAME(hs::atan2(unknown(-2.0F), unknown(static_cast<float>(inf))),
+             -0.0F);
+  CHECK_SAME(hs::atan2(unknown(0.0), unknown(-0.0)), 0x1.921fb54442d18p+1);
+}
+
+// Numbers that quick ways once got wrong: where a low part has less bits, the
+// sign above 1024, and a y that hides what isn't known.
+CONSTEXPR_TEST(cmath, exp_near_the_smallest_normal_number) {
+  CHECK_SAME(hs::exp(unknown(-0x1.61ffffffffffdp+9)), 0x1.7c8ab2288d297p-1022);
+  CHECK_SAME(hs::exp(unknown(-0x1.61ffffffffffep+9)), 0x1.7c8ab2288cf9ep-1022);
+  // Rounded to a multiple of the smallest number, each of these is in the
+  // middle between two doubles.
+  CHECK_SAME(hs::exp(unknown(-0x1.6190b81bc8aa1p+9)), 0x1.c5e0fa7466c3fp-1021);
+  CHECK_SAME(hs::exp(unknown(-0x1.6199fd42d7883p+9)), 0x1.a62b71dea374dp-1021);
+  CHECK_SAME(hs::exp(unknown(-0x1.61ac730cd74e2p+9)), 0x1.6d78a6e2ff9cfp-1021);
+  CHECK_SAME(hs::exp(unknown(-0x1.61a8ebc101556p+9)), 0x1.77afa93f85d6dp-1021);
+}
+CONSTEXPR_TEST(cmath, sin_of_large_numbers_has_the_right_sign) {
+  CHECK_SAME(hs::sin(unknown(0x1.ffffffffffffcp+1023)), -0x1.a8993a6cab85bp-2);
+  CHECK_SAME(hs::sin(unknown(-0x1.ffffffffffffcp+1023)), 0x1.a8993a6cab85bp-2);
+  CHECK_SAME(hs::sin(unknown(0x1.ffffffffffffdp+1023)), -0x1.622418cec8ed6p-1);
+  CHECK_SAME(hs::sin(unknown(0x1.fffffdffffffdp+127)), -0x1.e800d5d11b41ep-5);
+  CHECK_SAME(hs::sin(unknown(0x1p+10F)), -0x1.44ad26p-3F);
+  CHECK_SAME(hs::sin(unknown(0x1.fffffcp+127F)), -0x1.48ce58p-1F);
+}
+CONSTEXPR_TEST(cmath, pow_below_0_with_a_tiny_exponent) {
+  CHECK_SAME(hs::pow(unknown(-0x0.0000000000002p-1022),
+                     unknown(0x0.0000000000002p-1022)),
+             not_a_number);
+  CHECK_SAME(hs::pow(unknown(-0x0.0000000000002p-1022),
+                     unknown(-0x0.0000000000002p-1022)),
+             not_a_number);
+  CHECK_SAME(hs::pow(unknown(-0x0.0000000000002p-1022),
+                     unknown(0x0.0000000000001p-1022)),
+             not_a_number);
+  CHECK_SAME(hs::pow(unknown(-0x0.0000000000002p-1022),
+                     unknown(-0x0.0000000000001p-1022)),
+             not_a_number);
+}
+// Here the error is a larger part of what a way claims than elsewhere, or once
+// was more than that.
+TEST(cmath, quick_ways_know_their_errors) {
+  using namespace hs::detail;
+  CHECK(knows_its_error(sine_formula<0>(), sine_formula<0>(),
+                        0x1.01f513a8cff0fp-28));
 }

@@ -5,7 +5,7 @@
 The functions of `<cmath>` are in a library that is built before the program. So a constant can't
 use them before C++26, a program without a C library doesn't have them, and every C library gives
 some results that another one doesn't. Reading the header of the usual libraries takes 275 to 818
-million instructions of the compiler. Ours takes 127 to 138 million.
+million instructions of the compiler. Ours takes 126 to 138 million.
 
 ## What "right" means here
 
@@ -22,8 +22,8 @@ option knows: it says that there is no infinity, NaN, -0 or subnormal number.
 | `lerp` | what the standard asks for: exact at both ends, never backwards, never outside. It isn't the nearest number |
 
 - `rint`, `nearbyint`, `lrint` and `llrint` round the way that the program has set. So do `sqrt` and
-  `fma` where they are an instruction of the processor, as `+` and `*` do. `exp`, `log`, `sin`, `cos`
-  and `pow` calculate with doubles at run time, so in another direction than the usual one they can
+  `fma` where they are an instruction of the processor, as `+` and `*` do. The functions that have a
+  quick way calculate with doubles at run time, so in another direction than the usual one they can
   give the number beside the nearest. No other function looks at that.
 - A result that doesn't exist, such as `sqrt(-1)`, is a NaN, also in a constant, where `std` refuses
   it. No function sets `errno`. Nothing is said about the flags of the processor.
@@ -56,49 +56,66 @@ rounding, which makes exact again what was exact.
 
 ### The quick ways
 
-The exact way takes 0.7 to 14 microseconds. So `exp`, `log`, `sin`, `cos` and `pow` of a `float` or
-`double` have two quick ones in front of it. Each knows how far off it can be. If every number within
-that distance rounds to the same result, that is the right one, and else the next way has to decide
-(Ziv).
+The exact way takes 0.6 to 23 microseconds. So these functions of a `float` or `double` have quicker
+ones in front of it: `exp`, `log`, `sin`, `cos` and `pow`. Each knows how far off it can be.
+If every number within that distance rounds to the same result, that is the right one, and else the
+next way has to decide (Ziv).
 
-1. **With doubles**, in `detail/double_functions.hpp`, at run time. This takes about as long as the C
-   library, which doesn't promise the nearest number.
-2. **With whole numbers**, in `detail/quick_functions.hpp`, 8 to 28 nanoseconds. A constant begins
-   here, and so do numbers that are very large or small, and processors with 80-bit registers.
-3. **The exact way.**
+The quick ways calculate with numbers of two doubles, as `detail/quick_number.hpp` has them. The
+second one is what doesn't fit into the first, and a third one says how far off both together can be.
+They have the operators of the numbers with 256 bits, so the formula of a function is written once,
+and both kinds go through it.
 
-How often a way passes a number from 0.01 to 100 on to the next one, out of 5,000,000 and 4,000,000:
+1. **A shorter formula** with two doubles, at run time. It takes about as long as the C library, which
+   doesn't promise the nearest number.
+2. **The formula with two doubles.** A constant begins here, and so do very large and small numbers.
+3. **The formula with 256 bits**, which is the exact way. A `long double` begins here, and so do all
+   numbers on processors with 80-bit registers, and the constants of GCC 10.
 
-| | `exp` | `log` | `sin` | `cos` | `pow` |
-|---|---|---|---|---|---|
-| doubles | 1 in 152 | 1 in 22,222 | 1 in 30 | 1 in 29 | 1 in 121 |
-| whole numbers | 1 in 25,806 | none | 1 in 5,571 | 1 in 5,083 | 1 in 30,075 |
+How many of 1,000,000 random numbers a way passes on to the next one:
 
-Both quick ways have the same idea and the same three tables:
+| | Numbers from | A shorter formula | Two doubles |
+|---|---|---|---|
+| `exp` | -20 to 20 | 7,400 | 29 to 41 |
+| `log` | 0.001 to 1,000 | 20 | 0 |
+| `pow` | 0.01 to 20 | 9,000 | 39 to 47 |
+| `sin` `cos` | -100 to 100 | 16,500 to 16,900 | 37 to 63 |
+
+Both quick ways have the same ideas and the same three tables:
 
 - **exp.** x is n / 256 of ln(2) and a rest. The power of two for n comes from a table, that of the rest
-  from a polynomial. Off by less than 1.21 / 2^61 of the result with doubles, and 9 / 2^72 with whole
-  numbers.
+  from a polynomial. Off by less than 1.4 / 2^61 of the result in the shorter formula, and 1.6 / 2^69
+  in the other.
 - **log.** A table has an inverse of the first bits of x. The product of both is almost 1, and exact, so
-  a short polynomial does the rest. Off by less than 1 / 2^68, or 8 / 2^80.
-- **sin and cos.** x is n / 256 of a quarter turn and a rest. The sines of the parts come from a table.
-  Off by less than 1.42 / 2^61, or 6 / 2^71. Below 2^-7 it is x - x^3 / 6 + ..., off by less than 2^-77 of
-  x.
-- **pow** is exp(y log(x)), where the logarithm and the product have two doubles, or 128 bits.
+  a short polynomial does the rest. Off by less than 1 / 2^67, or 1 / 2^78. Close to 1 the second one
+  is off by less than 1 / 2^65 of the result.
+- **sin and cos.** x is n / 256 of a quarter turn and a rest. The sines of both come from a table and a
+  polynomial. The shorter formula is off by less than 1.04 / 2^62, and leaves each result below 1 / 2^7
+  to the other one. That is off by less than 3 / 2^68 of the result and 1 / 2^113. From 1.5 on it takes
+  the quarters out with the bits of 2 / pi, as the exact way does. So it also knows the sine of a
+  double that is next to pi.
+- **pow** is exp(y log(x)), where the logarithm and the product have two doubles, too.
+
+A power can be too large for a `double`, or so small that a part of its bits is missing. Then it keeps
+its exponent apart, and is rounded only once.
 
 What makes doubles exact enough: a product of two short numbers has no error, and neither has the sum
 of numbers with the same last place. So x = n / 256 * ln(2) + r is exact in its larger part, because
 that constant has 34 bits. Only small numbers are rounded, and the comment of each function adds up
 what they lose.
 
+A row of the tables for powers, sines and angles is a double and what that one misses, in 12 bytes.
+The second number begins with the last four bytes of the first one, because 20 right bits of it are
+enough.
+
 A result for a `float` must be rounded only once. The nearest double can be the middle between two
 floats when the exact number isn't, and rounding that again can go the wrong way. Of all floats, five
-have such a logarithm. So for a `float` both ends of the distance move out by what the first rounding
-could have taken, and those five go to the next way.
+have such a logarithm. So a double only becomes a `float` if its bits aren't close to such a middle,
+and else the next way has to decide.
 
 ### What has no quick way yet
 
-22 functions work out the exact result each time, and so do `exp`, `log`, `sin`, `cos` and `pow` of
+22 functions work out the exact result each time, and so do all functions of
 a `long double`. This is the time for one random `double`, with GCC 16 and clang 23 on an AMD EPYC
 9R14, beside glibc 2.39:
 
@@ -112,8 +129,7 @@ a `long double`. This is the time for one random `double`, with GCC 16 and clang
 | `erf` `erfc` | 9.6 to 11.4 µs | 0.012 to 0.013 µs |
 | `tgamma` `lgamma` | 10.9 to 14.0 µs | 0.010 to 0.068 µs |
 
-A `float` takes them as long. The five quick ones need 5 to 13 nanoseconds for a `double`, about as
-long as in glibc, and 6 to 15 for a `float`, up to three times as long as there.
+A `float` takes them as long.
 
 `sqrt` and `fma` are one instruction at run time where the processor has it (x86-64 and 64-bit ARM,
 `fma` with FMA3).
@@ -127,8 +143,11 @@ GNU MPFR rounds every function to the nearest number, too. No result of `float`,
 |---|---|---|
 | 30 functions in three types, random numbers of all sizes | 2,340,000 | 0 |
 | exact functions against `std` of GCC 16, random bits and special numbers | 54,555,086 | 2 |
-| quick ways against the exact ones: `exp`, `log`, `sin`, `cos`, `pow`, random numbers of all sizes and those near a multiple of pi / 2, near 1, and below the normal ones | 86,922,836 | 0 |
-| `exp`, `log`, `sin` and `cos` of every `float` there is, with GCC 16 and with clang 23 | 34,359,738,368 | 0 |
+| each function with a quick way, for a `double`: random numbers of all sizes and those near a multiple of pi / 2, near 1, below the normal ones, and next to the border between two rows of a table | 200,000,000 each | 0 |
+| the same functions where the exact result is very close to the middle between two numbers, from the lists of [CORE-MATH](https://core-math.gitlabpages.inria.fr/) | 0.06 to 4 million each | 0 |
+| each of them for a `float`: every one that there is | 4,294,967,296 each | 0 |
+| `pow` of two random ones | 25,000,000 | 0 |
+| `sin` and `cos` of each multiple of pi / 2 up to 2^20 and its neighbours, `double` and `float` | 14,680,064 each | 0 |
 
 The two are `fmin` of 0 and -0, which may give either. The C library itself isn't always at the
 nearest number: its `cbrt`, `sinh`, `tanh`, `lgamma` and others are off by one unit or more at times.

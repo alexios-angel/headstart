@@ -3,9 +3,8 @@
 
 #include "../arch/arm64_math.hpp"
 #include "../arch/x86_64_math.hpp"
-#include "double_functions.hpp"
+#include "nearest_number.hpp"
 #include "whole_parts.hpp"
-#include "wide_functions.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -34,34 +33,35 @@ template <class T> constexpr T overflow(bool large, bool negative) noexcept {
   return negative ? -size : size;
 }
 
-template <class T> HEADSTART_COLD constexpr T find_exact_exp(T x) noexcept {
-  if (!detail::is_finite(x)) {
-    return detail::is_less(x, T(0)) ? T(0) : x;
+/// A formula that is e^x, or for a large x nearest to that.
+struct same_exponent {
+  template <class Number>
+  constexpr Number exponent(const Number &x) const noexcept {
+    return x;
   }
-  const auto wide = detail::widen<words_for<T>>(x);
-  if (wide.exponent > 14) {
-    return detail::overflow<T>(x > 0, false);
+};
+struct exp_formula : same_exponent {
+  template <class Number>
+  constexpr Number operator()(const Number &number) const noexcept {
+    return detail::exponential(number);
   }
-  return detail::nearest<T>(detail::exponential(wide));
-}
-
-template <class T> HEADSTART_COLD constexpr T find_whole_exp(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::exp_quickly(x, result)) {
-      return result;
-    }
+};
+/// formula(x) for exp.
+template <class Formula, class T>
+HEADSTART_COLD constexpr T find_rare_power(Formula formula, T x) noexcept {
+  if (detail::is_nan(x)) {
+    return x;
   }
-  return detail::find_exact_exp(x);
+  return detail::is_finite(x) ? detail::find_power(formula, x)
+                              : detail::overflow<T>(x > 0, false);
 }
 template <class T> constexpr T find_exp(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::has_plain_doubles() && detail::exp_in_doubles(x, result)) {
-      return result;
-    }
-  }
-  return detail::find_whole_exp(x);
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(
+                     detail::fast_exponential(detail::make_quick(x)), result)
+             ? result
+             : detail::find_rare_power(exp_formula(), x);
 }
 
 template <class T> constexpr T find_exp2(T x) noexcept {
@@ -91,6 +91,39 @@ template <class T> constexpr T find_expm1(T x) noexcept {
   return detail::nearest<T>(detail::exponential_less_one(wide));
 }
 
+/// formula(x) for a logarithm that begins at `least`.
+template <class Formula, class T>
+HEADSTART_COLD constexpr T find_logarithm(Formula formula, T x,
+                                          T least) noexcept {
+  if (x == least) {
+    return -infinity<T>;
+  }
+  if (detail::is_less(x, least)) {
+    return not_a_number<T>;
+  }
+  if (x == least + 1) {
+    return 0;
+  }
+  return detail::is_finite(x) ? detail::find_nearest(formula, x) : x;
+}
+
+struct log_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &number) const noexcept {
+    return detail::logarithm(number);
+  }
+};
+template <class T> constexpr T find_log(T x) noexcept {
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(
+                     detail::fast_logarithm<true>(detail::make_quick(x)),
+                     result)
+             ? result
+             : detail::find_logarithm(log_formula(), x, T(0));
+}
+
 /// The logarithm for a base, of which `factor` is 1 / ln(base).
 template <class T, int Words>
 constexpr T find_log(T x, const wide_float<Words> &factor) noexcept {
@@ -105,27 +138,6 @@ constexpr T find_log(T x, const wide_float<Words> &factor) noexcept {
   }
   return detail::nearest<T>(detail::logarithm(detail::widen<Words>(x)) *
                             factor);
-}
-template <class T> HEADSTART_COLD constexpr T find_exact_log(T x) noexcept {
-  return detail::find_log(x, wide_one<words_for<T>>);
-}
-template <class T> HEADSTART_COLD constexpr T find_whole_log(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::log_quickly(x, result)) {
-      return result;
-    }
-  }
-  return detail::find_exact_log(x);
-}
-template <class T> constexpr T find_log(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::has_plain_doubles() && detail::log_in_doubles(x, result)) {
-      return result;
-    }
-  }
-  return detail::find_whole_log(x);
 }
 template <class T> constexpr T find_log2(T x) noexcept {
   return detail::find_log(
@@ -150,31 +162,38 @@ template <class T> constexpr T find_log1p(T x) noexcept {
       detail::logarithm_of_one_plus(detail::widen<words_for<T>>(x)));
 }
 
-/// x^y for finite numbers that aren't 0. Below 0 it is as above, with a minus.
-template <class T>
-HEADSTART_COLD constexpr T find_exact_pow(T x, T y, bool negative) noexcept {
-  constexpr int words = words_for<T>;
-  const auto exponent =
-      detail::logarithm(detail::widen<words>(x)) * detail::widen<words>(y);
-  if (exponent.exponent > 14) {
-    return detail::overflow<T>(!exponent.negative, negative);
+struct pow_formula {
+  template <class Number>
+  constexpr Number exponent(const Number &x, const Number &y) const noexcept {
+    return detail::logarithm(x) * y;
   }
-  auto result = detail::without_noise(detail::exponential(exponent));
-  result.negative = negative;
-  return detail::nearest<T>(result);
-}
-template <class T>
-constexpr T find_finite_pow(T x, T y, bool negative) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::pow_quickly(x, y, negative, result)) {
-      return result;
-    }
+  template <class Number>
+  constexpr Number operator()(const Number &x, const Number &y) const noexcept {
+    return detail::without_noise(detail::exponential(exponent(x, y)));
   }
-  return detail::find_exact_pow(x, y, negative);
+};
+/// The product of the larger halves is exact. The rest of it is less than 1 /
+/// 2^14, and off by 1 / 2^64 with what that changes in fast_raise(). For a y
+/// from 16 on, the logarithm needs a new larger half first.
+template <bool Large, class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_pow(Double x,
+                                                      Double y) noexcept {
+  if (!detail::has_logarithm<true>(x)) {
+    return hopeless<Double>;
+  }
+  auto log = detail::fast_logarithm<true>(detail::make_quick(x));
+  if constexpr (Large) {
+    log = detail::tidy(log);
+  }
+  const Double part = detail::upper_half(log.high);
+  const Double half = detail::upper_half(y);
+  return detail::fast_exponential<Double>({
+      part * half,
+      (part * (y - half)) + (((log.high - part) + log.low) * y),
+      (detail::absolute(y) * log.error) + 0x1p-64,
+  });
 }
-template <class T>
-HEADSTART_COLD constexpr T find_whole_pow(T x, T y) noexcept {
+template <class T> HEADSTART_COLD constexpr T find_rare_pow(T x, T y) noexcept {
   if (y == 0 || x == 1) {
     return 1;
   }
@@ -183,41 +202,33 @@ HEADSTART_COLD constexpr T find_whole_pow(T x, T y) noexcept {
   }
   const T size = detail::absolute(x);
   const bool negative = detail::is_negative(x) && detail::is_odd(y);
+  // With such a y the power of any number but 1 is too large or too small.
   if (size == 0 || !detail::is_finite(x) ||
-      (size != 1 && !detail::is_finite(y))) {
+      (size != 1 && !(detail::absolute(y) < T(0x1p+127)))) {
     return detail::overflow<T>((size > 1) == (y > 0), negative);
   }
   if (x < 0 && detail::cut_off(y) != y) {
     return not_a_number<T>;
   }
-  if (size == 1) {
-    return negative ? T(-1) : T(1);
-  }
-  return detail::find_finite_pow(size, y, negative);
+  const T result =
+      size == 1 ? T(1) : detail::find_power(pow_formula(), size, y);
+  return negative ? -result : result;
 }
-template <bool Large, class T>
-T find_pow_in_doubles(T x, T y, double y_half) noexcept {
-  T result{};
-  if (detail::pow_in_doubles<Large>(x, y, y_half, result)) {
-    return result;
-  }
-  return detail::find_whole_pow(x, y);
-}
-/// This is so small that a compiler puts it where the call is. There y is
-/// nearly always a constant, and what it says about y takes no time.
 template <class T> constexpr T find_pow(T x, T y) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    if (detail::has_plain_doubles()) {
-      const double half = detail::upper_half(y);
-      return detail::absolute(y) < 16
-                 ? detail::find_pow_in_doubles<false>(x, y, half)
-                 : detail::find_pow_in_doubles<true>(x, y, half);
+  if (detail::has_first_way<T>()) {
+    T result{};
+    const auto a = detail::as_double(x);
+    const auto b = detail::as_double(y);
+    if (detail::round_quickly(detail::absolute(b) < 16
+                                  ? detail::fast_pow<false>(a, b)
+                                  : detail::fast_pow<true>(a, b),
+                              result)) {
+      return result;
     }
   }
-  return detail::find_whole_pow(x, y);
+  return detail::find_rare_pow(x, y);
 }
 
-/// sqrt(x), or 1 / x^(1/3) times x^(2/3).
 template <class T> constexpr T find_sqrt(T x) noexcept {
   if (detail::is_less(x, T(0))) {
     return not_a_number<T>;
