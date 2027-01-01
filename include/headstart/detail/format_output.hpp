@@ -23,18 +23,10 @@ namespace detail {
 
 #if HEADSTART_MSVC
 using c_stream = _iobuf;
-// A program may read the library's own headers, too. They say where each of
-// these comes from, and it is an error if we don't.
-#ifdef _DLL
-#define HEADSTART_C_LINKAGE extern "C" __declspec(dllimport)
-#else
-#define HEADSTART_C_LINKAGE extern "C"
-#endif
-HEADSTART_C_LINKAGE c_stream *__cdecl __acrt_iob_func(unsigned number);
-HEADSTART_C_LINKAGE int *__cdecl _errno();
-HEADSTART_C_LINKAGE size_t __cdecl fwrite(const void *from, size_t size,
-                                          size_t count, c_stream *to);
-#undef HEADSTART_C_LINKAGE
+HEADSTART_C_FUNCTION c_stream *__cdecl __acrt_iob_func(unsigned number);
+HEADSTART_C_FUNCTION int *__cdecl _errno();
+HEADSTART_C_FUNCTION size_t __cdecl fwrite(const void *from, size_t size,
+                                           size_t count, c_stream *to);
 inline int *c_error() { return _errno(); }
 inline c_stream *standard_output() { return __acrt_iob_func(1); }
 #else
