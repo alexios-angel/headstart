@@ -160,6 +160,7 @@ public:
   using value_compare =
       conditional_t<is_set, Less, pair_compare<const_reference, Less>>;
 
+  template <class R = Rows, if_begin<R, Less> = 0>
   HEADSTART_CONSTEXPR20 flat() noexcept(is_nothrow_constructible_v<Rows> &&
                                         is_nothrow_constructible_v<Less>)
       : rows_(), less_() {}

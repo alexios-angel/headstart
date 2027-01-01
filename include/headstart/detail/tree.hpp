@@ -86,6 +86,7 @@ public:
                                   map_node<links, T, Alloc>>;
 
   /// An empty container has no memory.
+  template <class A = Alloc, if_begin<Less, A> = 0>
   HEADSTART_CONSTEXPR20 tree() noexcept(is_nothrow_constructible_v<Less> &&
                                         is_nothrow_constructible_v<Alloc>)
       : alloc_(Alloc()), less_() {}

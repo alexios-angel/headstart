@@ -7,6 +7,8 @@
   [not-constexpr.md](not-constexpr.md) what it can't do in a constant.
 - A loop over `views::cartesian_product` needs nothing but `<headstart/ranges.hpp>`. In 0.1.0 it
   compiles only if the program includes `<headstart/tuple.hpp>` as well.
+- A container has no default constructor if its allocator has none, as the one of an arena. In 0.1.0
+  it says that it has one, and `vector<vector<int, arena>>` doesn't compile in C++20.
 
 ## 0.1.0
 

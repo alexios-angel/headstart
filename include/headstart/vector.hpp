@@ -50,6 +50,7 @@ public:
                     vector, void>;
 
   /// An empty vector has no memory.
+  template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20 vector() noexcept(is_nothrow_constructible_v<Alloc>)
       : alloc_() {}
   explicit HEADSTART_CONSTEXPR20 vector(const Alloc &alloc) noexcept

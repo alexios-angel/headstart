@@ -59,6 +59,7 @@ public:
       conditional_t<__is_trivially_copyable(Alloc), deque, void>;
 
   /// An empty deque has no memory.
+  template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20 deque() noexcept(is_nothrow_constructible_v<Alloc>)
       : alloc_() {}
   explicit HEADSTART_CONSTEXPR20 deque(const Alloc &alloc) noexcept

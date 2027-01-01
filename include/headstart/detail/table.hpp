@@ -156,6 +156,7 @@ public:
   using const_local_iterator = bucket_iterator<table, const T>;
 
   /// An empty container has no memory, and no buckets.
+  template <class A = Alloc, if_begin<Hash, Equal, A> = 0>
   HEADSTART_CONSTEXPR20
   table() noexcept(is_nothrow_constructible_v<Hash> &&
                    is_nothrow_constructible_v<Hash, const Hash &> &&

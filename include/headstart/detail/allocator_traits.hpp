@@ -108,6 +108,13 @@ inline constexpr bool is_allocator =
     decltype(detail::has_allocate<A>(0))::value;
 /// Keeps a function out for all but allocators.
 template <class A> using if_allocator = enable_if_t<is_allocator<A>, int>;
+
+/// Keeps out the constructor without arguments of a container if one of its
+/// parts has none, as the allocator of an arena. Otherwise the container would
+/// say that it has one, and whoever believes it gets an error.
+template <class... T>
+inline constexpr bool all_begin = (is_constructible_v<T> && ...);
+template <class... T> using if_begin = enable_if_t<all_begin<T...>, int>;
 } // namespace detail
 
 /// Everything that a container needs of its allocator, which has to have only

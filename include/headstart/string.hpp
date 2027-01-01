@@ -81,8 +81,10 @@ public:
   using headstart_moves_as_bytes =
       conditional_t<__is_trivially_copyable(Alloc), basic_string, void>;
 
+  template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20
-  basic_string() noexcept(is_nothrow_constructible_v<Alloc>) : alloc_() {}
+  basic_string() noexcept(is_nothrow_constructible_v<Alloc>)
+      : alloc_() {}
   explicit HEADSTART_CONSTEXPR20 basic_string(const Alloc &alloc) noexcept
       : alloc_(alloc) {}
   /// So many characters, or all up to a 0.
