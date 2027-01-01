@@ -1,5 +1,11 @@
 # Release notes
 
+## Not released yet
+
+- `tgamma` and `lgamma` of a small number are right in a program that rounds up or down, too. In 0.1.0
+  and 0.1.1 they can be wrong by any factor there. Rounding up, `tgamma(1e-300)` gives 9e15 instead of
+  1e300.
+
 ## 0.1.0
 
 The first version. [status.md](status.md) lists what it has.
