@@ -7,6 +7,9 @@
   does. After such elements are erased, a search for their key reads memory that was given back.
 - A string that is made from two iterators or a range gives its memory back if one of them throws. In
   0.1.0 that memory is lost.
+- In a program without a C library on Linux, a thread doesn't begin if the system has no memory to
+  close the place below its stack. In 0.1.0 it begins without that, and a stack that gets full runs
+  into other memory.
 
 ## 0.1.0
 
