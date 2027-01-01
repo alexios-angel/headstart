@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16...4.3)
 project(
   headstart
-  VERSION 0.1.1
+  VERSION 0.2.0
   DESCRIPTION "A standard library for C++17 and later that needs nothing below it"
   HOMEPAGE_URL "https://github.com/alexios-angel/headstart"
   LANGUAGES CXX)

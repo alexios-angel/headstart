@@ -66,7 +66,7 @@ There is nothing to build. Take `headstart.hpp` from the
 file, or get the single headers and tell your compiler where they are:
 
 ```sh
-git clone --branch v0.1.1 https://github.com/alexios-angel/headstart
+git clone --branch v0.2.0 https://github.com/alexios-angel/headstart
 c++ -std=c++17 -I headstart/include main.cpp
 ```
 
@@ -105,12 +105,12 @@ CMake can fetch it for you:
 include(FetchContent)
 FetchContent_Declare(headstart
   GIT_REPOSITORY https://github.com/alexios-angel/headstart
-  GIT_TAG v0.1.1)
+  GIT_TAG v0.2.0)
 FetchContent_MakeAvailable(headstart)
 target_link_libraries(my_program PRIVATE headstart::headstart)
 ```
 
-The `.deb` and the archives of a release also work with `find_package(headstart 0.1 REQUIRED)` and with
+The `.deb` and the archives of a release also work with `find_package(headstart 0.2 REQUIRED)` and with
 `pkg-config --cflags headstart`.
 </details>
 
@@ -361,8 +361,9 @@ as `push_back` and `resize`, and much of `<cmath>` is, see below.
 
 ## Not yet
 
-This is version 0.1.1. It has what 0.1.0 had, and [17 mistakes less](docs/release-notes.md), some of which
-matter for security. So update if you have that one.
+This is version 0.2.0. [New in it](docs/release-notes.md) are `<format>`, 18 quick functions in `<cmath>` and
+Visual Studio, as far as it goes. It also has ten mistakes less, some of which matter for security. So update
+if you have an older one.
 
 - **Visual Studio isn't ready.** It compiles every header but `start.hpp`. But 34 of the 392 files that are
   compiled for the tests fail with Visual Studio 2022 in C++17, and 56 of 460 in C++20. Threads can't begin
@@ -371,9 +372,9 @@ matter for security. So update if you have that one.
 - **These are missing:** streams, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`, `regex`
   and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite`
   is there. A program counts [which names exist](docs/status.md), header by header.
-- **`tan`, `cbrt`, `tgamma` and 19 other functions are slow at run time.** They need 0.7 to 14
-  microseconds, your libc about 0.01. `exp`, `log`, `sin`, `cos` and `pow` are quick.
-  [This table](docs/design/0007-mathematics.md) shows each of them.
+- **`erf`, `erfc`, `tgamma` and `lgamma` are slow at run time.** They need 11 to 20 microseconds, your libc
+  less than 0.1. Every function of a `long double` is slow, too. The other 23, such as `sin`, `exp` and
+  `cbrt`, are quick. [This table](docs/design/0007-mathematics.md) shows each of them.
 - **Before 1.0, a new second number in the version may break your code.**
 
 The [status page](docs/status.md) also has the goals that it misses, with figures, and the faults that are

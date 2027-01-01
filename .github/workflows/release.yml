@@ -41,7 +41,7 @@ jobs:
             'static_assert(headstart::sqrt(9.0) == 3);' \
             'int main() { headstart::vector<int> v = {1, 2}; v.push_back(3); return v.size() == 3 ? 0 : 1; }' > try.cpp
           printf '%s\n' 'cmake_minimum_required(VERSION 3.16)' 'project(try CXX)' \
-            'find_package(headstart 0.1 REQUIRED)' 'add_executable(try try.cpp)' \
+            'find_package(headstart 0.2 REQUIRED)' 'add_executable(try try.cpp)' \
             'target_link_libraries(try headstart::headstart)' > CMakeLists.txt
           tar xzf ../dist/headstart-*.tar.gz
           unzip -q ../dist/headstart-*.zip -d zip
