@@ -17,6 +17,14 @@ void wait_for(const int &number, int wanted) {
   }
 }
 
+/// The number that guards a stack begins with 0, and the rest is chance.
+void a_stack_has_a_guard() {
+  const auto *const bytes =
+      reinterpret_cast<const unsigned char *>(&start::stack_guard);
+  CHECK(bytes[0] == 0);
+  CHECK(start::stack_guard != 0);
+}
+
 /// This needs 7.7 of its 8 MiB.
 void a_stack_is_large() {
   hs::thread([] { CHECK(alone::deep(115) == 115); }).join();
@@ -95,13 +103,55 @@ void stacks_are_given_back() {
   CHECK(before > 0 && has_at_most(before + 8));
 }
 
+/// Tells Linux to have no memory for mprotect() from now on, with the filter of
+/// seccomp(2). QEMU doesn't know it. On other processors this asks nothing: for
+/// a number like -1, which no call has, Linux for ARM ends the program.
+bool refuses_gaps() {
+#if defined(__x86_64__)
+  constexpr int prctl = 157;
+#elif defined(__aarch64__)
+  constexpr int prctl = 167;
+#else
+  constexpr int prctl = 0;
+#endif
+  struct step {
+    unsigned short code;
+    unsigned char yes, no; // How many steps to leave out after a question.
+    unsigned value;
+  };
+  static const step steps[] = {
+      {0x20, 0, 0, 0}, // Take the number of the call.
+      {0x15, 0, 1, static_cast<unsigned>(sys::calls.mprotect)},
+      {0x06, 0, 0, 0x5000c}, // Answer with error 12.
+      {0x06, 0, 0, 0x7fff0000}};
+  const struct {
+    unsigned short count;
+    const step *first;
+  } filter = {4, steps};
+  return prctl != 0 && sys::call(prctl, 38, 1, 0, 0, 0) == 0 &&
+         sys::call(prctl, 22, 2, &filter) == 0;
+}
+/// Without what is below its stack, a thread doesn't begin.
+void a_stack_needs_its_end() {
+  if (!refuses_gaps()) {
+    return;
+  }
+  const int before = parts();
+  hs::size_t number = 0;
+  const auto nothing = [](void *with) { return with; };
+  CHECK(hs::detail::threads::begin(&number, nullptr, nothing, nullptr) == 11);
+  CHECK(has_at_most(before));
+}
+
 } // namespace
 
 int main() {
+  a_stack_has_a_guard();
   a_stack_is_large();
   a_stack_has_an_end();
   files_are_shared();
   pages_of_steps_are_given_back();
   stacks_are_given_back();
+  a_stack_needs_its_end(); // The last one, because the filter stays.
   return alone::wrong;
 }

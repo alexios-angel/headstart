@@ -772,7 +772,7 @@ private:
 
   /// Whether each element of a row is as often in another one. All elements of
   /// two containers are looked at, so nothing has to say that the other row has
-  /// no more.
+  /// no more. A NaN isn't equal to itself, so it is in no row.
   [[nodiscard]] static HEADSTART_CONSTEXPR20 bool has_same(row a, row b) {
     while (a.first != a.second && b.first != b.second &&
            detail::truth(value_of(a.first) == value_of(b.first))) {
@@ -780,8 +780,8 @@ private:
       b.first = b.first->after;
     }
     for (const links *at = a.first; at != a.second; at = at->after) {
-      if (table::count_in(a, value_of(at)) !=
-          table::count_in(b, value_of(at))) {
+      const size_type wanted = table::count_in(b, value_of(at));
+      if (wanted == 0 || table::count_in(a, value_of(at)) != wanted) {
         return false;
       }
     }
@@ -853,10 +853,15 @@ private:
   template <class Other, class Make>
   HEADSTART_CONSTEXPR20 void add_copies(Other &other, Make make) {
     reserve(other.size_);
+    links *equal = nullptr;
     for (links *from = other.first_; from != nullptr; from = from->after) {
       const mixed_hash hash = other.hash_of(from);
-      links *const equal = other.is_first(from) ? nullptr : last_;
-      put({equal, hash}, make(static_cast<node *>(from)->value));
+      // `make` may move the key away, so the next one is compared with it now.
+      const bool goes_on =
+          from->after != nullptr && !other.is_first(from->after);
+      links *const made =
+          put({equal, hash}, make(static_cast<node *>(from)->value));
+      equal = goes_on ? made : nullptr;
     }
   }
 

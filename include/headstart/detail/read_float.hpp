@@ -69,8 +69,7 @@ constexpr float_text<Char> read_mantissa(const Char *at, const Char *last,
 template <class Char>
 constexpr const Char *read_exponent(const Char *at, const Char *last,
                                     char letter, long long &value) noexcept {
-  if (last - at < 2 || (static_cast<unsigned char>(*at) | 32U) !=
-                           static_cast<unsigned char>(letter)) {
+  if (last - at < 2 || !detail::is_letter(*at, letter)) {
     return at;
   }
   const Char *digits = at + 1;
@@ -189,8 +188,7 @@ constexpr bool has_word(const Char *at, const Char *last, const char *word,
     return false;
   }
   for (int i = 0; i < length; ++i) {
-    if ((static_cast<unsigned char>(at[i]) | 32U) !=
-        static_cast<unsigned char>(word[i])) {
+    if (!detail::is_letter(at[i], word[i])) {
       return false;
     }
   }

@@ -85,6 +85,21 @@ CONSTEXPR_TEST(ranges, iota_has_room_for_each_distance) {
   CHECK_EQ(*(large.end() + -4), 6U);
 }
 
+/// More numbers than a distance can say are more than enough, too.
+CONSTEXPR_TEST(ranges, a_part_of_very_many_numbers_is_as_long_as_it_says) {
+  const auto all = views::iota(smallest<long long>, largest<long long>);
+  constexpr long long first = smallest<long long>;
+  CHECK(shows(all | views::take(2), first, first + 1));
+  CHECK(shows(all | views::drop(3) | views::take(1), first + 3));
+  CHECK(shows(all | views::reverse | views::take(1), largest<long long> - 1));
+  const auto positive =
+      views::iota(0ULL, (largest<unsigned long long> / 2) + 9);
+  CHECK_EQ((positive | views::take(5)).size(), 5U);
+  CHECK_EQ((positive | views::drop(5)).front(), 5U);
+  const auto doubled = views::transform([](auto n) { return 2 * n; });
+  CHECK_EQ((positive | doubled | views::take(5)).back(), 8U);
+}
+
 CONSTEXPR_TEST(ranges, iota_goes_along_pointers) {
   int numbers[] = {1, 2, 3};
   auto places = views::iota(numbers + 0, numbers + 3);

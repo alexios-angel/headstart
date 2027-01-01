@@ -70,8 +70,9 @@ HEADSTART_CONSTEXPR20 Owner take_over(Owner &given) noexcept {
   return static_cast<Owner &&>(given);
 }
 
-// What was there before always ends outside of the lock. It may be the last
-// owner of its object, and the destructor of that may come back to the lock.
+// What was there before always ends outside of the lock, and so does a new
+// owner that isn't needed. Each may be the last one of its object, and the
+// destructor of that may come back to the lock.
 
 template <class Owner, class Guarded>
 HEADSTART_CONSTEXPR20 Owner load_owner(const Owner &place,
@@ -92,17 +93,18 @@ HEADSTART_CONSTEXPR20 bool
 compare_exchange_owner(Owner &place, Owner &expected, Owner &next,
                        const Guarded &guarded) noexcept {
   Owner other(detail::take_over(next));
+  Owner found;
   bool as_expected = false;
   guarded([&] {
     as_expected = detail::same_owner(place, expected);
     if (as_expected) {
       place.swap(other);
     } else {
-      other = place;
+      found = place;
     }
   });
   if (!as_expected) {
-    expected.swap(other);
+    expected.swap(found);
   }
   return as_expected;
 }

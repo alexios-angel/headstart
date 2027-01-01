@@ -115,6 +115,22 @@ CONSTEXPR_TEST(random, poisson_numbers) {
   CHECK(becomes(hs::poisson_distribution(4.0), {2, 6, 8, 2, 3, 4}));
   CHECK(becomes(hs::poisson_distribution(100.0), {87, 130, 94, 85, 94, 86}));
 }
+// The standard forbids NaN. But then these end, too. They only run, because GCC
+// 10 compares no NaN in a constant, and no compiler adds to one there.
+TEST(random, no_events_without_a_mean) {
+  hs::minstd_rand random;
+  hs::poisson_distribution events(hs::numeric_limits<double>::quiet_NaN());
+  CHECK_EQ(events(random), 0);
+}
+TEST(random, no_successes_without_a_chance) {
+  constexpr double nan = hs::numeric_limits<double>::quiet_NaN();
+  hs::minstd_rand random;
+  hs::binomial_distribution successes(100, nan);
+  const int number = successes(random);
+  CHECK(0 <= number && number <= 100);
+  hs::negative_binomial_distribution failures(5, nan);
+  CHECK_EQ(failures(random), 0);
+}
 // Their spread is only a small part of them, and all digits matter. The type is
 // that of the numbers here, as clang turns no `long` in a list into another
 // one.

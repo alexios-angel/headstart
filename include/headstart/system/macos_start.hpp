@@ -31,6 +31,7 @@ __attribute__((__constructor__(101),
                __no_stack_protector__)) HEADSTART_KEPT void
 make_guard() {
   start::random_bytes(&stack_guard, sizeof(stack_guard));
+  stack_guard &= ~size_t{0xff}; // A text that goes too far ends at this 0.
 }
 
 /// Linkers look for it in libSystem if a program is for macOS 11 or older, but

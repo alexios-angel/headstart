@@ -89,10 +89,14 @@ private:
 ///
 /// No time passes in a constant, so there every moment is over.
 template <class Moment> constexpr deadline deadline_at(const Moment &when) {
-  if (is_constant_evaluated()) {
-    return deadline(typename Moment::duration{});
+  if (!is_constant_evaluated()) {
+    const auto now = Moment::clock::now();
+    // What is long over may be further away than a duration can say.
+    if (now < when) {
+      return deadline(when - now);
+    }
   }
-  return deadline(when - Moment::clock::now());
+  return deadline(typename Moment::duration{});
 }
 template <class Moment> constexpr bool is_over(const Moment &when) {
   return is_constant_evaluated() || !(Moment::clock::now() < when);

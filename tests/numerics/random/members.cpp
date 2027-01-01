@@ -30,6 +30,8 @@ struct number_stream {
   constexpr int precision() const { return 6; }
   constexpr int precision(int) { return 6; }
   constexpr bool fail() const { return failed; }
+  static constexpr bool failbit = true;
+  constexpr void setstate(bool fails) { failed = failed || fails; }
 
   friend constexpr void operator<<(number_stream &, char) {}
   template <class T, hs::enable_if_t<hs::is_arithmetic_v<T>, int> = 0>

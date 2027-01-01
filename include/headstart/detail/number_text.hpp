@@ -177,7 +177,9 @@ constexpr T read_float_text(const Char *first, const Char *last,
   const Char *end = nullptr;
   T value = 0;
   errc error = no_error;
-  if (last - at > 2 && *at == '0' && (at[1] == 'x' || at[1] == 'X')) {
+  // No word has 0x in front: in "0xinf" only the zero is a number.
+  if (last - at > 2 && *at == '0' && (at[1] == 'x' || at[1] == 'X') &&
+      (detail::digit_value(at[2]) < 16 || at[2] == '.')) {
     end = detail::read_float(at + 2, last, negative, value, chars_format::hex,
                              error);
   }

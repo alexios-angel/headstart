@@ -119,6 +119,24 @@ CONSTEXPR_20_TEST(random, numbers_from_lines) {
   CHECK(lines(random) < 4);
 }
 
+// The standard forbids weights that add up to 0. But then no number is behind
+// the last one. This only runs, because 0 / 0 is no constant.
+TEST(random, weights_of_0) {
+  hs::minstd_rand random;
+  hs::discrete_distribution<> discrete({0, 0, 0});
+  hs::piecewise_constant_distribution<> steps({1, 2, 3},
+                                              [](double) { return 0; });
+  hs::piecewise_linear_distribution<> lines({1, 2, 3},
+                                            [](double) { return 0; });
+  for (int i = 0; i < 100; ++i) {
+    CHECK(discrete(random) <= discrete.max());
+    const double step = steps(random);
+    CHECK(1 <= step && step <= 3);
+    const double line = lines(random);
+    CHECK(1 <= line && line <= 3);
+  }
+}
+
 // A std stream isn't constexpr.
 TEST(random, text_of_weights) {
   std::stringstream stream;

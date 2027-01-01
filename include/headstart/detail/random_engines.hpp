@@ -147,6 +147,9 @@ private:
   template <class Function> constexpr void show_state(Function show) {
     show(state_);
   }
+  [[nodiscard]] constexpr bool is_state() const {
+    return state_ == begin_with(state_);
+  }
   result_type state_ = 0;
 };
 
@@ -211,13 +214,8 @@ public:
   constexpr void seed(Seeds &seeds) {
     detail::take_seeds<W>(seeds, state_);
     next_ = N;
-    // It would never get away from 0. The lower bits of the first number count
-    // as if they weren't there.
-    word any = state_[0] & static_cast<word>(~lower);
-    for (size_t i = 1; i < N; ++i) {
-      any |= state_[i];
-    }
-    if (any == 0) {
+    // It would never get away from 0.
+    if (all_bits() == 0) {
       state_[0] = static_cast<word>(word{1} << (W - 1));
     }
   }
@@ -255,6 +253,15 @@ private:
   static constexpr word ones = detail::low_ones<word>(W);
   static constexpr word lower = detail::low_ones<word>(R);
 
+  /// Which bits are set in any number of the state. The lower ones of the first
+  /// number count as if they weren't there.
+  [[nodiscard]] constexpr word all_bits() const {
+    word any = state_[0] & static_cast<word>(~lower);
+    for (size_t i = 1; i < N; ++i) {
+      any |= state_[i];
+    }
+    return any;
+  }
   /// The next number as it is in the state.
   constexpr word take() {
     if (next_ == N) {
@@ -346,6 +353,12 @@ private:
     for (word &number : state_) {
       show(number);
     }
+  }
+  /// Nothing leads to 0, unless the parameters are unlike those of mt19937.
+  [[nodiscard]] constexpr bool is_state() const {
+    constexpr bool can_be_0 = M == 1 || M == N || R == W || A >> (W - 1) == 0;
+    const word any = all_bits();
+    return any <= ones && (any != 0 || can_be_0);
   }
 
   word state_[N]{};
@@ -452,6 +465,14 @@ private:
     unsigned carry = carry_ ? 1 : 0;
     show(carry);
     carry_ = carry != 0;
+  }
+  /// It would never get away from 0 without a carry, and no seed leads there.
+  [[nodiscard]] constexpr bool is_state() const {
+    unsigned long long any = carry_ ? 1 : 0;
+    for (const UInt number : state_) {
+      any |= number;
+    }
+    return any != 0 && any <= max();
   }
 
   UInt state_[R]{};

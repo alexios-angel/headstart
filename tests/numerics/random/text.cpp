@@ -41,6 +41,8 @@ struct number_stream {
     return before;
   }
   constexpr bool fail() const { return failed; }
+  static constexpr bool failbit = true;
+  constexpr void setstate(bool fails) { failed = failed || fails; }
 
   friend constexpr void operator<<(number_stream &, char) {}
   template <class T, hs::enable_if_t<hs::is_unsigned_v<T>, int> = 0>
@@ -69,6 +71,19 @@ template <class Engine> constexpr bool comes_back(unsigned long long count) {
   return !stream.fail() && stream.begin == stream.end && other == engine &&
          other() == engine() && stream.format == 0 && stream.filled == '*' &&
          stream.digits == 6;
+}
+
+/// Whether an engine doesn't take these numbers as its state, and stays as it
+/// is.
+template <class Engine>
+constexpr bool refuses(std::initializer_list<unsigned long long> numbers) {
+  number_stream stream;
+  for (const unsigned long long number : numbers) {
+    stream.row[stream.end++] = number;
+  }
+  Engine engine(7);
+  stream >> engine;
+  return stream.fail() && engine == Engine(7);
 }
 
 /// Its numbers are those of its state, because nothing changes them any more.
@@ -144,6 +159,37 @@ CONSTEXPR_20_TEST(random, text_that_ends_too_early) {
   CHECK(stream.fail());
   CHECK(engine == before);
 }
+// The numbers of an engine are 1 to 2147483646. If another one came into the
+// row of the last engine, it would say that the next number is far behind it.
+CONSTEXPR_20_TEST(random, numbers_that_are_no_state) {
+  CHECK(!refuses<hs::minstd_rand0>({2147483646}));
+  CHECK(refuses<hs::minstd_rand0>({2147483647}));
+  CHECK(refuses<hs::minstd_rand0>({0}));
+  using parts = hs::discard_block_engine<hs::minstd_rand0, 3, 2>;
+  CHECK(!refuses<parts>({1, 2}));
+  CHECK(refuses<parts>({1, 3}));
+  CHECK(refuses<parts>({0, 2}));
+  using shuffled = hs::shuffle_order_engine<hs::minstd_rand0, 2>;
+  CHECK(!refuses<shuffled>({1, 5, 6, 2147483646}));
+  CHECK(refuses<shuffled>({1, 5, 6, 2147483647}));
+  CHECK(refuses<shuffled>({1, 5, 0, 7}));
+  CHECK(refuses<shuffled>({1, 4000000000, 6, 7}));
+}
+CONSTEXPR_20_TEST(random, numbers_that_are_no_state_of_a_row) {
+  // Nothing leads to 0, and nothing leads away from there. The lower bits of
+  // the first number don't count.
+  using twister = plain_twister<0x9908b0df>;
+  CHECK(!refuses<twister>({0, 0, 0, 0, 1}));
+  CHECK(!refuses<twister>({0x20000, 0, 0, 0, 0}));
+  CHECK(refuses<twister>({0, 0, 0, 0, 0}));
+  CHECK(refuses<twister>({0x1ffff, 0, 0, 0, 0}));
+  CHECK(!refuses<plain_twister<1>>({0, 0, 0, 0, 0})); // This one can end there.
+  using difference = hs::subtract_with_carry_engine<unsigned, 4, 1, 3>;
+  CHECK(!refuses<difference>({0, 15, 0, 0}));
+  CHECK(!refuses<difference>({0, 0, 0, 1}));
+  CHECK(refuses<difference>({0, 0, 0, 0}));
+  CHECK(refuses<difference>({0, 16, 0, 0}));
+}
 
 // This only runs, because no stream of std works in a constant.
 TEST(random, streams_of_std) {
@@ -160,5 +206,9 @@ TEST(random, streams_of_std) {
   const auto before = engine;
   from >> engine;
   CHECK(from.fail());
+  CHECK(engine == before);
+  std::istringstream no_state("77 3");
+  no_state >> engine;
+  CHECK(no_state.fail());
   CHECK(engine == before);
 }

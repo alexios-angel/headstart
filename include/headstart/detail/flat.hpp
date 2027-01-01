@@ -550,7 +550,11 @@ private:
       const spot at = find_equal(key);
       return {at.number, at.number + (at.is_taken ? 1 : 0)};
     } else {
-      return {lower(key), upper(key, count_all())};
+      // With a comparison that is no order, such as <=, the second search may
+      // end before the first one. Then there is nothing to find.
+      const ptrdiff_t first = lower(key);
+      const ptrdiff_t last = upper(key, count_all());
+      return {first, last < first ? first : last};
     }
   }
 

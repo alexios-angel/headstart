@@ -136,13 +136,13 @@ public:
   template <class From, detail::if_reads<From> = 0>
   HEADSTART_CONSTEXPR20 basic_string(From first, From last,
                                      const Alloc &alloc = Alloc())
-      : alloc_(alloc) {
+      : basic_string(alloc) { // So its block goes back if an iterator throws.
     append_each(first, last);
   }
   template <class Range, detail::if_range_of<Range, Char> = 0>
   HEADSTART_CONSTEXPR20 basic_string(from_range_t /*tag*/, Range &&range,
                                      const Alloc &alloc = Alloc())
-      : alloc_(alloc) {
+      : basic_string(alloc) {
     append_each(headstart::begin(range), headstart::end(range));
   }
   HEADSTART_CONSTEXPR20 basic_string(std::initializer_list<Char> list,

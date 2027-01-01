@@ -66,7 +66,7 @@ There is nothing to build. Take `headstart.hpp` from the
 file, or get the single headers and tell your compiler where they are:
 
 ```sh
-git clone --branch v0.1.0 https://github.com/alexios-angel/headstart
+git clone --branch v0.1.1 https://github.com/alexios-angel/headstart
 c++ -std=c++17 -I headstart/include main.cpp
 ```
 
@@ -105,7 +105,7 @@ CMake can fetch it for you:
 include(FetchContent)
 FetchContent_Declare(headstart
   GIT_REPOSITORY https://github.com/alexios-angel/headstart
-  GIT_TAG v0.1.0)
+  GIT_TAG v0.1.1)
 FetchContent_MakeAvailable(headstart)
 target_link_libraries(my_program PRIVATE headstart::headstart)
 ```
@@ -360,7 +360,8 @@ as `push_back` and `resize`, and much of `<cmath>` is, see below.
 
 ## Not yet
 
-This is version 0.1.0, the first one.
+This is version 0.1.1. It has what 0.1.0 had, and [17 mistakes less](docs/release-notes.md), some of which
+matter for security. So update if you have that one.
 
 - **Visual Studio isn't ready.** It compiles every header but `start.hpp`. But 54 of the 360 files that are
   compiled for the tests fail with Visual Studio 2022 in C++17, and 87 of 428 in C++20. Threads can't begin
@@ -389,6 +390,8 @@ tools/new_header.py stack containers "A stack on top of another container."
 A new processor is one file, and [its page](docs/new-processor.md) says what goes in.
 [docs/development.md](docs/development.md) has the map, the rules, and the traps of compilers that have
 cost others an hour.
+
+You found a mistake that could harm somebody? [Report it in private](SECURITY.md).
 
 ## Licence
 
