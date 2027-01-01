@@ -129,7 +129,7 @@ template <class Text> constexpr hs::size_t count_of(Text text, int base = 10) {
   static_cast<void>(hs::stoi(text, &count, base));
   return count;
 }
-constexpr hs::size_t float_count_of(hs::string_view text) {
+template <class Text> constexpr hs::size_t float_count_of(Text text) {
   hs::size_t count = 99;
   static_cast<void>(hs::stod(text, &count));
   return count;
@@ -156,6 +156,16 @@ CONSTEXPR_TEST(string, where_a_number_ends) {
   CHECK_EQ(float_count_of("0xp1"), 1U);
   CHECK_EQ(float_count_of("INFinity"), 8U);
 }
+// A letter of another alphabet can have one of ours in its lower byte.
+CONSTEXPR_TEST(string, only_our_letters_belong_to_a_number) {
+  CHECK_EQ(float_count_of(L"1E5"), 3U);
+  CHECK_EQ(float_count_of(L"1\u01655"), 1U);
+  CHECK_EQ(float_count_of(L"1\u01455"), 1U);
+  CHECK_EQ(float_count_of(L"0x1P5"), 5U);
+  CHECK_EQ(float_count_of(L"0x1\u01705"), 3U);
+  CHECK_EQ(float_count_of(L"Infinity"), 8U);
+  CHECK_EQ(float_count_of(L"inf\u0169nity"), 3U);
+}
 
 CONSTEXPR_TEST(string, text_as_floating_point) {
   CHECK(hs::stod("0.5") == 0.5);
@@ -179,6 +189,9 @@ TEST(string, texts_without_a_number) {
   }
   CHECK_EQ(error_of([] { return hs::stoi("8", nullptr, 8); }), 1);
   CHECK_EQ(error_of([] { return hs::stoi(hs::string_view()); }), 1);
+  // The lower bytes of these are "inf" and "nan".
+  CHECK_EQ(error_of([] { return hs::stod(L"\u0169\u016e\u0166"); }), 1);
+  CHECK_EQ(error_of([] { return hs::stod(L"\u016e\u0161\u016e"); }), 1);
 }
 TEST(string, numbers_that_are_too_large) {
   CHECK_EQ(error_of([] { return hs::stoi("2147483648"); }), 2);

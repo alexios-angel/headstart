@@ -12,6 +12,9 @@
   into other memory.
 - In a program without a C library, the number that guards the stack begins with a zero byte, as with
   glibc. So a text that goes too far can neither show that number nor write it.
+- `stod` and `stof` of wide text take only the letters of ASCII for those of a number. In 0.1.0 a
+  letter like U+0165, which has an `e` in its lowest byte, counts as one: `L"1\u01655"` is 100000
+  instead of 1.
 
 ## 0.1.0
 
