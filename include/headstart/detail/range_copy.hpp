@@ -106,8 +106,10 @@ struct copies_turned {
   template <class It, class S, class Out>
   static constexpr in_out_result<It, Out> run(It first, const S &last, Out to) {
     const It goal = ranges::next(first, last);
-    return {goal,
-            headstart::reverse_copy(first, goal, static_cast<Out &&>(to))};
+    return {
+        goal,
+        headstart::reverse_copy(first, goal, static_cast<Out &&>(to)),
+    };
   }
 };
 
