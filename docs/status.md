@@ -28,6 +28,7 @@ from the code.
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<flat_map>` |  |  | 8 of 8 |  |  |
 | `<flat_set>` |  |  | 8 of 8 |  |  |
+| `<format>` |  | 25 of 25 | 0 of 5 | 1 of 1 | `enable_nonlocking_formatter_optimization`, `format_kind`, `formattable`, `range_format`, `range_formatter` |
 | `<forward_list>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<functional>` | 47 of 47 | 9 of 10 | 2 of 2 |  | `compare_three_way` |
 | `<initializer_list>` | 3 of 3 |  |  |  |  |
@@ -68,7 +69,7 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<typeinfo>`, `<valarray>`.
 
 ## What it doesn't reach yet
 

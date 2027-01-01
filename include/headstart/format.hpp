@@ -1,0 +1,358 @@
+#ifndef HEADSTART_FORMAT_HPP
+#define HEADSTART_FORMAT_HPP
+
+#include "detail/format_real.hpp"
+#include "string.hpp"
+
+#if HEADSTART_SYSTEM_HEADER
+#pragma GCC system_header
+#endif
+
+/// \file
+/// Texts with values in them. Whether both fit is checked while compiling.
+
+namespace headstart {
+inline namespace HEADSTART_ABI {
+
+namespace detail {
+
+/// The formatter of the types that format() knows.
+template <class T, class Char, arg_kind Kind = kind_of<T, Char>()>
+class usual_formatter {
+  using parse_context = basic_format_parse_context<Char>;
+
+public:
+  constexpr typename parse_context::iterator parse(parse_context &from) {
+    format_spec<Char> spec;
+    text_reader<Char>(from).read_spec(Kind, spec);
+    spec_ = spec;
+    return from.begin();
+  }
+  template <class Out>
+  constexpr Out format(const T &value,
+                       basic_format_context<Out, Char> &to) const {
+    using context = basic_format_context<Out, Char>;
+    format_spec<Char> spec = spec_;
+    detail::take_amounts(spec, format_access::args(to));
+    sink_to<Char, Out> sink(to.out());
+    if constexpr (detail::holds_whole(Kind) && sizeof(T) > 8) {
+      using number = typename sized_integer<sizeof(T)>::without_sign;
+      const bool negative = has_sign<T> && value < 0;
+      const auto size = static_cast<number>(value);
+      detail::put_whole(sink.get(), negative ? 0 - size : size, negative, spec);
+    } else if constexpr (Kind == arg_kind::long_real) {
+      detail::write_real<context, T>(
+          sink.get(),
+          boxed<context>(&value, &detail::write_real<context, long double>),
+          spec);
+    } else {
+      detail::put_value(sink.get(), Kind, detail::put_in_box<context>(value),
+                        spec);
+    }
+    return sink.finish();
+  }
+
+private:
+  format_spec<Char> spec_;
+};
+/// No other type has one, unless somebody writes it.
+template <class T, class Char>
+class usual_formatter<T, Char, arg_kind::object> {
+public:
+  usual_formatter() = delete;
+  usual_formatter(const usual_formatter &) = delete;
+  usual_formatter &operator=(const usual_formatter &) = delete;
+};
+
+} // namespace detail
+
+/// Reads what a field says about a value of type T, and writes the value. A
+/// program can specialise it for its own types.
+template <class T, class Char>
+struct formatter : detail::usual_formatter<T, Char> {};
+#ifdef __SIZEOF_INT128__
+template <class Char>
+struct formatter<detail::int128, Char>
+    : detail::usual_formatter<detail::int128, Char,
+                              detail::arg_kind::long_whole> {};
+template <class Char>
+struct formatter<detail::uint128, Char>
+    : detail::usual_formatter<detail::uint128, Char,
+                              detail::arg_kind::long_natural> {};
+#endif
+
+namespace detail {
+
+/// Finds the mistakes in the text of format() while compiling.
+template <class Char> struct field_checker {
+  using parse_context = basic_format_parse_context<Char>;
+
+  arg_kinds kinds;
+  void (*const *parsers)(parse_context &from); ///< Those of users' types.
+
+  constexpr void add_text(const Char * /*first*/,
+                          const Char * /*last*/) const noexcept {}
+  constexpr void add_field(size_t id, parse_context &from) const {
+    if (kinds[id] == arg_kind::object) {
+      parsers[id](from);
+    } else {
+      format_spec<Char> spec;
+      text_reader<Char>(from).read_spec(kinds[id], spec);
+    }
+  }
+};
+template <class T, class Char>
+constexpr void parse_field(basic_format_parse_context<Char> &from) {
+  using type = formatter<without_const<T>, Char>;
+  if constexpr (needs_formatter<type>::found) {
+    auto parsed = type();
+    from.advance_to(parsed.parse(from));
+  }
+}
+template <class T, class Char> constexpr auto find_parser() noexcept {
+  using parser = void (*)(basic_format_parse_context<Char> &from);
+  if constexpr (detail::kind_of<T, Char>() == arg_kind::object) {
+    return parser{&detail::parse_field<T, Char>};
+  } else {
+    return parser{nullptr};
+  }
+}
+template <class Char, class... Args>
+constexpr void check_text(basic_string_view<Char> text) {
+  using collected = kinds_of<Char, Args...>;
+  const arg_kinds all{collected::row.each, collected::count};
+  basic_format_parse_context<Char> from(text, collected::count);
+  text_reader<Char>::tell(from, all);
+  if constexpr (collected::all_fit) {
+    field_checker<Char> fields{all, nullptr};
+    text_reader<Char>(from).read_all(fields);
+  } else {
+    constexpr void (*parsers[])(basic_format_parse_context<Char> &){
+        detail::find_parser<remove_reference_t<Args>, Char>()...};
+    field_checker<Char> fields{all, parsers};
+    text_reader<Char>(from).read_all(fields);
+  }
+}
+
+/// A text for format() that is known only when the program runs.
+template <class Char> struct dynamic_text {
+  basic_string_view<Char> text;
+};
+
+/// Whether a text comes from an object that isn't an array.
+template <class T, class Char>
+inline constexpr bool is_text_object =
+    is_convertible_v<const T &, basic_string_view<Char>>;
+template <class T, size_t N, class Char>
+inline constexpr bool is_text_object<T[N], Char> = false;
+
+} // namespace detail
+
+/// A text that format() takes for arguments of these types. From C++20 on a
+/// wrong one is an error while compiling.
+template <class Char, class... Args> class basic_format_string {
+public:
+  HEADSTART_CONSTEVAL basic_format_string(const Char *text)
+      : basic_format_string(basic_string_view<Char>(text), 0) {}
+  template <class Text,
+            enable_if_t<detail::is_text_object<Text, Char>, int> = 0>
+  HEADSTART_CONSTEVAL basic_format_string(const Text &text)
+      : basic_format_string(basic_string_view<Char>(text), 0) {}
+  constexpr basic_format_string(detail::dynamic_text<Char> text) noexcept
+      : text_(text.text) {}
+
+  [[nodiscard]] constexpr basic_string_view<Char> get() const noexcept {
+    return text_;
+  }
+
+private:
+  constexpr basic_format_string(basic_string_view<Char> text, int)
+      : text_(text) {
+    if (__builtin_is_constant_evaluated()) {
+      detail::check_text<Char, Args...>(text);
+    }
+  }
+  basic_string_view<Char> text_;
+};
+template <class... Args>
+using format_string = basic_format_string<char, type_identity_t<Args>...>;
+template <class... Args>
+using wformat_string = basic_format_string<wchar_t, type_identity_t<Args>...>;
+
+/// Lets format() take a text that isn't known while compiling. If it is wrong,
+/// format() throws.
+[[nodiscard]] constexpr detail::dynamic_text<char>
+dynamic_format(string_view text) noexcept {
+  return {text};
+}
+[[nodiscard]] constexpr detail::dynamic_text<wchar_t>
+dynamic_format(wstring_view text) noexcept {
+  return {text};
+}
+
+namespace detail {
+/// The boxes for the arguments of a function that takes them as Args &&.
+template <class Context, class... Args>
+using boxes_of = store_for<Context, remove_reference_t<Args>...>;
+} // namespace detail
+
+/// Where format_to_n() stopped, and how long the whole text is.
+template <class Out> struct format_to_n_result {
+  Out out;
+  detail::step_count<Out> size;
+};
+
+namespace detail {
+
+/// Text for a string. A short one is made at once with its size.
+template <class Char> class string_sink : public text_sink<Char> {
+  static constexpr size_t room = 500;
+
+public:
+  HEADSTART_CONSTEXPR20 string_sink()
+      : text_sink<Char>(buffer_, room, &string_sink::pass_on) {}
+  [[nodiscard]] HEADSTART_CONSTEXPR20 basic_string<Char> finish() {
+    if (all_.empty()) {
+      return basic_string<Char>(static_cast<const Char *>(buffer_), this->size);
+    }
+    pass_on(*this);
+    return static_cast<basic_string<Char> &&>(all_);
+  }
+
+private:
+  static HEADSTART_CONSTEXPR20 void pass_on(text_sink<Char> &me) {
+    auto &self = static_cast<string_sink &>(me);
+    self.all_.append(static_cast<const Char *>(self.buffer_), self.size);
+    self.size = 0;
+  }
+
+  basic_string<Char> all_;
+  Char buffer_[room];
+};
+
+// These stay out of line, so that one more call of format() adds no more than
+// its arguments to a program.
+template <class Char>
+HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 basic_string<Char>
+write_string(basic_string_view<Char> text,
+             basic_format_args<sink_context<Char>> args) {
+  string_sink<Char> sink;
+  detail::write_fields<Char>(sink, text, args);
+  return sink.finish();
+}
+template <class Char, class Out>
+HEADSTART_NEVER_INLINE constexpr Out
+write_to(Out out, basic_string_view<Char> text,
+         basic_format_args<sink_context<Char>> args) {
+  sink_to<Char, Out> sink(static_cast<Out &&>(out));
+  detail::write_fields(sink.get(), text, args);
+  return sink.finish();
+}
+template <class Char, class Out>
+HEADSTART_NEVER_INLINE constexpr format_to_n_result<Out>
+write_to_n(Out out, step_count<Out> most, basic_string_view<Char> text,
+           basic_format_args<sink_context<Char>> args) {
+  constexpr route usual = route_to<Out, Char>;
+  sink_to<Char, Out, usual == route::sink ? route::buffer : usual> sink(
+      static_cast<Out &&>(out), most > 0 ? static_cast<size_t>(most) : 0);
+  detail::write_fields(sink.get(), text, args);
+  const auto size = static_cast<step_count<Out>>(sink.count());
+  return {sink.finish(), size};
+}
+template <class Char>
+HEADSTART_NEVER_INLINE constexpr size_t
+count_text(basic_string_view<Char> text,
+           basic_format_args<sink_context<Char>> args) {
+  counting_sink<Char> sink;
+  detail::write_fields<Char>(sink, text, args);
+  return sink.finish();
+}
+
+} // namespace detail
+
+/// What format() does, for arguments that are in boxes already and a text that
+/// is checked only now.
+[[nodiscard]] HEADSTART_CONSTEXPR20 string vformat(string_view text,
+                                                   format_args args) {
+  return detail::write_string(text, args);
+}
+[[nodiscard]] HEADSTART_CONSTEXPR20 wstring vformat(wstring_view text,
+                                                    wformat_args args) {
+  return detail::write_string(text, args);
+}
+template <class Out>
+constexpr Out vformat_to(Out out, string_view text, format_args args) {
+  return detail::write_to(static_cast<Out &&>(out), text, args);
+}
+template <class Out>
+constexpr Out vformat_to(Out out, wstring_view text, wformat_args args) {
+  return detail::write_to(static_cast<Out &&>(out), text, args);
+}
+
+/// Puts values into the fields of a text, such as format("{} is {:.1f}%", name,
+/// share).
+template <class... Args>
+[[nodiscard]] HEADSTART_CONSTEXPR20 string format(format_string<Args...> text,
+                                                  Args &&...args) {
+  return headstart::vformat(
+      text.get(), detail::boxes_of<format_context, Args...>(in_place, args...));
+}
+template <class... Args>
+[[nodiscard]] HEADSTART_CONSTEXPR20 wstring format(wformat_string<Args...> text,
+                                                   Args &&...args) {
+  return headstart::vformat(
+      text.get(),
+      detail::boxes_of<wformat_context, Args...>(in_place, args...));
+}
+
+/// Writes the text through an iterator, and returns it.
+template <class Out, class... Args>
+constexpr Out format_to(Out out, format_string<Args...> text, Args &&...args) {
+  return headstart::vformat_to(
+      static_cast<Out &&>(out), text.get(),
+      detail::boxes_of<format_context, Args...>(in_place, args...));
+}
+template <class Out, class... Args>
+constexpr Out format_to(Out out, wformat_string<Args...> text, Args &&...args) {
+  return headstart::vformat_to(
+      static_cast<Out &&>(out), text.get(),
+      detail::boxes_of<wformat_context, Args...>(in_place, args...));
+}
+
+/// The same, but it stops behind `most` characters.
+template <class Out, class... Args>
+constexpr format_to_n_result<Out>
+format_to_n(Out out, detail::step_count<Out> most, format_string<Args...> text,
+            Args &&...args) {
+  return detail::write_to_n<char>(
+      static_cast<Out &&>(out), most, text.get(),
+      detail::boxes_of<format_context, Args...>(in_place, args...));
+}
+template <class Out, class... Args>
+constexpr format_to_n_result<Out>
+format_to_n(Out out, detail::step_count<Out> most, wformat_string<Args...> text,
+            Args &&...args) {
+  return detail::write_to_n<wchar_t>(
+      static_cast<Out &&>(out), most, text.get(),
+      detail::boxes_of<wformat_context, Args...>(in_place, args...));
+}
+
+/// How many characters format() would write.
+template <class... Args>
+[[nodiscard]] constexpr size_t formatted_size(format_string<Args...> text,
+                                              Args &&...args) {
+  return detail::count_text<char>(
+      text.get(), detail::boxes_of<format_context, Args...>(in_place, args...));
+}
+template <class... Args>
+[[nodiscard]] constexpr size_t formatted_size(wformat_string<Args...> text,
+                                              Args &&...args) {
+  return detail::count_text<wchar_t>(
+      text.get(),
+      detail::boxes_of<wformat_context, Args...>(in_place, args...));
+}
+
+} // namespace HEADSTART_ABI
+} // namespace headstart
+
+#endif
