@@ -154,6 +154,10 @@ CONSTEXPR_TEST(string, where_a_number_ends) {
   CHECK_EQ(float_count_of("0x"), 1U);
   CHECK_EQ(float_count_of("0x.8p1"), 6U);
   CHECK_EQ(float_count_of("0xp1"), 1U);
+  CHECK_EQ(float_count_of("0xinf"), 1U); // Words have no 0x in front.
+  CHECK_EQ(float_count_of("-0XNAN(1)"), 2U);
+  CHECK_EQ(float_count_of("0x.inf"), 1U);
+  CHECK_EQ(float_count_of("0xfinf"), 3U);
   CHECK_EQ(float_count_of("INFinity"), 8U);
 }
 // A letter of another alphabet can have one of ours in its lower byte.
