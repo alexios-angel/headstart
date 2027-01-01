@@ -4,6 +4,14 @@
 #include "check.hpp"
 #include "threads/together.hpp"
 
+#include <cerrno>
+
+#ifdef __APPLE__
+// A system that nobody knows is asked for errno by the name that it has on
+// Linux. The library of a Mac has another one.
+extern "C" int *__errno_location() { return &errno; }
+#endif
+
 #undef __linux__
 #undef __APPLE__
 #include <headstart/condition_variable.hpp>
