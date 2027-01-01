@@ -28,11 +28,14 @@ template <class Keys> struct key_row {
   using iterator = const_iterator; // Nobody may change a key.
   template <class Alloc>
   static constexpr bool takes = uses_allocator_v<Keys, Alloc>;
-  static constexpr bool stays_whole =
-      detail::stays_whole<Keys> &&
-      is_nothrow_constructible_v<key_type, key_type> &&
-      detail::assigns_quietly<key_type &, key_type>;
-  static constexpr bool swaps_quietly = is_nothrow_swappable_v<Keys>;
+  static constexpr bool stays_whole() noexcept {
+    return detail::stays_whole<Keys> &&
+           is_nothrow_constructible_v<key_type, key_type> &&
+           detail::assigns_quietly<key_type &, key_type>;
+  }
+  static constexpr bool swaps_quietly() noexcept {
+    return is_nothrow_swappable_v<Keys>;
+  }
 
   Keys keys;
 

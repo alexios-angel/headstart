@@ -34,14 +34,16 @@ template <class Keys, class Values> struct pair_rows {
   template <class Alloc>
   static constexpr bool takes =
       uses_allocator_v<Keys, Alloc> && uses_allocator_v<Values, Alloc>;
-  static constexpr bool stays_whole =
-      detail::stays_whole<Keys> && detail::stays_whole<Values> &&
-      is_nothrow_constructible_v<key_type, key_type> &&
-      detail::assigns_quietly<key_type &, key_type> &&
-      is_nothrow_constructible_v<mapped_type, mapped_type> &&
-      detail::assigns_quietly<mapped_type &, mapped_type>;
-  static constexpr bool swaps_quietly =
-      is_nothrow_swappable_v<Keys> && is_nothrow_swappable_v<Values>;
+  static constexpr bool stays_whole() noexcept {
+    return detail::stays_whole<Keys> && detail::stays_whole<Values> &&
+           is_nothrow_constructible_v<key_type, key_type> &&
+           detail::assigns_quietly<key_type &, key_type> &&
+           is_nothrow_constructible_v<mapped_type, mapped_type> &&
+           detail::assigns_quietly<mapped_type &, mapped_type>;
+  }
+  static constexpr bool swaps_quietly() noexcept {
+    return is_nothrow_swappable_v<Keys> && is_nothrow_swappable_v<Values>;
+  }
 
   Keys keys;
   Values values;

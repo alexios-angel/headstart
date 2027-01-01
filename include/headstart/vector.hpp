@@ -221,7 +221,7 @@ public:
   /// Makes an element of these arguments behind the last one.
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
-    if constexpr (is_small && detail::leaves_making<Alloc, T, Args...>) {
+    if constexpr (is_small() && detail::leaves_making<Alloc, T, Args...>) {
       // Made first, because it may be a copy of an element.
       const T value(static_cast<Args &&>(args)...);
       if (end_ == limit_) {
@@ -510,12 +510,15 @@ private:
     swap_elements(bigger);
     return result;
   }
-  /// Numbers and other small objects that are nothing but bytes.
-  static constexpr bool is_small =
-      __is_trivially_copyable(T) &&
-      __is_trivially_constructible(T, const T &) && sizeof(T) <= 16 &&
-      detail::leaves_ending<Alloc, T> && __is_empty(Alloc) &&
-      is_constructible_v<Alloc>;
+  /// Numbers and other small objects that are nothing but bytes. It is a
+  /// function so that nobody asks before T is complete, as Visual Studio does
+  /// for a constant.
+  static constexpr bool is_small() noexcept {
+    return __is_trivially_copyable(T) &&
+           __is_trivially_constructible(T, const T &) && sizeof(T) <= 16 &&
+           detail::leaves_ending<Alloc, T> && __is_empty(Alloc) &&
+           is_constructible_v<Alloc>;
+  }
   struct block {
     pointer begin;
     pointer end;

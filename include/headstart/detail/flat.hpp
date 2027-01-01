@@ -32,8 +32,8 @@
 ///                                 False if it has no memory for that
 ///     none(alloc...)              rows without elements
 ///     made_of(rows, alloc...)     the same elements, with an allocator
-///     stays_whole                 whether nothing else has changed then
-///     max_size(), takes<Alloc>, swaps_quietly
+///     stays_whole()               whether nothing else has changed then
+///     max_size(), takes<Alloc>, swaps_quietly()
 
 namespace headstart {
 inline namespace HEADSTART_ABI {
@@ -133,8 +133,9 @@ public:
 protected:
   static constexpr bool is_set = is_same_v<key_type, value_type>;
   static constexpr bool is_unique = !Many::value;
-  static constexpr bool swaps_quietly =
-      Rows::swaps_quietly && is_nothrow_swappable_v<Less>;
+  static constexpr bool swaps_quietly() noexcept {
+    return Rows::swaps_quietly() && is_nothrow_swappable_v<Less>;
+  }
   using rows = Rows;
   using in_order =
       conditional_t<is_unique, sorted_unique_t, sorted_equivalent_t>;
@@ -263,7 +264,7 @@ public:
     add_from(values.begin(), values.end());
     return this->self();
   }
-  HEADSTART_CONSTEXPR20 void swap(Self &other) noexcept(swaps_quietly) {
+  HEADSTART_CONSTEXPR20 void swap(Self &other) noexcept(swaps_quietly()) {
     order_guard<flat> guard(*this);
     order_guard<flat> other_guard(other);
     rows_.each([](auto &a, auto &b) { detail::swap_values(a, b); },
@@ -273,7 +274,7 @@ public:
     other_guard.leave();
   }
   friend HEADSTART_CONSTEXPR20 void swap(Self &a,
-                                         Self &b) noexcept(swaps_quietly) {
+                                         Self &b) noexcept(swaps_quietly()) {
     a.swap(b);
   }
 
@@ -586,7 +587,7 @@ private:
   /// For an order_guard. The number is the one of an element that couldn't be
   /// inserted, or -1 if something else has failed.
   HEADSTART_CONSTEXPR20 void repair(ptrdiff_t number) noexcept {
-    if constexpr (Rows::stays_whole) {
+    if constexpr (Rows::stays_whole()) {
       if (number >= 0) {
         rows_.take_back(number);
         return;
