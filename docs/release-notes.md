@@ -9,6 +9,17 @@
     `[1, 2]` and a `map` as `{1: 2}`. Here they work from C++17 on.
   - A `long double` is written with the digits of a `double`, because `to_chars` can't write more yet.
   - There are no locales. `"{:L}"` stands for the locale "C".
+- 18 more functions of `<cmath>` are quick at run time: `cbrt`, `hypot`, `exp2`, `expm1`, `sinh`,
+  `cosh`, `tanh`, `log2`, `log10`, `log1p`, `asinh`, `acosh`, `atanh`, `tan`, `asin`, `acos`, `atan`
+  and `atan2`. For a random `double`, none of them takes twice as long as in glibc now. In 0.1.0 and
+  0.1.1 they take 40 to 1,000 times as long. The results are the same.
+  - In a program that sets another direction of rounding, they can give the number beside the
+    nearest one.
+  - `sin` and `cos` of a random `double` take up to a tenth longer than in 0.1.1, and next to a
+    multiple of pi twice as long.
+- `tgamma` and `lgamma` of a small number are right in a program that rounds up or down, too. In 0.1.0
+  and 0.1.1 they can be wrong by any factor there. Rounding up, `tgamma(1e-300)` gives 9e15 instead of
+  1e300.
 - Visual Studio 2019 and 2022 compile every header but `start.hpp`. It isn't ready: some tests fail,
   and threads can't begin there. [status.md](status.md) says what is missing, and
   [not-constexpr.md](not-constexpr.md) what it can't do in a constant.

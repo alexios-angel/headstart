@@ -1,12 +1,13 @@
 #include "same_number.hpp"
 
+#include <cfloat>
 #include <headstart/cmath.hpp>
 
 namespace {
 
 /// From 1 to the next long double. In PowerPC's two doubles there are more
 /// between them, but the compiler doesn't know these.
-inline constexpr long double long_step = hs::ldexp(1.0L, 1 - __LDBL_MANT_DIG__);
+inline constexpr long double long_step = hs::ldexp(1.0L, 1 - LDBL_MANT_DIG);
 
 } // namespace
 

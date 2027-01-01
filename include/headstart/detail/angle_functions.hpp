@@ -1,9 +1,7 @@
 #ifndef HEADSTART_DETAIL_ANGLE_FUNCTIONS_HPP
 #define HEADSTART_DETAIL_ANGLE_FUNCTIONS_HPP
 
-#include "double_functions.hpp"
-#include "quarter_turns.hpp"
-#include "whole_parts.hpp"
+#include "nearest_number.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -17,132 +15,207 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
-/// The sine of an angle and some more quarter turns.
-template <int Words>
-constexpr wide_float<Words> turn_sine(const turned_angle<Words> &angle,
-                                      int quarters) noexcept {
-  quarters += angle.quarters;
-  const auto result = detail::sine(angle.rest, quarters % 2 != 0);
-  return quarters % 4 < 2 ? result : -result;
-}
-
-template <class T> HEADSTART_COLD constexpr T find_exact_sin(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return x == 0 ? x : not_a_number<T>;
+/// The sine for 0 quarter turns more, and the cosine for 1.
+template <int Quarters> struct sine_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr auto
+  operator()(const Number &size) const noexcept {
+    return detail::sine_of(size, Quarters);
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto result = detail::turn_sine(detail::take_quarters(size), 0);
-  return detail::nearest<T>(x < 0 ? -result : result);
-}
-template <class T> HEADSTART_COLD constexpr T find_whole_sin(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::sin_quickly(x, 0, result)) {
-      return result;
-    }
+  template <class Double>
+  HEADSTART_ALWAYS_INLINE auto
+  operator()(const counted_steps<Double> &x) const noexcept {
+    return detail::sine_of<true>(x, Quarters);
   }
-  return detail::find_exact_sin(x);
+};
+template <int Quarters>
+inline constexpr double largest_for<sine_formula<Quarters>> =
+    0x1.fffffffffffffp+1023;
+struct tan_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr auto
+  operator()(const Number &size) const noexcept {
+    return detail::sine_of(size, 0) / detail::sine_of(size, 1);
+  }
+};
+template <>
+inline constexpr double largest_for<tan_formula> = 0x1.fffffffffffffp+1023;
+/// Tries one of them for a double below 1024, whose steps are easy to count. A
+/// sine of 0 would lose its sign.
+template <class Formula, class T>
+HEADSTART_ALWAYS_INLINE constexpr bool turn_quickly(Formula formula, T x,
+                                                    T &result) noexcept {
+  const auto number = detail::as_double(x);
+  return detail::has_first_way<T>() &&
+         detail::raw_bits<uint64>(detail::absolute(number)) - 1 <
+             (uint64{1033} << 52U) - 1 &&
+         detail::round_quickly(formula(detail::count_few_steps(number)),
+                               result);
 }
 template <class T> constexpr T find_sin(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::has_plain_doubles() && detail::sin_in_doubles(x, 0, result)) {
-      return result;
-    }
-  }
-  return detail::find_whole_sin(x);
+  T result{};
+  return detail::round_small(small_sin, x, result) ||
+                 detail::turn_quickly(sine_formula<0>(), x, result)
+             ? result
+             : detail::find_rare_odd(sine_formula<0>(), detail::is_finite(x)
+                                                            ? x
+                                                            : not_a_number<T>);
 }
-template <class T> HEADSTART_COLD constexpr T find_exact_cos(T x) noexcept {
+template <class T> constexpr T find_cos(T x) noexcept {
+  T result{};
+  if (detail::turn_quickly(sine_formula<1>(), x, result)) {
+    return result;
+  }
   if (!detail::is_finite(x)) {
     return not_a_number<T>;
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  return detail::nearest<T>(detail::turn_sine(detail::take_quarters(size), 1));
-}
-template <class T> HEADSTART_COLD constexpr T find_whole_cos(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::sin_quickly(x, 1, result)) {
-      return result;
-    }
-  }
-  return detail::find_exact_cos(x);
-}
-template <class T> constexpr T find_cos(T x) noexcept {
-  if constexpr (mantissa_bits<T> <= 53) {
-    T result{};
-    if (detail::has_plain_doubles() && detail::sin_in_doubles(x, 1, result)) {
-      return result;
-    }
-  }
-  return detail::find_whole_cos(x);
+  return detail::is_tiny(x, 0x1p-27)
+             ? T(1)
+             : detail::find_nearest(sine_formula<1>(), detail::absolute(x));
 }
 template <class T> constexpr T find_tan(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return x == 0 ? x : not_a_number<T>;
-  }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto angle = detail::take_quarters(size);
-  const auto result = detail::turn_sine(angle, 0) / detail::turn_sine(angle, 1);
-  return detail::nearest<T>(x < 0 ? -result : result);
+  T result{};
+  return detail::round_small(small_tan, x, result) ||
+                 detail::turn_quickly(tan_formula(), x, result)
+             ? result
+             : detail::find_rare_odd(
+                   tan_formula(), detail::is_finite(x) ? x : not_a_number<T>);
 }
 
-/// The other short side of a right triangle, of which one is x and the long one
-/// is 1.
-template <int Words>
-constexpr wide_float<Words> other_side(const wide_float<Words> &x) noexcept {
-  return detail::square_root((wide_one<Words> - x) * (wide_one<Words> + x));
+/// Half a turn, as a number of the same kind.
+template <class Number>
+HEADSTART_ALWAYS_INLINE constexpr Number half_turn(const Number &x) noexcept {
+  return detail::constant_like(x, half_pi_words, 2);
 }
 
-template <class T> constexpr T find_asin(T x) noexcept {
-  if (detail::is_nan(x) || detail::absolute(x) > 1) {
-    return not_a_number<T>;
+struct atan2_formula {
+  bool is_below_0;
+  template <class Number>
+  constexpr Number operator()(const Number &up,
+                              const Number &along) const noexcept {
+    const Number result = detail::angle(up, along);
+    return is_below_0 ? detail::half_turn(up) - result : result;
   }
-  if (x == 0) {
-    return x;
+};
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+fast_atan2(Double up, Double along, bool is_below_0) noexcept {
+  // fast_angle() can only take a longer side from 1 / 2^900 to 2^900, and no
+  // NaN, which isn't in its table.
+  const Double both = up + along;
+  if (!(both > 0x1p-900 && both < 0x1p+900)) {
+    return hopeless<Double>;
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto result = detail::angle(size, detail::other_side(size));
-  return detail::nearest<T>(x < 0 ? -result : result);
+  const auto acute = detail::fast_angle<true, Double>(up, along, -0.0);
+  const unsigned below = is_below_0 ? 1 : 0;
+  return detail::add_quarters(acute.is_steep |
+                                  (2 * below * (1 - acute.is_steep)),
+                              acute.is_steep != below, acute.angle);
 }
-template <class T> constexpr T find_acos(T x) noexcept {
-  if (detail::is_nan(x) || detail::absolute(x) > 1) {
-    return not_a_number<T>;
-  }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto result = detail::angle(detail::other_side(size), size);
-  return detail::nearest<T>(x < 0 ? half_pi<words_for<T>> * 2 - result
-                                  : result);
-}
-
-/// The angle of the point (x, y) from the x axis, which goes around once.
-template <class T> constexpr T find_atan2(T y, T x) noexcept {
+template <class T>
+HEADSTART_COLD constexpr T find_rare_atan2(T y, T x) noexcept {
   if (detail::is_nan(x) || detail::is_nan(y)) {
     return not_a_number<T>;
   }
-  constexpr int words = words_for<T>;
-  wide_float<words> up;
-  wide_float<words> along;
-  if (detail::is_finite(x) && detail::is_finite(y)) {
-    up = detail::widen<words>(detail::absolute(y));
-    along = detail::widen<words>(detail::absolute(x));
-  } else {
+  T up = detail::absolute(y);
+  T along = detail::absolute(x);
+  if (y == 0) {
+    along = 1;
+  } else if (!detail::is_finite(x) || !detail::is_finite(y)) {
     // Only what is infinite counts, and both are equally large then.
-    up = detail::make_wide<words>(detail::is_finite(y) ? 0 : 1);
-    along = detail::make_wide<words>(detail::is_finite(x) ? 0 : 1);
+    up = detail::is_finite(y) ? T(0) : T(1);
+    along = detail::is_finite(x) ? T(0) : T(1);
   }
-  wide_float<words> result;
-  if (y != 0) {
-    result = detail::angle(up, along);
+  if (up == 0 && !detail::is_negative(x)) {
+    return detail::with_sign_of(T(0), y);
   }
-  if (detail::is_negative(x)) {
-    result = half_pi<words> * 2 - result;
-  }
-  result.negative = detail::is_negative(y);
-  return detail::nearest<T>(result);
+  const T result =
+      detail::find_nearest(atan2_formula{detail::is_negative(x)}, up, along);
+  return detail::is_negative(y) ? -result : result;
+}
+/// The angle of the point (x, y) from the x axis, which goes around once.
+template <class T> constexpr T find_atan2(T y, T x) noexcept {
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(
+                     detail::fast_atan2(detail::as_double(detail::absolute(y)),
+                                        detail::as_double(detail::absolute(x)),
+                                        detail::is_negative(x)),
+                     result)
+             ? detail::with_sign_of(result, y)
+             : detail::find_rare_atan2(y, x);
 }
 template <class T> constexpr T find_atan(T x) noexcept {
-  return x == 0 || detail::is_nan(x) ? x : detail::find_atan2(x, T(1));
+  T result{};
+  return detail::round_small(small_atan, x, result)
+             ? result
+             : detail::find_atan2(x, T(1));
+}
+
+/// The angle beside one of the short sides of a right triangle, whose longest
+/// side is 1.
+struct side_formula {
+  bool is_sine;
+  bool is_below_0;
+  template <class Number>
+  constexpr Number operator()(const Number &size) const noexcept {
+    const Number other = detail::square_root((-size + 1) * (size + 1));
+    return atan2_formula{is_below_0}(is_sine ? size : other,
+                                     is_sine ? other : size);
+  }
+};
+/// Some quarter turns more or less than asin(x). 1 - x^2 is exact apart from 1
+/// / 2^77, which is less than 1 / 2^66 of it for an x that isn't closer to 1
+/// than 1 / 2^12.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+fast_asin(Double x, unsigned quarters, bool is_less) noexcept {
+  if (!(x < 0x1.ffep-1)) {
+    return hopeless<Double>;
+  }
+  const Double part = detail::upper_half(x);
+  const auto sum = detail::add_less<Double>(1, -(part * part));
+  const auto other = detail::mend_root<Double>(
+      {
+          sum.high,
+          sum.low - ((x - part) * (x + part)),
+          -0.0,
+      },
+      detail::rough_root(1 - (x * x)));
+  const auto acute = detail::fast_angle<false>(x, other.high, other.low);
+  return detail::add_quarters(is_less ? quarters - acute.is_steep
+                                      : quarters + acute.is_steep,
+                              is_less != (acute.is_steep != 0), acute.angle);
+}
+template <class T> constexpr T find_asin(T x) noexcept {
+  const T size = detail::absolute(x);
+  T result{};
+  if (detail::round_small(small_asin, x, result)) {
+    return result;
+  }
+  if (detail::has_first_way<T>() &&
+      detail::round_quickly(
+          detail::fast_asin(detail::as_double(size), 0, false), result)) {
+    return detail::with_sign_of(result, x);
+  }
+  if (detail::is_less(size, T(1))) {
+    return detail::find_rare_odd(side_formula{true, false}, x);
+  }
+  return size == 1 ? detail::find_atan2(x, T(0)) : not_a_number<T>;
+}
+template <class T> constexpr T find_acos(T x) noexcept {
+  const T size = detail::absolute(x);
+  const bool is_below_0 = detail::is_less(x, T(0));
+  T result{};
+  if (detail::has_first_way<T>() &&
+      detail::round_quickly(
+          detail::fast_asin(detail::as_double(size), 1, !is_below_0), result)) {
+    return result;
+  }
+  if (detail::is_less(size, T(1))) {
+    return detail::find_nearest(side_formula{false, is_below_0}, size);
+  }
+  return size == 1 ? detail::find_atan2(T(0), x) : not_a_number<T>;
 }
 
 } // namespace detail
