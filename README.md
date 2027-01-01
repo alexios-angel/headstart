@@ -117,7 +117,8 @@ The `.deb` and the archives of a release also work with `find_package(headstart 
 ## Take a tour
 
 Open what you like. CI compiles and runs each program on this page, and compares what it prints with what
-stands below it. The [long tour](docs/tour.md) has many more.
+stands below it. The [long tour](docs/tour.md) has many more, and [one page](docs/format.md) shows all that
+`format` can do.
 
 <details>
 <summary><b>Tests that run while you compile</b></summary>
