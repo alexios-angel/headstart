@@ -31,7 +31,10 @@ HEADSTART_CONSTEXPR20 bool ends_inside(bool fits) {
   bool inside = false;
   {
     auto place = headstart::make_shared<guest>(locked, inside);
-    auto expected = fits ? place : nullptr;
+    headstart::shared_ptr<guest> expected;
+    if (fits) {
+      expected = place;
+    }
     auto next = headstart::make_shared<guest>(locked, inside);
     CHECK_EQ(headstart::detail::compare_exchange_owner(place, expected, next,
                                                        watched_lock{locked}),
