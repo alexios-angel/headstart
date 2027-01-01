@@ -141,7 +141,8 @@ struct picks_both {
       T small(*first);
       T large(small);
       ++first;
-      if (takes_two && first != last) {
+      bool has_second = takes_two && first != last;
+      if (has_second) {
         T &place = less(*first, small) ? small : large;
         place = *first;
         ++first;

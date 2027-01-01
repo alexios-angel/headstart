@@ -586,11 +586,13 @@ private:
   /// For an order_guard. The number is the one of an element that couldn't be
   /// inserted, or -1 if something else has failed.
   HEADSTART_CONSTEXPR20 void repair(ptrdiff_t number) noexcept {
-    if (Rows::stays_whole && number >= 0) {
-      rows_.take_back(number);
-    } else {
-      clear();
+    if constexpr (Rows::stays_whole) {
+      if (number >= 0) {
+        rows_.take_back(number);
+        return;
+      }
     }
+    clear();
   }
 
   Rows rows_;

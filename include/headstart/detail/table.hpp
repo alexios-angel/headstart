@@ -342,7 +342,8 @@ public:
       links *const one = at;
       at = at->after;
       const spot place = find_spot(key_of(one));
-      if (!is_unique || place.equal == nullptr) {
+      bool is_welcome = !is_unique || place.equal == nullptr;
+      if (is_welcome) {
         make_room();
         put(place, other.take_out(one));
       }
