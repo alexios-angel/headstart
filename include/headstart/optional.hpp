@@ -120,14 +120,17 @@ public:
     using result = remove_cvref_t<invoke_result_t<F, T &>>;
     static_assert(detail::is_optional<result>,
                   "the function for and_then has to give an optional");
-    return place_ != nullptr ? detail::invoke(static_cast<F &&>(f), *place_)
-                             : result();
+    if (place_ == nullptr) { // Not with ?:, as in detail/optional.hpp.
+      return result();
+    }
+    return detail::invoke(static_cast<F &&>(f), *place_);
   }
   template <class F> constexpr auto transform(F &&f) const {
     using result = optional<remove_cv_t<invoke_result_t<F, T &>>>;
-    return place_ != nullptr
-               ? result(detail::from_call{}, static_cast<F &&>(f), *place_)
-               : result();
+    if (place_ == nullptr) {
+      return result();
+    }
+    return result(detail::from_call{}, static_cast<F &&>(f), *place_);
   }
   template <class F, enable_if_t<is_invocable_v<F>, int> = 0>
   constexpr optional or_else(F &&f) const {
@@ -151,8 +154,8 @@ constexpr auto swap(optional<T> &a,
 
 /// An optional with a copy of this value. The number keeps it out of
 /// make_optional<int &>(i), which means the next one.
-template <int = 0, class T,
-          enable_if_t<__is_constructible(decay_t<T>, T), int> = 0>
+template <int = 0, class T, bool Yes = __is_constructible(decay_t<T>, T),
+          enable_if_t<Yes, int> = 0>
 [[nodiscard]] constexpr optional<decay_t<T>> make_optional(T &&value) {
   return optional<decay_t<T>>(in_place, static_cast<T &&>(value));
 }

@@ -363,20 +363,20 @@ template <class T, class Char>
 constexpr Char *write_long(Char *first, const Char *last, float_parts<T> parts,
                            chars_format format, int precision) noexcept {
   decimal<most_digits<T>> all;
-  const bool fixed = static_cast<int>(format) == 2;
+  const bool is_fixed = static_cast<int>(format) == 2;
   if (parts.mantissa != 0) {
     // Behind these there are only zeros.
     constexpr int most = most_digits<T> - lowest_exponent<T>;
     const int wanted = precision < most ? precision : most;
     const bool one_more = static_cast<int>(format) == 1 || wanted == 0;
-    all = detail::exact_decimal(parts, wanted + (!fixed && one_more ? 1 : 0),
-                                fixed);
+    all = detail::exact_decimal(parts, wanted + (!is_fixed && one_more ? 1 : 0),
+                                is_fixed);
   }
-  const bool scientific =
+  const bool is_scientific =
       detail::has_exponent(format, precision, all.count, all.exponent);
   return detail::write_digits(first, last, all.view(),
                               static_cast<int>(format) == 3 ? -1 : precision,
-                              scientific ? 'e' : '\0');
+                              is_scientific ? 'e' : '\0');
 }
 
 /// Writes a number in base 16. With a precision a number below the usual ones

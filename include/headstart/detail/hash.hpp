@@ -191,8 +191,11 @@ constexpr size_t hash_text(const Char *text, size_t length) noexcept {
   }
   const auto mix = [text](size_t at, unsigned long long with,
                           unsigned long long before) {
+    // Visual Studio doesn't find `word` in here without a capture, and others
+    // warn of one.
+    const Char *const next = text + at + (8 / sizeof(Char));
     return detail::fold(detail::load_text<8>(text + at) ^ with,
-                        detail::load_text<8>(text + at + word) ^ before);
+                        detail::load_text<8>(next) ^ before);
   };
   // Three products at once, of which none waits for another one.
   unsigned long long second = state;

@@ -18,14 +18,16 @@ namespace detail {
 template <class It, class Count> constexpr void walk(It &it, Count count) {
   if constexpr (level_of<It> >= level::random_access) {
     it += count;
-    return;
-  }
-  for (; count > 0; --count) {
-    ++it;
-  }
-  if constexpr (level_of<It> >= level::bidirectional) {
+  } else if constexpr (level_of<It> >= level::bidirectional) {
+    for (; count > 0; --count) {
+      ++it;
+    }
     for (; count < 0; ++count) {
       --it;
+    }
+  } else {
+    for (; count > 0; --count) {
+      ++it;
     }
   }
 }

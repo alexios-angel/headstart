@@ -102,6 +102,14 @@ template <class Test> void twice() {
 #define CHECK_EQ(...)                                                          \
   check::equal(__VA_ARGS__, __FILE__, __LINE__, #__VA_ARGS__)
 
+// Visual Studio warns of a type that is larger than its members. This says that
+// it's meant, on the line in front of the closing brace.
+#if defined(_MSC_VER) && !defined(__clang__)
+#define PADDED __pragma(warning(suppress : 4324))
+#else
+#define PADDED
+#endif
+
 // The name ends in _twice, so --gtest_filter=*_twice runs all of this kind.
 #define CONSTEXPR_TEST(area, name)                                             \
   struct area##_##name##_constant {                                            \

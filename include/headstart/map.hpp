@@ -42,7 +42,7 @@ class map : public detail::map_functions<
 public:
   using layers::layers;
   using layers::operator=;
-  map() = default;
+  map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `map{a, b}` has no type.
   HEADSTART_CONSTEXPR20 map(std::initializer_list<pair<const Key, T>> values)
       : layers(values) {}
@@ -111,7 +111,7 @@ class multimap : public detail::node_functions<
 public:
   using layers::layers;
   using layers::operator=;
-  multimap() = default;
+  multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   multimap(std::initializer_list<pair<const Key, T>> values) : layers(values) {}

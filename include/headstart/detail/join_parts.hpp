@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_JOIN_PARTS_HPP
 
 #include "all_view.hpp"
+#include "array_types.hpp"
 #include "movable_box.hpp"
 #include "view_cache.hpp"
 #include "view_iterator.hpp"
@@ -144,7 +145,13 @@ public:
   [[nodiscard]] constexpr auto &row() const {
     if constexpr (lasts<R>) {
       auto &&found = *outer();
-      return found;
+      if constexpr (is_bounded_array_v<remove_reference_t<decltype(found)>>) {
+        // `found` itself. In a constant, Visual Studio takes that name for the
+        // whole table if it is the first row.
+        return (&found)[0];
+      } else {
+        return found;
+      }
     } else {
       return *source_->row;
     }

@@ -70,12 +70,16 @@ CONSTEXPR_TEST(random, chances_of_successes) {
 // 5!, 9! and 10!, with which the table ends. For 5 the formula alone would be
 // off by 2 / 10^9.
 CONSTEXPR_TEST(random, logarithm_of_a_factorial) {
-  const double rows[][2] = {{5, 120}, {9, 362880}, {10, 3628800}};
-  for (const auto &row : rows) {
-    const double k = row[0];
+  struct known {
+    double k;
+    double factorial;
+  };
+  const known rows[] = {{5, 120}, {9, 362880}, {10, 3628800}};
+  for (const known &row : rows) {
+    const double k = row.k;
     const double number = 0.91893853320467274 + ((k + 0.5) * hs::log(k + 1)) -
                           (k + 1) + hs::detail::stirling_rest(k);
-    CHECK(is_near(number, hs::log(row[1]), 1));
+    CHECK(is_near(number, hs::log(row.factorial), 1));
   }
 }
 CONSTEXPR_TEST(random, logarithm_of_what_is_left_of_1) {

@@ -166,9 +166,18 @@ CONSTEXPR_TEST(algorithm, copies_a_base_without_what_follows) {
   derived to(2, 'b', 'y');
   hs::copy(base_of(from), base_of(from) + 1, base_of(to));
   CHECK(to.number == 1 && to.letter == 'a' && to.rest == 'y');
-  derived other(3, 'c', 'z');
-  hs::move_backward(base_of(to), base_of(to) + 1, base_of(other) + 1);
-  CHECK(other.number == 1 && other.letter == 'a' && other.rest == 'z');
+}
+// Visual Studio can't step back from the end of a base in a constant, see
+// docs/not-constexpr.md.
+#if HEADSTART_MSVC
+TEST(algorithm, moves_a_base_back_without_what_follows) {
+#else
+CONSTEXPR_TEST(algorithm, moves_a_base_back_without_what_follows) {
+#endif
+  derived from(1, 'a', 'x');
+  derived to(2, 'b', 'y');
+  hs::move_backward(base_of(from), base_of(from) + 1, base_of(to) + 1);
+  CHECK(to.number == 1 && to.letter == 'a' && to.rest == 'y');
 }
 
 CONSTEXPR_TEST(algorithm, chooses_the_assignment_that_fits) {

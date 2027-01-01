@@ -39,15 +39,18 @@ template <class... R>
 inline constexpr size_t speaker =
     strength<R...> >= level::bidirectional ? 0 : sizeof...(R);
 
-template <class Self, class... R>
-using shown =
-    detail_walk::shown_together<Self, tuple<iterator_t<R>...>,
-                                index_sequence_for<R...>, speaker<R...>,
-                                strength<R...>, old_strength<R...>>;
-template <class It, class Other, bool Const, class... R>
+// The bases of an iterator and of an end. They get Const and the ranges side by
+// side, because Visual Studio 2019 breaks down when it counts `maybe_const`s.
+template <class Self, bool Const, class... V>
+using shown = detail_walk::shown_together<
+    Self, tuple<iterator_t<detail::maybe_const<Const, V>>...>,
+    index_sequence_for<V...>, speaker<detail::maybe_const<Const, V>...>,
+    strength<detail::maybe_const<Const, V>...>,
+    old_strength<detail::maybe_const<Const, V>...>>;
+template <class It, class Other, bool Const, class... V>
 using ends =
-    detail_walk::ends_together<It, Other, Const, index_sequence_for<R...>,
-                               sentinel_t<R>...>;
+    detail_walk::ends_together<It, Other, Const, index_sequence_for<V...>,
+                               sentinel_t<detail::maybe_const<Const, V>>...>;
 
 /// The size of the shortest range.
 template <class Views, size_t... I>
@@ -66,8 +69,8 @@ template <class... V>
 class zip_view : public view_interface<zip_view<V...>> {
   template <bool Const> class iterator;
   template <bool Const>
-  using sentinel = detail_zip::ends<iterator<Const>, iterator<!Const>, Const,
-                                    detail::maybe_const<Const, V>...>;
+  using sentinel =
+      detail_zip::ends<iterator<Const>, iterator<!Const>, Const, V...>;
   static constexpr bool simple = (detail_view::simple<V> && ...);
   static constexpr index_sequence_for<V...> parts{};
 
@@ -141,9 +144,9 @@ inline constexpr bool enable_borrowed_range<zip_view<V...>> =
 template <class... V>
   requires(sizeof...(V) > 0 && detail_packs::are_input_views<V...>)
 template <bool Const>
+// Behind a pack, Visual Studio 2022 finds Const here only in parentheses.
 class zip_view<V...>::iterator
-    : public detail_zip::shown<iterator<Const>,
-                               detail::maybe_const<Const, V>...> {
+    : public detail_zip::shown<iterator<(Const)>, (Const), V...> {
   using above = typename iterator::shown_together;
   using all_places = tuple<iterator_t<detail::maybe_const<Const, V>>...>;
 

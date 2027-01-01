@@ -58,7 +58,7 @@ public:
   [[nodiscard]] HEADSTART_CONSTEXPR20 error_condition
   default_error_condition(int value) const noexcept override {
     if (string_view(detail::error_text(value)) == detail::unknown_error) {
-      return {value, *this};
+      return {value, system_category()};
     }
     return {value, generic_category()};
   }

@@ -75,14 +75,14 @@ using row_base = choose<
         sequence<Kind, Self, T, ring_iterator<row<Kind, Self, T, N, Shape>, T>,
                  ring_iterator<const row<Kind, Self, T, N, Shape>, const T>>,
         T>,
-    with_data<sequence<Kind, Self, T, T *, const T *>, T>>;
+    sequence<Kind, Self, T, T *, const T *>>;
 
 /// Elements side by side: what vector, inplace_vector, string and deque are
 /// made of. A ring has one more place than it has elements, so that its begin
 /// and its end are never the same place.
 template <class Kind, class Self, class T, size_t N, shape Shape>
-struct row : row_base<Kind, Self, T, N, Shape>,
-             first_place<Shape == shape::ring> {
+struct CTC_EMPTY_BASES row : row_base<Kind, Self, T, N, Shape>,
+                             first_place<Shape == shape::ring> {
   static constexpr bool is_ring = Shape == shape::ring;
   static constexpr bool at_once = spare_of<T> != spare::nothing;
   static constexpr size_t room = Shape == shape::line ? N : N + 1;
@@ -120,6 +120,17 @@ struct row : row_base<Kind, Self, T, N, Shape>,
     } else {
       return places_.items + size_;
     }
+  }
+  /// Only for elements that lie side by side. It is here and not in a base,
+  /// because while compiling, MSVC doesn't find the way from there if the
+  /// container is an element of an array, and comparisons of texts need it.
+  template <shape S = Shape, class = when<S != shape::ring>>
+  constexpr T *data() noexcept {
+    return places_.items;
+  }
+  template <shape S = Shape, class = when<S != shape::ring>>
+  constexpr const T *data() const noexcept {
+    return places_.items;
   }
   constexpr size_t size() const noexcept { return size_; }
   [[nodiscard]] constexpr bool empty() const noexcept { return size_ == 0; }
@@ -191,17 +202,18 @@ struct row : row_base<Kind, Self, T, N, Shape>,
   template <class... Arguments>
   constexpr void emplace_at_(size_t at, Arguments &&...arguments) {
     if (at == size_) {
-      add_(static_cast<Arguments &&>(arguments)...);
-    } else if (is_ring && at == 0 && !__builtin_is_constant_evaluated()) {
-      if constexpr (is_ring) {
-        this->me().emplace_front(static_cast<Arguments &&>(arguments)...);
-      }
-    } else {
-      T made = make<T>(static_cast<Arguments &&>(
-          arguments)...); // before the others move, as it may be made from one
-      open_(at, 1);
-      element_(at) = static_cast<T &&>(made);
+      return add_(static_cast<Arguments &&>(arguments)...);
     }
+    if constexpr (is_ring) {
+      if (at == 0 && !__builtin_is_constant_evaluated()) {
+        this->me().emplace_front(static_cast<Arguments &&>(arguments)...);
+        return;
+      }
+    }
+    T made = make<T>(static_cast<Arguments &&>(
+        arguments)...); // before the others move, as it may be made from one
+    open_(at, 1);
+    element_(at) = static_cast<T &&>(made);
   }
   /// Puts elements in front of another one, and gives the first new one.
   constexpr iterator insert(const_iterator where, size_t count,
@@ -242,8 +254,8 @@ struct row : row_base<Kind, Self, T, N, Shape>,
   constexpr iterator erase(const_iterator from, const_iterator upto) {
     const size_t at = number_of_(from);
     const auto many = static_cast<size_t>(upto - from);
-    CTC_REQUIRE(many <= size_ - at,
-                "ctc: these are no elements of the container");
+    const bool are_here = many <= size_ - at;
+    CTC_REQUIRE(are_here, "ctc: these are no elements of the container");
     if constexpr (is_ring) {
       if (!__builtin_is_constant_evaluated() && at < size_ - at - many) {
         shift_(many, 0, at);
@@ -346,9 +358,10 @@ struct row : row_base<Kind, Self, T, N, Shape>,
   constexpr void append_(size_t count, const Arguments &...arguments) {
     CTC_REQUIRE(count <= N - size_, "ctc: more elements than the capacity");
     if constexpr (at_once) {
-      if (spare_of<T> != spare::value || sizeof...(Arguments) > 0 ||
-          !__builtin_is_constant_evaluated()) {
+      if constexpr (spare_of<T> != spare::value || sizeof...(Arguments) > 0) {
         fill_with_(size_, count, make<T>(arguments...));
+      } else if (!__builtin_is_constant_evaluated()) {
+        fill_with_(size_, count, T{});
       }
       end_at_(size_ + count);
     } else {

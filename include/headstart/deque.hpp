@@ -59,6 +59,7 @@ public:
       conditional_t<__is_trivially_copyable(Alloc), deque, void>;
 
   /// An empty deque has no memory.
+  template <class A = Alloc, detail::if_begin<A> = 0>
   HEADSTART_CONSTEXPR20 deque() noexcept(is_nothrow_constructible_v<Alloc>)
       : alloc_() {}
   explicit HEADSTART_CONSTEXPR20 deque(const Alloc &alloc) noexcept
@@ -206,7 +207,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_back(Args &&...args) {
     const bool ends_page = left_on_page(end_) <= 1;
-    if (__builtin_expect(ends_page, 0)) {
+    if (HEADSTART_RARELY(ends_page)) {
       make_room_behind(1);
     }
     T *const made = end_.at;
@@ -222,7 +223,7 @@ public:
   template <class... Args>
   HEADSTART_CONSTEXPR20 T &emplace_front(Args &&...args) {
     const bool begins_page = room_in_front() == 0;
-    if (__builtin_expect(begins_page, 0)) {
+    if (HEADSTART_RARELY(begins_page)) {
       make_room_in_front(1);
     }
     T *const made = begins_page ? first_.away(-1).at : first_.at - 1;
@@ -237,7 +238,7 @@ public:
   /// Takes the last element away.
   HEADSTART_CONSTEXPR20 void pop_back() noexcept {
     HEADSTART_EXPECT(!this->empty(), "pop_back() of an empty deque");
-    if (end_.at == end_.limit - length) {
+    if (end_.at == end_.limit - page_length()) {
       leave_last_page();
     }
     --end_.at;
@@ -301,15 +302,20 @@ public:
   }
 
 private:
-  static constexpr size_type length = detail::page_length<T>;
+  // Functions, because Visual Studio asks for a constant before T is complete.
+  static constexpr size_type page_length() noexcept {
+    return detail::page_length<T>;
+  }
   /// Whether elements can go to another place, and nothing can go wrong then.
-  static constexpr bool makes_way =
-      detail::relocates_quietly<Alloc, T> && is_constructible_v<T, T>;
+  static constexpr bool makes_way() noexcept {
+    return detail::relocates_quietly<Alloc, T> && is_constructible_v<T, T>;
+  }
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 T &element(size_type i) const noexcept {
     const size_type number =
         i + static_cast<size_type>(first_.at - *first_.page);
-    return first_.page[number >> detail::page_bits<T>][number & (length - 1)];
+    return first_
+        .page[number >> detail::page_bits<T>][number & (page_length() - 1)];
   }
   HEADSTART_CONSTEXPR20 void check_number(size_type i) const {
     if (i >= size()) {
@@ -496,8 +502,8 @@ private:
   template <class... Args>
   static HEADSTART_CONSTEXPR20 auto same(const Args &...args) {
     return [&](row &made, size_type count) {
-      if (count == length) {
-        made.add_same(length, args...);
+      if (count == page_length()) {
+        made.add_same(page_length(), args...);
       } else {
         made.add_same(count, args...);
       }
@@ -527,7 +533,7 @@ private:
     if (count == 0) {
       return;
     }
-    if constexpr (makes_way) {
+    if constexpr (makes_way()) {
       hole(*this, is_in_front, is_in_front ? before : behind, more).add(fill);
     } else {
       hole(*this, is_in_front, 0, more).add(fill);
@@ -605,14 +611,14 @@ private:
     /// Moves the elements that made way from one place to another one. They
     /// begin there, or end there.
     HEADSTART_CONSTEXPR20 void move_down(const spot &from, const spot &to) {
-      if constexpr (makes_way) {
+      if constexpr (makes_way()) {
         detail::each_row(from, moved, to, [&](T *first, T *last, T *other) {
           detail::relocate(owner.alloc_, first, last, other);
         });
       }
     }
     HEADSTART_CONSTEXPR20 void move_up(const spot &from, const spot &to) {
-      if constexpr (makes_way) {
+      if constexpr (makes_way()) {
         detail::each_row_back(
             from, moved, to, [&](T *first, T *last, T *other) {
               detail::relocate_backward(owner.alloc_, first, last,
@@ -645,10 +651,10 @@ private:
       return;
     }
     if constexpr (is_same_v<pointer, T *>) {
-      traits::deallocate(alloc_, page, length);
+      traits::deallocate(alloc_, page, page_length());
     } else {
       traits::deallocate(alloc_, pointer_traits<pointer>::pointer_to(*page),
-                         length);
+                         page_length());
     }
     page = nullptr;
   }
@@ -676,12 +682,12 @@ private:
   /// that is spare at the other end is as good as a new one.
   HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 void
   make_room_in_front(size_type count) {
-    begin_pages(count, length / 2);
-    const size_type here = length - left_on_page(first_);
+    begin_pages(count, page_length() / 2);
+    const size_type here = page_length() - left_on_page(first_);
     if (count <= here) {
       return;
     }
-    const size_type more = ((count - here - 1) / length) + 1;
+    const size_type more = ((count - here - 1) / page_length()) + 1;
     if (static_cast<size_type>(first_.page - slots_) < more) {
       get_slots(more, 0);
     }
@@ -704,7 +710,7 @@ private:
     if (count < here) {
       return;
     }
-    const size_type more = ((count - here) / length) + 1;
+    const size_type more = ((count - here) / page_length()) + 1;
     if (static_cast<size_type>(slots_ + slot_count_ - end_.page) <= more) {
       get_slots(0, more);
     }
@@ -739,7 +745,7 @@ private:
     }
   }
   [[nodiscard]] HEADSTART_CONSTEXPR20 T *new_page() {
-    return headstart::to_address(traits::allocate(alloc_, length));
+    return headstart::to_address(traits::allocate(alloc_, page_length()));
   }
   /// How many places there are from this one to the end of its page. It is 0
   /// if there is no page.
@@ -749,7 +755,7 @@ private:
   }
   /// How many elements can come in front of the first one on its page.
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_type room_in_front() const noexcept {
-    return (length - left_on_page(first_)) % length;
+    return (page_length() - left_on_page(first_)) % page_length();
   }
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 T **new_slots(size_type count) {

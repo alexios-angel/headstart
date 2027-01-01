@@ -364,8 +364,10 @@ as `push_back` and `resize`, and much of `<cmath>` is, see below.
 This is version 0.1.1. It has what 0.1.0 had, and [17 mistakes less](docs/release-notes.md), some of which
 matter for security. So update if you have that one.
 
-- **Visual Studio can't compile it.** Most files fail there. On Windows only clang was tried, with programs
-  that have no library, and they ran in wine.
+- **Visual Studio isn't ready.** It compiles every header but `start.hpp`. But 34 of the 392 files that are
+  compiled for the tests fail with Visual Studio 2022 in C++17, and 56 of 460 in C++20. Threads can't begin
+  there, and [more is missing](docs/status.md). With clang on Windows only programs that have no library
+  were tried, and they ran in wine.
 - **These are missing:** streams, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`, `regex`
   and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite`
   is there. A program counts [which names exist](docs/status.md), header by header.

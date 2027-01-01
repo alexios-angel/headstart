@@ -12,7 +12,9 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 
 namespace detail {
-template <class T> T &take_reference(T &value) noexcept;
+template <class T> constexpr T &take_reference(T &value) noexcept {
+  return value;
+}
 template <class T> void take_reference(T &&) = delete;
 template <class T, class From, class = void>
 inline constexpr bool refers_to = false;
@@ -33,9 +35,9 @@ public:
       enable_if_t<detail::refers_to<T, From>, int> = 0>
   constexpr reference_wrapper(From &&from) noexcept(
       noexcept(detail::take_reference<T>(declval<From>())))
-      : place_(
-            __builtin_addressof(static_cast<T &>(static_cast<From &&>(from)))) {
-  }
+      // The address of a cast is no constant in Visual Studio.
+      : place_(__builtin_addressof(
+            detail::take_reference<T>(static_cast<From &&>(from)))) {}
 
   constexpr operator T &() const noexcept { return *place_; }
   [[nodiscard]] constexpr T &get() const noexcept { return *place_; }

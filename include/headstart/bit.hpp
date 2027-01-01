@@ -24,20 +24,21 @@ enum class endian {
 
 namespace detail {
 template <class To, class From>
-using bits_fit =
-    enable_if_t<sizeof(To) == sizeof(From) && __is_trivially_copyable(To) &&
-                    __is_trivially_copyable(From),
-                int>;
+inline constexpr bool bits_fit =
+    sizeof(To) == sizeof(From) && __is_trivially_copyable(To) &&
+    __is_trivially_copyable(From);
 } // namespace detail
 
 #if HEADSTART_HAS_BUILTIN(__builtin_bit_cast) || HEADSTART_MSVC
 /// The same bytes as an object of another type.
-template <class To, class From, detail::bits_fit<To, From> = 0>
+template <class To, class From,
+          enable_if_t<detail::bits_fit<To, From>, int> = 0>
 [[nodiscard]] constexpr To bit_cast(const From &value) noexcept {
   return __builtin_bit_cast(To, value);
 }
 #else
-template <class To, class From, detail::bits_fit<To, From> = 0>
+template <class To, class From,
+          enable_if_t<detail::bits_fit<To, From>, int> = 0>
 [[nodiscard]] inline To bit_cast(const From &value) noexcept {
   To result;
   __builtin_memcpy(&result, &value, sizeof(To));

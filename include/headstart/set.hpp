@@ -33,7 +33,7 @@ class set : public detail::node_functions<detail::tree<
 public:
   using layers::layers;
   using layers::operator=;
-  set() = default;
+  set() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `set{a, b}` has no type.
   HEADSTART_CONSTEXPR20 set(std::initializer_list<Key> values)
       : layers(values) {}
@@ -86,7 +86,7 @@ class multiset
 public:
   using layers::layers;
   using layers::operator=;
-  multiset() = default;
+  multiset() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `multiset{a, b}` has no type.
   HEADSTART_CONSTEXPR20 multiset(std::initializer_list<Key> values)
       : layers(values) {}

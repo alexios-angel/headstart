@@ -14,6 +14,7 @@ bool fits(const void *place, hs::size_t alignment) {
 }
 struct alignas(64) wide {
   int number;
+  PADDED
 };
 /// Knows how many there are.
 struct counted {

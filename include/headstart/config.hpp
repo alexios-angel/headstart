@@ -25,6 +25,7 @@
 /// What the failure handler does. It must not return.
 #ifndef HEADSTART_ABORT
 #if defined(_MSC_VER) && !defined(__clang__)
+extern "C" __declspec(noreturn) void __fastfail(unsigned);
 #define HEADSTART_ABORT(text) __fastfail(7) // as abort() does
 #else
 #define HEADSTART_ABORT(text) __builtin_trap()
@@ -181,21 +182,31 @@
 /// it for size, and with it everything that always leads there. So never put it
 /// on a function that a constructor always calls, or the whole constructor gets
 /// slow. HEADSTART_NEVER_INLINE only keeps a function out of line.
+/// HEADSTART_RARELY is for a condition that hardly ever holds.
 #if HEADSTART_MSVC
 #define HEADSTART_COLD __declspec(noinline)
 #define HEADSTART_NEVER_INLINE __declspec(noinline)
 #define HEADSTART_ALWAYS_INLINE __forceinline
-#define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
+#define HEADSTART_RARELY(...) (__VA_ARGS__)
+// Visual Studio 2019 knows the attribute in C++17 as well, but warns of it.
+#define HEADSTART_NO_UNIQUE_ADDRESS                                            \
+  __pragma(warning(suppress : 4848)) [[msvc::no_unique_address]]
 #define HEADSTART_TAG(name)
+// Visual Studio 2019 can't even read the question, because it has a keyword in
+// it. So this is no single condition with &&.
+#if HEADSTART_MSVC >= 1930
 #if __has_cpp_attribute(msvc::constexpr)
 #define HEADSTART_MSVC_CONSTEXPR [[msvc::constexpr]]
-#else
+#endif
+#endif
+#ifndef HEADSTART_MSVC_CONSTEXPR
 #define HEADSTART_MSVC_CONSTEXPR
 #endif
 #else
 #define HEADSTART_COLD __attribute__((__cold__, __noinline__))
 #define HEADSTART_NEVER_INLINE __attribute__((__noinline__))
 #define HEADSTART_ALWAYS_INLINE __attribute__((__always_inline__)) inline
+#define HEADSTART_RARELY(...) __builtin_expect((__VA_ARGS__), 0)
 #if defined(_MSC_VER)
 #define HEADSTART_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #else

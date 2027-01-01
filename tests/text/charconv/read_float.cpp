@@ -1,6 +1,8 @@
 #include "check.hpp"
 #include "hard_numbers.hpp"
 
+#include <headstart/cmath.hpp>
+
 #include <cstdio>
 #include <cstring>
 #include <limits>
@@ -10,6 +12,10 @@ namespace hs = headstart;
 namespace detail = headstart::detail;
 using hs::chars_format;
 
+// The short names below aren't global ones. Templates of the headers have local
+// variables with the same names, and Visual Studio would warn that they hide
+// these (C4459).
+namespace reading {
 namespace {
 constexpr auto scientific = chars_format::scientific;
 constexpr auto fixed = chars_format::fixed;
@@ -43,8 +49,7 @@ constexpr void read_all(const known<T> (&all)[Count]) {
     CHECK(result.ec == one.error);
     CHECK_EQ(value, one.value);
     // Zero has a sign, too.
-    CHECK_EQ(__builtin_copysign(1.0, static_cast<double>(value)),
-             __builtin_copysign(1.0, static_cast<double>(one.value)));
+    CHECK_EQ(hs::signbit(value), hs::signbit(one.value));
   }
 }
 
@@ -175,7 +180,7 @@ constexpr void reads_nan(const char *text, int size, int length, double sign) {
   CHECK(result.ec == good);
   CHECK_EQ(static_cast<int>(result.ptr - text), length);
   CHECK(value != value);
-  CHECK_EQ(__builtin_copysign(1.0, value), sign);
+  CHECK_EQ(hs::copysign(1.0, value), sign);
 }
 CONSTEXPR_TEST(read_float, not_a_number) {
   reads_nan("nan", 3, 3, 1);
@@ -232,8 +237,26 @@ template <class T> void compare_with_std(const std::string &text) {
         hs::from_chars(first, last, value, static_cast<chars_format>(format));
     CHECK_EQ(result.ptr - first, end.ptr - first);
     CHECK_EQ(static_cast<int>(result.ec), static_cast<int>(end.ec));
-    CHECK(value == expected || (value != value && expected != expected));
+    // If the number is out of range, the variable has to stay as it was. That
+    // of Visual Studio's std becomes infinity or 0.
+    const T wanted = end.ec == std::errc() ? expected : T(7);
+    CHECK(value == wanted || (value != value && wanted != wanted));
   }
+}
+
+/// The exact middle between a number and the next one has to become the one
+/// whose last bit is 0. In the std of Visual Studio 2019 it is the other one at
+/// times, so this doesn't ask std.
+template <class T> void reads_middle(const std::string &text, T number) {
+  const bool is_even = detail::take_apart(number).mantissa % 2 == 0;
+  const T nearest = is_even ? number : hs::nextafter(number, 2 * number);
+  const bool fits = nearest - nearest == 0;
+  const char *const last = text.data() + text.size();
+  T value = 7;
+  const hs::from_chars_result result = hs::from_chars(text.data(), last, value);
+  CHECK(result.ptr == last);
+  CHECK(result.ec == (fits ? good : range));
+  CHECK_EQ(value, fits ? nearest : T(7));
 }
 
 /// The exact text of the middle between a number and the next one, and texts
@@ -253,11 +276,14 @@ template <class T> void compare_middles(unsigned row) {
   const size_t digits = exact.find('e');
   const std::string exponent = exact.substr(digits);
   const std::string start = exact.substr(0, digits);
-  compare_with_std<T>(exact);
-  compare_with_std<T>(start + "000" + exponent);
+  const bool has_point = start.find('.') != std::string::npos;
+  reads_middle(exact, number);
+  reads_middle(start + (has_point ? "000" : ".000") + exponent, number);
   compare_with_std<T>(start + "0000000000000000000000001" + exponent);
   compare_with_std<T>(start.substr(0, digits - 1) + "49999" + exponent);
-  compare_with_std<T>(start.substr(0, 20) + exponent);
+  if (start.size() > 20) { // or it is the middle itself
+    compare_with_std<T>(start.substr(0, 20) + exponent);
+  }
 }
 } // namespace
 
@@ -281,3 +307,4 @@ TEST(read_float, any_text_as_std) {
   }
 }
 #endif
+} // namespace reading

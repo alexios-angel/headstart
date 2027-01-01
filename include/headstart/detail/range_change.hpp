@@ -25,12 +25,12 @@ struct filler {
   template <class Out, sentinel_for<Out> S, class T = iter_value_t<Out>>
     requires output_iterator<Out, const T &>
   constexpr Out operator()(Out first, S last, const T &value) const {
-    const auto end = detail_algorithms::end_of(first, last);
-    if constexpr (same_as<const Out, decltype(end)>) {
-      headstart::fill(first, end, value);
-      return end;
+    const auto goal = detail_algorithms::end_of(first, last);
+    if constexpr (same_as<const Out, decltype(goal)>) {
+      headstart::fill(first, goal, value);
+      return goal;
     } else {
-      for (; first != end; ++first) {
+      for (; first != goal; ++first) {
         *first = value;
       }
       return first;

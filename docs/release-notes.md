@@ -20,6 +20,15 @@
 - `tgamma` and `lgamma` of a small number are right in a program that rounds up or down, too. In 0.1.0
   and 0.1.1 they can be wrong by any factor there. Rounding up, `tgamma(1e-300)` gives 9e15 instead of
   1e300.
+- Visual Studio 2019 and 2022 compile every header but `start.hpp`. It isn't ready: some tests fail,
+  and threads can't begin there. [status.md](status.md) says what is missing, and
+  [not-constexpr.md](not-constexpr.md) what it can't do in a constant.
+- A loop over `views::cartesian_product` needs nothing but `<headstart/ranges.hpp>`. In 0.1.1 it
+  compiles only if the program includes `<headstart/tuple.hpp>` as well.
+- `begin(list)` and `end(list)` without a namespace are the ones of std for a list of Headstart's types.
+  In 0.1.1 they are ambiguous, and Visual Studio 2019 refuses a loop over `{a, b}` for the same reason.
+- A container has no default constructor if its allocator has none, as the one of an arena. In 0.1.1
+  it says that it has one, and `vector<vector<int, arena>>` doesn't compile in C++20.
 
 ## 0.1.1
 

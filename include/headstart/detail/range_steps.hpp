@@ -126,11 +126,11 @@ struct measurer {
     requires(!sized_sentinel_for<S, It>)
   [[nodiscard]] constexpr iter_difference_t<It> operator()(It first,
                                                            S last) const {
-    iter_difference_t<It> count = 0;
+    iter_difference_t<It> steps = 0;
     for (; first != last; ++first) {
-      ++count;
+      ++steps;
     }
-    return count;
+    return steps;
   }
   template <class It, sized_sentinel_for<decay_t<It>> S>
   [[nodiscard]] constexpr iter_difference_t<decay_t<It>>

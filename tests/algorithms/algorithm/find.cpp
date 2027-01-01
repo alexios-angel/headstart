@@ -1,4 +1,7 @@
 // find, find_if and find_if_not.
+#if defined(_MSC_VER)
+#pragma warning(disable : 4805) // One test looks for a number among bools.
+#endif
 #include "../kinds.hpp"
 
 #include <headstart/algorithm.hpp>

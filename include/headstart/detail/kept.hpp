@@ -23,6 +23,11 @@ template <class T> struct kept_box : kept_base {
   template <class... Args>
   constexpr explicit kept_box(int, Args &&...args)
       : value(static_cast<Args &&>(args)...) {}
+  kept_box(const kept_box &) = delete;
+  kept_box &operator=(const kept_box &) = delete;
+  // In a constant, Visual Studio finds only one that is written.
+  // NOLINTNEXTLINE(modernize-use-equals-default)
+  HEADSTART_CONSTEXPR20 ~kept_box() {}
 };
 
 /// Where the value is. A small one is in the bytes.
@@ -76,17 +81,18 @@ template <class T, bool CanDoWithout> struct HEADSTART_ONE_PER_PROGRAM kept {
     return static_cast<kept_box<T> *>(space.box)->value;
   }
   template <class... Args>
-  static constexpr void make(kept_space &space, Args &&...args) {
-    if constexpr (is_nothing) {
-      return;
-    } else if constexpr (is_small) {
+  static constexpr void make([[maybe_unused]] kept_space &space,
+                             [[maybe_unused]] Args &&...args) {
+    if constexpr (is_small && !is_nothing) {
       if (!__builtin_is_constant_evaluated()) {
         ::new (placement{}, static_cast<void *>(space.bytes))
             T(static_cast<Args &&>(args)...);
         return;
       }
     }
-    space.box = new kept_box<T>(0, static_cast<Args &&>(args)...);
+    if constexpr (!is_nothing) {
+      space.box = new kept_box<T>(0, static_cast<Args &&>(args)...);
+    }
   }
   static constexpr void copy(kept_space &to, const kept_space &from) {
     kept::make(to, static_cast<const T &>(kept::at(from)));

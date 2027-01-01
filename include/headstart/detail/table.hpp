@@ -136,6 +136,15 @@ class table : public container<
   };
 
 protected:
+  /// Whether the constructor without arguments never throws. The containers
+  /// say so, too, because Visual Studio 2019 doesn't always find it out.
+  [[nodiscard]] static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Hash> &&
+           is_nothrow_constructible_v<Hash, const Hash &> &&
+           is_nothrow_constructible_v<Equal> &&
+           is_nothrow_constructible_v<Equal, const Equal &> &&
+           is_nothrow_constructible_v<Alloc>;
+  }
   template <class K>
   using key_arg =
       typename key_argument<is_transparent<Hash> &&
@@ -156,13 +165,8 @@ public:
   using const_local_iterator = bucket_iterator<table, const T>;
 
   /// An empty container has no memory, and no buckets.
-  HEADSTART_CONSTEXPR20
-  table() noexcept(is_nothrow_constructible_v<Hash> &&
-                   is_nothrow_constructible_v<Hash, const Hash &> &&
-                   is_nothrow_constructible_v<Equal> &&
-                   is_nothrow_constructible_v<Equal, const Equal &> &&
-                   is_nothrow_constructible_v<Alloc>)
-      : table(Alloc()) {}
+  template <class A = Alloc, if_begin<Hash, Equal, A> = 0>
+  HEADSTART_CONSTEXPR20 table() noexcept(begins_quietly()) : table(Alloc()) {}
   /// One with at least this many buckets.
   explicit HEADSTART_CONSTEXPR20
   table(size_type count, const Hash &hash = Hash(),
@@ -342,7 +346,8 @@ public:
       links *const one = at;
       at = at->after;
       const spot place = find_spot(key_of(one));
-      if (!is_unique || place.equal == nullptr) {
+      bool is_welcome = !is_unique || place.equal == nullptr;
+      if (is_welcome) {
         make_room();
         put(place, other.take_out(one));
       }
@@ -489,8 +494,10 @@ protected:
   template <class... Args>
   HEADSTART_CONSTEXPR20 pair<iterator, bool> emplace_at(spot at,
                                                         Args &&...args) {
-    if (is_unique && at.equal != nullptr) {
-      return {iterator(at.equal), false};
+    if constexpr (is_unique) {
+      if (at.equal != nullptr) {
+        return {iterator(at.equal), false};
+      }
     }
     make_room();
     links *const made =
@@ -531,16 +538,22 @@ private:
   }
   /// Whether an element is the first one with its key. Only that one is in the
   /// index.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 bool is_first(const links *at) const {
-    if (is_unique || at->before == nullptr) {
+  [[nodiscard]] HEADSTART_CONSTEXPR20 bool
+  is_first([[maybe_unused]] const links *at) const {
+    if constexpr (is_unique) {
       return true;
+    } else {
+      return at->before == nullptr || !have_same_key(at->before, at);
     }
+  }
+  [[nodiscard]] HEADSTART_CONSTEXPR20 bool have_same_key(const links *a,
+                                                         const links *b) const {
     if constexpr (keeps_hash) {
-      if (at->hash.bits != at->before->hash.bits) {
-        return true;
+      if (a->hash.bits != b->hash.bits) {
+        return false;
       }
     }
-    return !detail::truth(equal_(key_of(at->before), key_of(at)));
+    return detail::truth(equal_(key_of(a), key_of(b)));
   }
   /// The element behind all with the same key. This one is the first of them.
   [[nodiscard]] HEADSTART_CONSTEXPR20 links *behind_equal(links *at) const {
@@ -599,10 +612,10 @@ private:
   static HEADSTART_CONSTEXPR20 void free_index(node_alloc &alloc,
                                                const index &old) noexcept {
     if (old.groups != nullptr) {
-      using pointer = typename group_traits::pointer;
+      using place = typename group_traits::pointer;
       group_alloc from(alloc);
       group_traits::deallocate(
-          from, pointer_traits<pointer>::pointer_to(*old.groups), old.last + 1);
+          from, pointer_traits<place>::pointer_to(*old.groups), old.last + 1);
     }
   }
   /// Makes a new index with places for this many elements, and with at least
@@ -638,14 +651,14 @@ private:
     if constexpr (keeps_hash) {
       made->hash = at.hash;
     }
-    const bool has_equal = !is_unique && at.equal != nullptr;
-    links *const before = has_equal ? at.equal : last_;
-    links *const after = has_equal ? before->after : nullptr;
+    const bool joins_equal = !is_unique && at.equal != nullptr;
+    links *const before = joins_equal ? at.equal : last_;
+    links *const after = joins_equal ? before->after : nullptr;
     made->before = before;
     made->after = after;
     (before != nullptr ? before->after : first_) = made;
     (after != nullptr ? after->before : last_) = made;
-    if (!has_equal) {
+    if (!joins_equal) {
       index_.enter(at.hash, made);
     }
     ++size_;
@@ -660,7 +673,7 @@ private:
     links *const next = one->after;
     bool is_free = true;
     if (entry.in != nullptr) {
-      if (!is_unique && next != nullptr && !is_first(next)) {
+      if (next != nullptr && !is_first(next)) {
         entry.in->place[entry.at] = next;
       } else {
         is_free = index::leave(entry);
@@ -674,8 +687,10 @@ private:
   }
   /// Puts a node there, or leaves it to its owner if another one is in the way.
   HEADSTART_CONSTEXPR20 pair<iterator, bool> link(spot at, node_type &made) {
-    if (is_unique && at.equal != nullptr) {
-      return {iterator(at.equal), false};
+    if constexpr (is_unique) {
+      if (at.equal != nullptr) {
+        return {iterator(at.equal), false};
+      }
     }
     make_room();
     return {iterator(put(at, made.take())), true};
@@ -816,8 +831,10 @@ private:
     swap_elements(made);
   }
   HEADSTART_CONSTEXPR20 void move_elements(table &other) {
-    table made(other.hash_, other.equal_, this->get_allocator(),
-               other.max_load_);
+    // Not with the private constructor: if Visual Studio calls this in a
+    // constant, it forgets whose function it is.
+    table made(0, other.hash_, other.equal_, this->get_allocator());
+    made.max_load_ = other.max_load_;
     made.add_copies(other, [&](T &value) {
       if constexpr (is_set || __is_constructible(T, T)) {
         return detail::make_node(alloc_, static_cast<T &&>(value));

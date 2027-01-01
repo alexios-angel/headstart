@@ -64,11 +64,18 @@ template <class T, class U, class = void> struct swaps {
   static constexpr bool can = false;
   static constexpr bool nothrow = false;
 };
+#if HEADSTART_MSVC
+#pragma warning(push)
+#pragma warning(disable : 4239) // T & takes a T && here, as in its own std.
+#endif
 template <class T, class U>
 struct swaps<T, U, void_t<decltype(swap(declval<T>(), declval<U>()))>> {
   static constexpr bool can = true;
   static constexpr bool nothrow = noexcept(swap(declval<T>(), declval<U>()));
 };
+#if HEADSTART_MSVC
+#pragma warning(pop)
+#endif
 template <class T, class U>
 constexpr void call(T &&a, U &&b) noexcept(swaps<T, U>::nothrow) {
   swap(static_cast<T &&>(a), static_cast<U &&>(b));

@@ -54,13 +54,22 @@ CONSTEXPR_TEST(cmath, comparisons) {
 }
 CONSTEXPR_TEST(cmath, comparisons_with_nan) {
   CHECK(!hs::isgreater(not_a_number, 1.0));
+  CHECK(!hs::isgreater(1.0, not_a_number));
+  CHECK(!hs::isgreaterequal(not_a_number, 1.0));
   CHECK(!hs::isgreaterequal(1.0, not_a_number));
   CHECK(!hs::isless(not_a_number, 1.0));
+  CHECK(!hs::isless(1.0, not_a_number));
+  CHECK(!hs::islessequal(not_a_number, 1.0));
   CHECK(!hs::islessequal(1.0, not_a_number));
   CHECK(!hs::islessgreater(not_a_number, 1.0));
+  CHECK(!hs::islessgreater(1.0, not_a_number));
   CHECK(hs::isunordered(not_a_number, 1.0));
   CHECK(hs::isunordered(1.0, not_a_number));
 }
+#if HEADSTART_MSVC
+// See docs/not-constexpr.md. When this fails, the compiler has learned it.
+static_assert(not_a_number < 1.0 && 1.0 < not_a_number);
+#endif
 CONSTEXPR_TEST(cmath, nan) {
   CHECK_SAME(hs::nan(""), not_a_number);
   CHECK(hs::isnan(hs::nanf("1")) && hs::isnan(hs::nanl("0x12")));

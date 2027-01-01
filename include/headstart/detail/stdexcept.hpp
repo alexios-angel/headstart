@@ -82,7 +82,10 @@ public:
       : text_(text.c_str()) {}
   [[nodiscard]] HEADSTART_CONSTEXPR20 const char *
   what() const noexcept override {
-    return text_.get();
+    // Visual Studio needs both casts to find text_ in a constant.
+    return static_cast<const logic_error &>(
+               static_cast<const exception &>(*this))
+        .text_.get();
   }
 
 private:
@@ -99,7 +102,10 @@ public:
       : text_(text.c_str()) {}
   [[nodiscard]] HEADSTART_CONSTEXPR20 const char *
   what() const noexcept override {
-    return text_.get();
+    // Visual Studio needs both casts to find text_ in a constant.
+    return static_cast<const runtime_error &>(
+               static_cast<const exception &>(*this))
+        .text_.get();
   }
 
 private:

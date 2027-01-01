@@ -76,7 +76,11 @@ TEST(exception, keeps_what_was_caught) {
     throw counted(7);
   } catch (...) {
     kept = headstart::current_exception();
+#if defined(_MSC_VER) // It copies the exception each time, as it may.
+    CHECK_EQ(number_in(headstart::current_exception()), 7);
+#else
     CHECK(kept == headstart::current_exception());
+#endif
   }
   CHECK(headstart::current_exception() == nullptr);
   CHECK_EQ(counted::alive, 1); // still the same object
@@ -111,7 +115,11 @@ TEST(exception, shared_with_std) {
     const std::exception_ptr theirs = std::current_exception();
     CHECK_EQ(number_in(ours), 4);
     CHECK_EQ(number_in(theirs), 4);
+#if defined(_MSC_VER)
+    CHECK_EQ(number_in(std::current_exception()), 4);
+#else
     CHECK(theirs == std::current_exception());
+#endif
   }
   CHECK_EQ(counted::alive, 0);
 }

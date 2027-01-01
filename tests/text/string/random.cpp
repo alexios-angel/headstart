@@ -26,8 +26,10 @@ TEST(string, does_the_same_while_compiling) {
 #endif
 
 namespace {
-/// Longer texts, also parts of the string itself.
-template <class String> void change(String &text, same::random &r) {
+/// Longer texts, also parts of the string itself, whose characters are in
+/// `own`.
+template <class String>
+void change(String &text, const char *own, same::random &r) {
   const auto size = static_cast<unsigned>(text.size());
   const std::size_t from = r.below(size + 1);
   const std::size_t old = r.below(40);
@@ -36,16 +38,16 @@ template <class String> void change(String &text, same::random &r) {
   const String other(r.below(60), static_cast<char>('a' + r.below(26)));
   switch (r.below(10)) {
   case 0:
-    text.replace(from, old, text.data() + at, count);
+    text.replace(from, old, own + at, count);
     break;
   case 1:
-    text.insert(from, text.data() + at, count);
+    text.insert(from, own + at, count);
     break;
   case 2:
-    text.append(text.data() + at, count);
+    text.append(own + at, count);
     break;
   case 3:
-    text.assign(text.data() + at, count);
+    text.assign(own + at, count);
     break;
   case 4:
     text.replace(from, old, other);
@@ -74,8 +76,11 @@ void change_both(unsigned seed) {
   hs::string text;
   std::string same;
   for (int step = 0; step < 50; ++step) {
-    change(text, ours);
-    change(same, theirs);
+    change(text, text.data(), ours);
+    // std gets parts of a copy. In Visual Studio its replace() writes beyond
+    // its memory if the new text is a part of the old one that is replaced.
+    const std::string copy = same;
+    change(same, copy.data(), theirs);
     CHECK(text == hs::string_view(same.data(), same.size()));
     CHECK_EQ(text.c_str()[text.size()], '\0');
     if (text.size() > 500) {

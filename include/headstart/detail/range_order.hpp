@@ -25,10 +25,10 @@ struct reverser {
   template <bidirectional_iterator It, sentinel_for<It> S>
     requires permutable<It>
   constexpr It operator()(It first, S last) const {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     headstart::reverse(detail_algorithms::enter(first),
-                       detail_algorithms::enter(end));
-    return end;
+                       detail_algorithms::enter(goal));
+    return goal;
   }
   template <bidirectional_range R>
     requires permutable<iterator_t<R>>
@@ -42,10 +42,10 @@ struct shuffler {
     requires permutable<It> &&
              uniform_random_bit_generator<remove_reference_t<Random>>
   constexpr It operator()(It first, S last, Random &&random) const {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     headstart::shuffle(detail_algorithms::enter(first),
-                       detail_algorithms::enter(end), random);
-    return end;
+                       detail_algorithms::enter(goal), random);
+    return goal;
   }
   template <random_access_range R, class Random>
     requires permutable<iterator_t<R>> &&
@@ -62,14 +62,14 @@ template <bool Forth> struct permuter {
     requires sortable<It, F, By>
   constexpr in_found_result<It> operator()(It first, S last, F f = {},
                                            By by = {}) const {
-    const It end = ranges::next(first, last);
+    const It goal = ranges::next(first, last);
     const auto from = detail_algorithms::enter(first);
-    const auto to = detail_algorithms::enter(end);
+    const auto to = detail_algorithms::enter(goal);
     const auto less = detail_algorithms::ask_order<It>(f, by);
     if constexpr (Forth) {
-      return {end, headstart::next_permutation(from, to, less)};
+      return {goal, headstart::next_permutation(from, to, less)};
     } else {
-      return {end, headstart::prev_permutation(from, to, less)};
+      return {goal, headstart::prev_permutation(from, to, less)};
     }
   }
   template <bidirectional_range R, class F = ranges::less, class By = identity>

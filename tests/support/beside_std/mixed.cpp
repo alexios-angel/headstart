@@ -89,3 +89,14 @@ TEST(beside_std, calls_that_find_both_choose_std) {
       hs::is_same_v<decltype(pair), const std::pair<hs::tuple<int>, int>>);
   CHECK(&ref(a).get() == &a);
 }
+
+TEST(beside_std, a_list_of_our_types) {
+  const std::initializer_list<derived> list = {derived(1), derived(2)};
+  CHECK_EQ(end(list) - begin(list), 2);
+  // For a loop like this one Visual Studio 2019 calls them in the same way.
+  int sum = 0;
+  for (const derived &one : {derived(3), derived(4)}) {
+    sum += hs::get<0>(one);
+  }
+  CHECK_EQ(sum, 7);
+}

@@ -82,6 +82,17 @@ TEST(stop_token, never_doubts_a_source_that_asks) {
   CHECK_EQ(wrong, 0);
 }
 
+// Such a function takes no room. What stands beside it must not lie elsewhere.
+TEST(stop_callback, runs_a_function_without_members) {
+  static int calls = 0;
+  hs::stop_source source;
+  const hs::stop_callback counts(source.get_token(), [] { ++calls; });
+  source.request_stop();
+  CHECK_EQ(calls, 1);
+  const hs::stop_callback late(source.get_token(), [] { ++calls; });
+  CHECK_EQ(calls, 2);
+}
+
 // While the function runs, another thread ends the callback, and has to wait.
 TEST(stop_callback, ends_after_its_function) {
   hs::stop_source source;

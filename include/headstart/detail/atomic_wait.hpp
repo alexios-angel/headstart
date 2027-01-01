@@ -22,6 +22,7 @@ namespace detail::atoms {
 struct alignas(64) bed {
   int sleepers = 0;
   int changes = 0;
+  int unused[14] = {}; // Visual Studio warns of room without a name.
 };
 HEADSTART_ONE_PER_PROGRAM inline bed beds[64];
 
@@ -70,7 +71,8 @@ private:
 
 /// The end of a wait that has none. Others say how many nanoseconds are left.
 struct no_end {
-  static constexpr long long left() noexcept { return -1; }
+  // Not constexpr, because Visual Studio warns of a comparison with a constant.
+  static long long left() noexcept { return -1; }
   /// Whether it comes by itself. In a constant nobody else can end a wait.
   static constexpr bool comes() noexcept { return false; }
 };

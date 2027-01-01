@@ -71,6 +71,12 @@ class tree : public reversible_container<
   };
 
 protected:
+  /// Whether the constructor without arguments never throws. The containers
+  /// say so, too, because Visual Studio 2019 doesn't always find it out.
+  [[nodiscard]] static constexpr bool begins_quietly() noexcept {
+    return is_nothrow_constructible_v<Less> &&
+           is_nothrow_constructible_v<Alloc>;
+  }
   template <class K>
   using key_arg =
       typename key_argument<is_transparent<Less>>::template type<K, Key>;
@@ -86,8 +92,8 @@ public:
                                   map_node<links, T, Alloc>>;
 
   /// An empty container has no memory.
-  HEADSTART_CONSTEXPR20 tree() noexcept(is_nothrow_constructible_v<Less> &&
-                                        is_nothrow_constructible_v<Alloc>)
+  template <class A = Alloc, if_begin<Less, A> = 0>
+  HEADSTART_CONSTEXPR20 tree() noexcept(begins_quietly())
       : alloc_(Alloc()), less_() {}
   explicit HEADSTART_CONSTEXPR20 tree(const Less &less,
                                       const Alloc &alloc = Alloc())
@@ -338,8 +344,11 @@ private:
     auto *const end = const_cast<links *>(&end_);
     // In a constant, GCC gives an object another address when a function
     // returns it, and before GCC 13 also when it is a parameter. No pointer in
-    // other memory follows, so the nodes hear of it here.
-    if (headstart::is_constant_evaluated() && end->child[0]->child[1] != end) {
+    // other memory follows, so the nodes hear of it here. Visual Studio can't
+    // even read through such a pointer, if a function has made this by new.
+    if (headstart::is_constant_evaluated() &&
+        ((HEADSTART_MSVC && end->parent == nullptr) ||
+         end->child[0]->child[1] != end)) {
       detail::settle_tree(*end);
     }
     return end;

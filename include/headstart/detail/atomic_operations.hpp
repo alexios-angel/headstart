@@ -166,9 +166,17 @@ template <class T> constexpr bool same(const T &a, const T &b) noexcept {
 /// A whole number that stands for an object with as many bytes. clang wants to
 /// see from the type that it is aligned, and that a bool is only 0 or 1.
 template <class T, size_t Alignment = sizeof(T)> struct stand_in {
-  using number = conditional_t<HEADSTART_GCC == 0 && is_same_v<T, bool>, bool,
+#if HEADSTART_GCC || HEADSTART_MSVC
+  using number = typename sized_integer<sizeof(T)>::without_sign;
+#else
+  using number = conditional_t<is_same_v<T, bool>, bool,
                                typename sized_integer<sizeof(T)>::without_sign>;
+#endif
+#if HEADSTART_MSVC
+  using type = number;
+#else
   using type __attribute__((__may_alias__, __aligned__(Alignment))) = number;
+#endif
 };
 template <class T> using bits_of = typename stand_in<T>::type;
 

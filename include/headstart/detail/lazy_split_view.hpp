@@ -278,6 +278,15 @@ class lazy_split_view<V, Mark>::part_iterator
     return detail_lazy_split::begins_at(at_.place(),
                                         ranges::end(at_.parent_->base_), mark);
   }
+  /// Whether ++ also takes a step in the range. Without a mark, each part has
+  /// one element, and the outer iterator goes on to the next one.
+  static constexpr bool takes_steps() noexcept {
+    if constexpr (forward_range<V>) {
+      return true;
+    } else {
+      return Mark::size() != 0;
+    }
+  }
 
 public:
   using value_type = range_value_t<below>;
@@ -301,14 +310,9 @@ public:
   using part_iterator::stepping::operator++;
   constexpr part_iterator &operator++() {
     has_moved_ = true;
-    if constexpr (!forward_range<V>) {
-      // Without a mark, each part has one element, and the outer iterator goes
-      // on to the next one.
-      if constexpr (Mark::size() == 0) {
-        return *this;
-      }
+    if constexpr (takes_steps()) {
+      ++at_.place();
     }
-    ++at_.place();
     return *this;
   }
 

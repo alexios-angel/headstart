@@ -118,13 +118,13 @@ public:
     return emplace_hint(where, static_cast<value_type &&>(value));
   }
   /// For a map also from everything that an element can be made of.
-  template <class P,
-            enable_if_t<!is_set && __is_constructible(value_type, P), int> = 0>
+  template <class P, bool Yes = __is_constructible(value_type, P) && !is_set,
+            enable_if_t<Yes, int> = 0>
   HEADSTART_CONSTEXPR20 added insert(P &&value) {
     return emplace(static_cast<P &&>(value));
   }
-  template <class P,
-            enable_if_t<!is_set && __is_constructible(value_type, P), int> = 0>
+  template <class P, bool Yes = __is_constructible(value_type, P) && !is_set,
+            enable_if_t<Yes, int> = 0>
   HEADSTART_CONSTEXPR20 iterator insert(const_iterator where, P &&value) {
     return emplace_hint(where, static_cast<P &&>(value));
   }
@@ -156,7 +156,7 @@ public:
   }
 
   /// For a map, where a key could be made of an iterator.
-  template <class It, enable_if_t<!is_set && is_same_v<It, iterator>, int> = 0>
+  template <class It, enable_if_t<is_same_v<It, iterator> && !is_set, int> = 0>
   HEADSTART_CONSTEXPR20 iterator erase(It where) {
     return this->self().erase(const_iterator(where));
   }

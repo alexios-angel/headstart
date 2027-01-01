@@ -13,6 +13,11 @@
 #include "../arch/s390x.hpp"
 #include "../arch/x86_64.hpp"
 
+// This one is for a compiler. The others needn't even read it.
+#if HEADSTART_MSVC
+#include "../arch/msvc.hpp"
+#endif
+
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
 #endif

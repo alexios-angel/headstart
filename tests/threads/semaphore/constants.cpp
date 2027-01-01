@@ -13,7 +13,7 @@ using large_semaphore =
     hs::counting_semaphore<static_cast<hs::ptrdiff_t>(~hs::size_t{0} >> 1)>;
 static_assert(large_semaphore::max() > hs::ptrdiff_t{0x7ffffffe});
 static_assert(hs::binary_semaphore::max() >= 1);
-static_assert(__is_same(hs::binary_semaphore, hs::counting_semaphore<1>));
+static_assert(hs::is_same_v<hs::binary_semaphore, hs::counting_semaphore<1>>);
 static_assert(!__is_constructible(hs::binary_semaphore,
                                   const hs::binary_semaphore &));
 

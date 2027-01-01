@@ -16,6 +16,7 @@ constant.
 | Layer | What it knows | Size |
 |---|---|---|
 | `arch/NAME.hpp` | one processor: how Linux is called and by which numbers, how to wait a moment | 60 lines at most |
+| `arch/msvc.hpp` | Visual Studio, which has no `__atomic` and no `asm`: atomics, and how to wait a moment | 230 lines |
 | `system/NAME.hpp` | one system: the functions below, and nothing of std | 150 lines at most |
 | `world.hpp` | `world`, `real_world`, `pretend_world` | |
 | `cstdio.hpp`, `print.hpp`, `filesystem.hpp`, `chrono.hpp`, … | names and behaviour of std | |

@@ -70,10 +70,10 @@ constexpr void pass(It &it, Out &to) {
 template <bool IsWanted, class It, class S, class Out>
 constexpr void pass_all(It &it, const S &last, Out &to) {
   if constexpr (IsWanted) {
-    auto end =
+    auto both =
         copies::run(static_cast<It &&>(it), last, static_cast<Out &&>(to));
-    it = static_cast<It &&>(end.in);
-    to = static_cast<Out &&>(end.out);
+    it = static_cast<It &&>(both.in);
+    to = static_cast<Out &&>(both.out);
   } else {
     ranges::advance(it, last);
   }

@@ -128,7 +128,8 @@ public:
     }
   }
   HEADSTART_CONSTEXPR20 ~inout_ptr_t() {
-    if (detail::is_plain_pointer<Smart> || this->pointer) {
+    bool is_given = detail::is_plain_pointer<Smart> || this->pointer;
+    if (is_given) {
       detail::hand_over(smart_, this->pointer, rest_);
     }
   }
