@@ -39,6 +39,11 @@ constexpr wide_float<Words> sine_of(const wide_float<Words> &x,
   const auto result = detail::sine(angle.rest, quarters % 2 != 0);
   return quarters % 4 < 2 ? result : -result;
 }
+template <int Words>
+constexpr wide_float<Words> cube_root(const wide_float<Words> &x) noexcept {
+  const auto inverse = detail::inverse_root(x, 3);
+  return x * inverse * inverse;
+}
 
 /// Whether the sizes of some numbers are less than a limit.
 template <class... T> constexpr bool are_below(double limit, T... x) noexcept {

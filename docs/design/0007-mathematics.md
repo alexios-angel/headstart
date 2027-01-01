@@ -57,7 +57,8 @@ rounding, which makes exact again what was exact.
 ### The quick ways
 
 The exact way takes 0.6 to 23 microseconds. So these functions of a `float` or `double` have quicker
-ones in front of it: `exp`, `log`, `sin`, `cos` and `pow`. Each knows how far off it can be.
+ones in front of it: `exp`, `log`, `sin`, `cos`, `pow`, `cbrt` and `hypot`. Each knows how far off it
+can be.
 If every number within that distance rounds to the same result, that is the right one, and else the
 next way has to decide (Ziv).
 
@@ -67,7 +68,8 @@ They have the operators of the numbers with 256 bits, so the formula of a functi
 and both kinds go through it.
 
 1. **A shorter formula** with two doubles, at run time. It takes about as long as the C library, which
-   doesn't promise the nearest number.
+   doesn't promise the nearest number. Some functions don't have one: theirs is short enough. For
+   `hypot` the exact way comes next.
 2. **The formula with two doubles.** A constant begins here, and so do very large and small numbers.
 3. **The formula with 256 bits**, which is the exact way. A `long double` begins here, and so do all
    numbers on processors with 80-bit registers, and the constants of GCC 10.
@@ -79,6 +81,8 @@ How many of 1,000,000 random numbers a way passes on to the next one:
 | `exp` | -20 to 20 | 7,400 | 29 to 41 |
 | `log` | 0.001 to 1,000 | 20 | 0 |
 | `pow` | 0.01 to 20 | 9,000 | 39 to 47 |
+| `cbrt` | -100 to 100 | | 1 to 2 |
+| `hypot` | -100 to 100 | 0 | |
 | `sin` `cos` | -100 to 100 | 16,500 to 16,900 | 37 to 63 |
 
 Both quick ways have the same ideas and the same three tables:
@@ -89,6 +93,9 @@ Both quick ways have the same ideas and the same three tables:
 - **log.** A table has an inverse of the first bits of x. The product of both is almost 1, and exact, so
   a short polynomial does the rest. Off by less than 1 / 2^67, or 1 / 2^78. Close to 1 the second one
   is off by less than 1 / 2^65 of the result.
+- **Roots.** What a rounded square root lacks is in x - root^2, which is exact. `cbrt` starts with a third
+  of the bits of x, which has a third of its exponent. A polynomial makes 23 right bits of that, and a
+  short series the rest. Off by less than 1 / 2^73 of the result.
 - **sin and cos.** x is n / 256 of a quarter turn and a rest. The sines of both come from a table and a
   polynomial. The shorter formula is off by less than 1.04 / 2^62, and leaves each result below 1 / 2^7
   to the other one. That is off by less than 3 / 2^68 of the result and 1 / 2^113. From 1.5 on it takes
@@ -115,13 +122,12 @@ and else the next way has to decide.
 
 ### What has no quick way yet
 
-22 functions work out the exact result each time, and so do all functions of
+20 functions work out the exact result each time, and so do all functions of
 a `long double`. This is the time for one random `double`, with GCC 16 and clang 23 on an AMD EPYC
 9R14, beside glibc 2.39:
 
 | | ours | glibc |
 |---|---|---|
-| `cbrt` `hypot` | 0.7 to 0.9 µs | 0.006 to 0.011 µs |
 | `exp2` `expm1` `sinh` `cosh` `tanh` | 2.0 to 3.0 µs | 0.004 to 0.014 µs |
 | `log2` `log10` `log1p` | 2.7 to 3.1 µs | 0.004 to 0.007 µs |
 | `asinh` `acosh` `atanh` | 3.2 to 4.4 µs | 0.007 to 0.010 µs |
@@ -146,7 +152,7 @@ GNU MPFR rounds every function to the nearest number, too. No result of `float`,
 | each function with a quick way, for a `double`: random numbers of all sizes and those near a multiple of pi / 2, near 1, below the normal ones, and next to the border between two rows of a table | 200,000,000 each | 0 |
 | the same functions where the exact result is very close to the middle between two numbers, from the lists of [CORE-MATH](https://core-math.gitlabpages.inria.fr/) | 0.06 to 4 million each | 0 |
 | each of them for a `float`: every one that there is | 4,294,967,296 each | 0 |
-| `pow` of two random ones | 25,000,000 | 0 |
+| `hypot` and `pow` of two random ones | 25,000,000 each | 0 |
 | `sin` and `cos` of each multiple of pi / 2 up to 2^20 and its neighbours, `double` and `float` | 14,680,064 each | 0 |
 
 The two are `fmin` of 0 and -0, which may give either. The C library itself isn't always at the

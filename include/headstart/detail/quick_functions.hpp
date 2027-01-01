@@ -288,6 +288,41 @@ logarithm(const quick_number<Double> &x) noexcept {
   });
 }
 
+/// 23 bits of x^(1/3) for a normal x > 0. A third of its bits is a third of the
+/// exponent, and gives 4 right bits of the root. A polynomial makes more.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr Double
+rough_cube_root(Double x, Double inverse) noexcept {
+  const auto start = detail::raw_bits<double>(
+      (detail::raw_bits<uint64>(x) / 3) + 0x2a9f710000000000);
+  const Double r = ((start * start) * start) * inverse;
+  return start *
+         ((0x1.e00c2eb8e626ap+0 - (r * 0x1.e1cefe815c3aap+0)) +
+          ((r * r) * ((0x1.9e06973a4450ep+0 - (r * 0x1.82f79b6ef7dabp-1)) +
+                      ((r * r) * 0x1.29c0323e7352cp-3))));
+}
+/// x^(1/3) for an exact x, from a rough root t that is cut off after 26 bits.
+/// Then x - t^3 is nearly exact, and x^(1/3) = t * (1 - d)^(-1/3), where
+/// d = 1 - t^3 / x is at most 1 / 2^21.7. A third of that is rounded six times.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+cube_root(const quick_number<Double> &x) noexcept {
+  // From 1 / 2^1000 to 2^1000.
+  if ((detail::raw_bits<uint64>(x.high) >> 52U) - 23 > 2000) {
+    return hopeless<Double>;
+  }
+  const Double inverse = 1 / x.high;
+  const Double t = detail::upper_half(detail::rough_cube_root(x.high, inverse));
+  const Double square = t * t;
+  const Double part = detail::upper_half(square);
+  const Double d =
+      (detail::finish(x.high - (part * t)) - ((square - part) * t)) * inverse;
+  auto root = detail::add_less(
+      t, (t * d) * (1.0 / 3 + (d * (2.0 / 9 + (d * (14.0 / 81))))));
+  root.error = t * 0x1p-73;
+  return root;
+}
+
 /// An exact x below 1024 as steps of 1 / 256 of a quarter turn, and a rest.
 template <class Double>
 HEADSTART_ALWAYS_INLINE constexpr counted_steps<Double>

@@ -246,42 +246,81 @@ template <class T> constexpr T find_sqrt(T x) noexcept {
   return detail::nearest<T>(
       detail::square_root(detail::widen<words_for<T>>(x)));
 }
-template <class T> constexpr T find_cbrt(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return x;
+struct cbrt_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &size) const noexcept {
+    return detail::cube_root(size);
   }
-  auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  const auto inverse = detail::inverse_root(size, 3);
-  size = size * inverse * inverse;
-  size.negative = x < 0;
-  return detail::nearest<T>(size);
+};
+template <class T> constexpr T find_cbrt(T x) noexcept {
+  const T size = detail::absolute(x);
+  T result{};
+  if (!detail::has_first_way<T>() ||
+      !detail::round_quickly(cbrt_formula()(detail::make_quick(size)),
+                             result)) {
+    if (x == 0 || !detail::is_finite(x)) {
+      return x;
+    }
+    result = detail::find_nearest(cbrt_formula(), size);
+  }
+  return detail::with_sign_of(result, x);
 }
 
-template <class T> constexpr T find_hypot(T x, T y, T z) noexcept {
-  const T size[3] = {
-      detail::absolute(x),
-      detail::absolute(y),
-      detail::absolute(z),
-  };
-  wide_float<words_for<T>> sum;
-  bool is_known = true;
-  for (const T one : size) {
-    if (one == infinity<T>) {
-      return one;
-    }
-    is_known = is_known && !detail::is_nan(one);
+/// sqrt(x^2 + high + low) for an exact x, from a double that is next to it. A
+/// processor finds that one while it calculates the exact sum. The square of
+/// the larger half of x is exact. The rest is less than 1 / 2^24 of the sum,
+/// and rounded twice.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+root_of_sum(Double x, Double high, Double low, Double root) noexcept {
+  const Double part = detail::upper_half(x);
+  const auto sum = detail::add_exactly(part * part, high);
+  return detail::mend_root<Double>(
+      {
+          sum.high,
+          sum.low + (((x - part) * (x + part)) + low),
+          -0.0,
+      },
+      root);
+}
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_hypot(Double x,
+                                                        Double y) noexcept {
+  const Double part = detail::upper_half(y);
+  const Double root = detail::rough_root((x * x) + (y * y));
+  // Larger squares don't fit, and smaller ones aren't exact.
+  return root > 0x1p-450 && root < 0x1p+500
+             ? detail::root_of_sum(x, part * part, (y - part) * (y + part),
+                                   root)
+             : hopeless<Double>;
+}
+struct hypot_formula {
+  template <class Number>
+  constexpr Number operator()(const Number &x, const Number &y,
+                              const Number &z) const noexcept {
+    return detail::without_noise(
+        detail::square_root((x * x) + (y * y) + (z * z)));
   }
-  if (!is_known) {
-    return not_a_number<T>;
+};
+template <class T>
+HEADSTART_COLD constexpr T find_hypot(T x, T y, T z) noexcept {
+  if (!detail::is_finite(x) || !detail::is_finite(y) || !detail::is_finite(z)) {
+    const bool is_infinite = detail::absolute(x) == infinity<T> ||
+                             detail::absolute(y) == infinity<T> ||
+                             detail::absolute(z) == infinity<T>;
+    return is_infinite ? infinity<T> : not_a_number<T>;
   }
-  for (const T one : size) {
-    const auto wide = detail::widen<words_for<T>>(one);
-    sum = sum + wide * wide;
-  }
-  return detail::nearest<T>(detail::without_noise(detail::square_root(sum)));
+  return detail::find_exactly(hypot_formula(), x, y, z);
 }
 template <class T> constexpr T find_hypot(T x, T y) noexcept {
-  return detail::find_hypot(x, y, T(0));
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(detail::fast_hypot(detail::as_double(x),
+                                                          detail::as_double(y)),
+                                       result)
+             ? result
+             : detail::find_hypot(x, y, T(0));
 }
 
 /// (e^x - e^-x) / 2, from e^x - 1, which is exact for small numbers, too.
