@@ -1,7 +1,8 @@
 #ifndef HEADSTART_DETAIL_KEYED_FUNCTIONS_HPP
 #define HEADSTART_DETAIL_KEYED_FUNCTIONS_HPP
 
-#include "container.hpp"
+#include "container_arguments.hpp"
+#include "initializer_list.hpp"
 #include "keys.hpp"
 
 #if HEADSTART_SYSTEM_HEADER

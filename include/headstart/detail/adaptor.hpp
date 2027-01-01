@@ -1,7 +1,7 @@
 #ifndef HEADSTART_DETAIL_ADAPTOR_HPP
 #define HEADSTART_DETAIL_ADAPTOR_HPP
 
-#include "container.hpp"
+#include "container_arguments.hpp"
 #include "from_range.hpp"
 #include "relations.hpp"
 #include "swap.hpp"

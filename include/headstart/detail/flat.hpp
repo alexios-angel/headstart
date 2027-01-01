@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_FLAT_HPP
 
 #include "bounds.hpp"
+#include "container.hpp"
 #include "from_range.hpp"
 #include "keyed_functions.hpp"
 #include "operations.hpp"
