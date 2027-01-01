@@ -25,6 +25,62 @@ namespace headstart {
 inline namespace HEADSTART_ABI {
 namespace detail {
 
+// What a formula needs besides the functions of both kinds: whole numbers, and
+// constants of the same kind as another number.
+template <int Words>
+constexpr wide_float<Words> operator+(const wide_float<Words> &a,
+                                      int b) noexcept {
+  return a + detail::make_wide<Words>(b);
+}
+template <int Words>
+constexpr wide_float<Words> operator/(int a,
+                                      const wide_float<Words> &b) noexcept {
+  return detail::make_wide<Words>(a) / b;
+}
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+operator+(const quick_number<Double> &a, int b) noexcept {
+  return a + detail::make_quick(b);
+}
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+operator/(int a, const quick_number<Double> &b) noexcept {
+  return detail::make_quick(a) / b;
+}
+
+template <int Words>
+constexpr wide_float<Words> halve(wide_float<Words> x) noexcept {
+  --x.exponent;
+  return x;
+}
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+halve(const quick_number<Double> &x) noexcept {
+  return {x.high * 0.5, x.low * 0.5, x.error * 0.5};
+}
+
+template <int Words>
+constexpr wide_float<Words> constant_like(const wide_float<Words> &,
+                                          const uint64 (&words)[6],
+                                          int exponent) noexcept {
+  return detail::normalize<Words>(words, exponent, false);
+}
+/// Its first 53 bits, and the next 63.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+constant_like(const quick_number<Double> &, const uint64 (&words)[6],
+              int exponent) noexcept {
+  const auto unit = detail::raw_bits<double>(
+      static_cast<uint64>(1023 - 53 + exponent) << 52U);
+  return {
+      static_cast<double>(static_cast<long long>(words[0] >> 11U)) * unit,
+      static_cast<double>(static_cast<long long>(
+          ((words[0] << 53U) | (words[1] >> 11U)) >> 1U)) *
+          (unit * 0x1p-63),
+      unit * 0x1p-52,
+  };
+}
+
 template <class Double>
 HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
 without_noise(const quick_number<Double> &x) noexcept {
@@ -157,6 +213,16 @@ HEADSTART_COLD constexpr T find_rare_odd(Formula formula, T x) noexcept {
   }
   const T result = detail::find_nearest(formula, detail::absolute(x));
   return detail::is_negative(x) ? -result : result;
+}
+/// The same for a formula that is short enough to be the first way, too.
+template <class Formula, class T>
+constexpr T find_odd(Formula formula, T x) noexcept {
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(
+                     formula(detail::make_quick(detail::absolute(x))), result)
+             ? detail::with_sign_of(result, x)
+             : detail::find_rare_odd(formula, x);
 }
 
 } // namespace detail

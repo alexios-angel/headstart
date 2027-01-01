@@ -173,6 +173,26 @@ add_powers(const quick_number<Double> &x, Double half, Double curve) noexcept {
       (x.error * 1.0625);
   return result;
 }
+/// e^x - 1
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+exponential_less_one(const quick_number<Double> &x) noexcept {
+  if (detail::absolute(x.high) < 0x1p-5) {
+    const Double r = x.high + x.low;
+    const Double square = r * r;
+    return detail::add_powers<Double>(
+        x, 0.5,
+        ((0x1.5555555555555p-3 + (r * 0x1.5555555555559p-5)) +
+         (square * (0x1.1111111111113p-7 + (r * 0x1.6c16c16b13d84p-10)))) +
+            ((square * square) *
+             ((0x1.a01a019f5db54p-13 + (r * 0x1.a01c07720be72p-16)) +
+              (square * 0x1.71dfb2edf942dp-19))));
+  }
+  // The result is at least 1 / 2^6, and the last sum rounds away 1 / 2^105.
+  const auto power = detail::exponential(x);
+  const auto less = detail::add_exactly<Double>(power.high, -1);
+  return {less.high, less.low + power.low, power.error + 0x1p-100};
+}
 
 /// ln(1 + x) for x below 1 / 2^7.
 template <class Double>

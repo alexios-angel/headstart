@@ -57,8 +57,8 @@ rounding, which makes exact again what was exact.
 ### The quick ways
 
 The exact way takes 0.6 to 23 microseconds. So these functions of a `float` or `double` have quicker
-ones in front of it: `exp`, `log`, `sin`, `cos`, `pow`, `cbrt` and `hypot`. Each knows how far off it
-can be.
+ones in front of it: `exp` and its relatives, `log`, `sin`, `cos`, `pow`, `cbrt` and `hypot`. Each
+knows how far off it can be.
 If every number within that distance rounds to the same result, that is the right one, and else the
 next way has to decide (Ziv).
 
@@ -78,7 +78,8 @@ How many of 1,000,000 random numbers a way passes on to the next one:
 
 | | Numbers from | A shorter formula | Two doubles |
 |---|---|---|---|
-| `exp` | -20 to 20 | 7,400 | 29 to 41 |
+| `exp` `exp2` `cosh` | -20 to 20 | 7,300 to 14,300 | 29 to 51 |
+| `expm1` `sinh` `tanh` | -20 to 20 | | 20 to 82 |
 | `log` | 0.001 to 1,000 | 20 | 0 |
 | `pow` | 0.01 to 20 | 9,000 | 39 to 47 |
 | `cbrt` | -100 to 100 | | 1 to 2 |
@@ -90,6 +91,8 @@ Both quick ways have the same ideas and the same three tables:
 - **exp.** x is n / 256 of ln(2) and a rest. The power of two for n comes from a table, that of the rest
   from a polynomial. Off by less than 1.4 / 2^61 of the result in the shorter formula, and 1.6 / 2^69
   in the other.
+  `exp2` has the steps in the digits of x, and `cosh` takes the powers of x and -x from the table at
+  once. `expm1`, `sinh` and `tanh` come from e^x - 1, which has a series of its own for a small x.
 - **log.** A table has an inverse of the first bits of x. The product of both is almost 1, and exact, so
   a short polynomial does the rest. Off by less than 1 / 2^67, or 1 / 2^78. Close to 1 the second one
   is off by less than 1 / 2^65 of the result.
@@ -122,13 +125,12 @@ and else the next way has to decide.
 
 ### What has no quick way yet
 
-20 functions work out the exact result each time, and so do all functions of
+15 functions work out the exact result each time, and so do all functions of
 a `long double`. This is the time for one random `double`, with GCC 16 and clang 23 on an AMD EPYC
 9R14, beside glibc 2.39:
 
 | | ours | glibc |
 |---|---|---|
-| `exp2` `expm1` `sinh` `cosh` `tanh` | 2.0 to 3.0 µs | 0.004 to 0.014 µs |
 | `log2` `log10` `log1p` | 2.7 to 3.1 µs | 0.004 to 0.007 µs |
 | `asinh` `acosh` `atanh` | 3.2 to 4.4 µs | 0.007 to 0.010 µs |
 | `tan` `asin` `acos` `atan` `atan2` | 4.3 to 7.0 µs | 0.006 to 0.013 µs |

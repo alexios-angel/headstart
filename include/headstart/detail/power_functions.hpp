@@ -46,7 +46,17 @@ struct exp_formula : same_exponent {
     return detail::exponential(number);
   }
 };
-/// formula(x) for exp.
+struct exp2_formula {
+  template <class Number>
+  constexpr Number exponent(const Number &number) const noexcept {
+    return number * detail::constant_like(number, ln_2_words, 0);
+  }
+  template <class Number>
+  constexpr Number operator()(const Number &number) const noexcept {
+    return detail::without_noise(detail::exponential(exponent(number)));
+  }
+};
+/// formula(x) for exp and exp2.
 template <class Formula, class T>
 HEADSTART_COLD constexpr T find_rare_power(Formula formula, T x) noexcept {
   if (detail::is_nan(x)) {
@@ -63,32 +73,49 @@ template <class T> constexpr T find_exp(T x) noexcept {
              ? result
              : detail::find_rare_power(exp_formula(), x);
 }
-
+/// The steps are what x has before its 8th bit behind the point. ln(2) and its
+/// product with the rest are rounded: 0.1 / 2^61 and 0.25 / 2^61 more.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_exp2(Double x) noexcept {
+  if (!(detail::absolute(x) < 958)) {
+    return hopeless<Double>;
+  }
+  const Double shifted = detail::finish(x + 0x1.8p44);
+  return detail::fast_raise<Double>(
+      detail::raw_bits<uint64>(shifted),
+      (x - (shifted - 0x1.8p44)) * 0x1.62e42fefa39efp-1, -0.0, 0x1.bp-61);
+}
 template <class T> constexpr T find_exp2(T x) noexcept {
-  constexpr int words = words_for<T>;
-  if (!detail::is_finite(x)) {
-    return detail::is_less(x, T(0)) ? T(0) : x;
-  }
-  if (detail::absolute(x) >= 32768) {
-    return detail::overflow<T>(x > 0, false);
-  }
-  const T whole = detail::round_away(x);
-  auto result = detail::exponential_less_one(detail::widen<words>(x - whole) *
-                                             ln_2<words>) +
-                wide_one<words>;
-  result.exponent += static_cast<int>(whole);
-  return detail::nearest<T>(result);
+  T result{};
+  return detail::has_first_way<T>() &&
+                 detail::round_quickly(detail::fast_exp2(detail::as_double(x)),
+                                       result)
+             ? result
+             : detail::find_rare_power(exp2_formula(), x);
 }
 
+struct expm1_formula : same_exponent {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &number) const noexcept {
+    return detail::exponential_less_one(number);
+  }
+};
 template <class T> constexpr T find_expm1(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return detail::is_less(x, T(0)) ? T(-1) : x;
+  T result{};
+  if (detail::has_first_way<T>() &&
+      detail::round_quickly(expm1_formula()(detail::make_quick(x)), result)) {
+    return detail::with_sign_of(result, x);
   }
-  const auto wide = detail::widen<words_for<T>>(x);
-  if (wide.exponent > 14) {
-    return x > 0 ? infinity<T> : T(-1);
+  if (x == 0 || detail::is_nan(x) || detail::is_tiny(x, 0x1p-55) ||
+      x == infinity<T>) {
+    return x;
   }
-  return detail::nearest<T>(detail::exponential_less_one(wide));
+  // e^-80 is too small to change a 1 of any type.
+  if (detail::absolute(x) > 80) {
+    return x < 0 ? T(-1) : detail::find_power(expm1_formula(), x);
+  }
+  return detail::find_nearest(expm1_formula(), x);
 }
 
 /// formula(x) for a logarithm that begins at `least`.
@@ -323,44 +350,96 @@ template <class T> constexpr T find_hypot(T x, T y) noexcept {
              : detail::find_hypot(x, y, T(0));
 }
 
+/// A formula that is nearest to e^x / 2 for a large x.
+struct half_of_power {
+  template <class Number>
+  constexpr Number exponent(const Number &x) const noexcept {
+    return x + -detail::constant_like(x, ln_2_words, 0);
+  }
+};
 /// (e^x - e^-x) / 2, from e^x - 1, which is exact for small numbers, too.
+struct sinh_formula : half_of_power {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &size) const noexcept {
+    const auto power = detail::exponential_less_one(size);
+    return detail::halve(power + (power / (power + 1)));
+  }
+};
+/// From 80 on, e^-x is too small to count for any type.
 template <class T> constexpr T find_sinh(T x) noexcept {
-  if (x == 0 || !detail::is_finite(x)) {
-    return x;
+  const T size = detail::absolute(x);
+  return detail::is_less(T(80), size) && detail::is_finite(x)
+             ? detail::with_sign_of(detail::find_power(sinh_formula(), size), x)
+             : detail::find_odd(sinh_formula(), x);
+}
+struct cosh_formula : half_of_power {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &size) const noexcept {
+    const auto power = detail::exponential(size);
+    return detail::halve(power + (1 / power));
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  if (size.exponent > 14) {
-    return detail::overflow<T>(true, x < 0);
+};
+/// (p + m) cosh(r) + (p - m) sinh(r), where p and m are the powers of a table
+/// for some steps forth and back, and r is the rest of x.
+///
+/// The last product is less than 1 / 2^9.5 of the result. Six numbers of its
+/// size are rounded or missing, 0.36 / 2^61 each: p - m, the product, the two
+/// sums behind it, that with the error, and what the table lacks times r. The
+/// sum that is nearly r adds 0.25 / 2^61.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double> fast_cosh(Double x) noexcept {
+  if (!detail::has_power(x)) {
+    return hopeless<Double>;
   }
-  const auto power = detail::exponential_less_one(size);
-  auto result = (power + power / (power + wide_one<words_for<T>>)) / 2;
-  result.negative = x < 0;
-  return detail::nearest<T>(result);
+  const auto count = detail::count_powers(detail::make_quick(x));
+  // One power of two less is the half.
+  const uint64 forth = count.steps - 256;
+  const uint64 back = 0 - count.steps - 256;
+  const auto p = detail::load_power<Double>(forth);
+  const auto m = detail::load_power<Double>(back);
+  const Double r = count.rest.high + count.rest.low;
+  const Double square = r * r;
+  const Double sine =
+      count.rest.high +
+      (count.rest.low + ((square * r) * (1.0 / 6 + (square * (1.0 / 120)))));
+  const Double more = square * (0.5 + (square * (1.0 / 24)));
+  const auto sum = detail::add_less(p.power, m.power);
+  return {
+      sum.high,
+      (sum.low + ((p.power * p.missing) + (m.power * m.missing))) +
+          ((sum.high * more) + ((p.power - m.power) * sine)),
+      sum.high * 0x1.4p-60,
+  };
 }
 template <class T> constexpr T find_cosh(T x) noexcept {
+  const T size = detail::absolute(x);
+  T result{};
+  if (detail::has_first_way<T>() &&
+      detail::round_quickly(detail::fast_cosh(detail::as_double(size)),
+                            result)) {
+    return result;
+  }
   if (!detail::is_finite(x)) {
-    return detail::absolute(x);
+    return size;
   }
-  const auto size = detail::widen<words_for<T>>(detail::absolute(x));
-  if (size.exponent > 14) {
-    return infinity<T>;
-  }
-  const auto power = detail::exponential(size);
-  return detail::nearest<T>((power + detail::inverse_root(power, 1)) / 2);
+  return size > 80 ? detail::find_power(cosh_formula(), size)
+                   : detail::find_nearest(cosh_formula(), size);
 }
+struct tanh_formula {
+  template <class Number>
+  HEADSTART_ALWAYS_INLINE constexpr Number
+  operator()(const Number &size) const noexcept {
+    const auto power = detail::exponential_less_one(size + size);
+    return power / (power + 2);
+  }
+};
+/// From 60 on it is nearest to 1 for any type.
 template <class T> constexpr T find_tanh(T x) noexcept {
-  if (x == 0 || detail::is_nan(x)) {
-    return x;
-  }
-  if (detail::absolute(x) > 1000) {
-    return x < 0 ? T(-1) : T(1);
-  }
-  constexpr int words = words_for<T>;
-  const auto power = detail::exponential_less_one(
-      detail::widen<words>(detail::absolute(x)) * 2);
-  auto result = power / (power + detail::make_wide<words>(2));
-  result.negative = x < 0;
-  return detail::nearest<T>(result);
+  return detail::is_less(T(60), detail::absolute(x))
+             ? detail::with_sign_of(T(1), x)
+             : detail::find_odd(tanh_formula(), x);
 }
 
 /// ln(x + sqrt(x^2 + 1)), written so that small numbers stay exact.

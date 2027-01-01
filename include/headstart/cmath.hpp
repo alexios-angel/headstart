@@ -24,7 +24,7 @@
 /// rounding, a function that rounds can give the number beside that one at run
 /// time. No function sets errno, and the flags of the processor say nothing.
 ///
-/// Not all of them are quick. tan, sinh, log2, tgamma and 16 others work out
+/// Not all of them are quick. tan, log2, asinh, tgamma and 11 others work out
 /// the exact result each time. That takes 2 to 22 microseconds at run time,
 /// where a C library needs less than 0.1. docs/design/ has the list.
 ///
