@@ -28,7 +28,7 @@ from the code.
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<flat_map>` |  |  | 8 of 8 |  |  |
 | `<flat_set>` |  |  | 8 of 8 |  |  |
-| `<format>` |  | 25 of 25 | 4 of 5 | 1 of 1 | `enable_nonlocking_formatter_optimization` |
+| `<format>` |  | 25 of 25 | 5 of 5 | 1 of 1 |  |
 | `<forward_list>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<functional>` | 47 of 47 | 9 of 10 | 2 of 2 |  | `compare_three_way` |
 | `<initializer_list>` | 3 of 3 |  |  |  |  |

@@ -112,6 +112,9 @@ struct formatter<detail::uint128, Char>
 template <class Char>
 struct formatter<detail::thread_id, Char>
     : detail::id_writer<detail::thread_id, Char> {};
+template <>
+inline constexpr bool
+    enable_nonlocking_formatter_optimization<detail::thread_id> = true;
 
 namespace detail {
 

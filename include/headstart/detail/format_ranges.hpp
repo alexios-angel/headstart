@@ -540,6 +540,21 @@ struct formatter<priority_queue<T, Container, Compare>, Char>
     : detail::adaptor_writer<priority_queue<T, Container, Compare>, Container,
                              Char> {};
 
+/// Whether print() may write such a value while it holds the file, and needs no
+/// memory for the whole text. The formatter must not use the file itself.
+template <class T>
+inline constexpr bool enable_nonlocking_formatter_optimization =
+    detail::kind_of<T, char>() != detail::arg_kind::object ||
+    detail::kind_of<T, wchar_t>() != detail::arg_kind::object ||
+    (detail::is_integer<T> && !detail::is_character<T>);
+template <class T, class U>
+inline constexpr bool enable_nonlocking_formatter_optimization<pair<T, U>> =
+    enable_nonlocking_formatter_optimization<remove_cvref_t<T>> &&
+    enable_nonlocking_formatter_optimization<remove_cvref_t<U>>;
+template <class... T>
+inline constexpr bool enable_nonlocking_formatter_optimization<tuple<T...>> =
+    (enable_nonlocking_formatter_optimization<remove_cvref_t<T>> && ...);
+
 } // namespace HEADSTART_ABI
 } // namespace headstart
 

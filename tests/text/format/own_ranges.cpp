@@ -172,3 +172,21 @@ TEST(format, refuse_what_a_thread_has_not) {
     CHECK(say::mistake(text, hs::thread::id()) != "nothing");
   }
 }
+
+TEST(format, values_that_print_can_write_at_once) {
+  static_assert(hs::enable_nonlocking_formatter_optimization<int>);
+  static_assert(hs::enable_nonlocking_formatter_optimization<hs::string>);
+  static_assert(hs::enable_nonlocking_formatter_optimization<hs::wstring>);
+  static_assert(hs::enable_nonlocking_formatter_optimization<hs::thread::id>);
+  static_assert(
+      hs::enable_nonlocking_formatter_optimization<hs::pair<int, const char>>);
+  static_assert(!hs::enable_nonlocking_formatter_optimization<
+                hs::pair<int, hs::vector<int>>>);
+  static_assert(!hs::enable_nonlocking_formatter_optimization<
+                hs::pair<hs::vector<int>, int>>);
+  static_assert(!hs::enable_nonlocking_formatter_optimization<
+                hs::tuple<int, hs::vector<int>, int>>);
+  static_assert(!hs::enable_nonlocking_formatter_optimization<hs::stack<int>>);
+  static_assert(!hs::enable_nonlocking_formatter_optimization<unknown>);
+  static_assert(!hs::enable_nonlocking_formatter_optimization<char16_t>);
+}
