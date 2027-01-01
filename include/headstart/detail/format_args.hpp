@@ -229,7 +229,8 @@ class HEADSTART_EMPTY_BASES mixed_store<Context, index_sequence<I...>, Args...>
 
 public:
   constexpr explicit mixed_store(in_place_t /*make*/, Args &...args) noexcept
-      : kept_beside<I, held_as<Context, Args>>{held_as<Context, Args>(args)}...,
+      : detail::kept_beside<I, held_as<Context, Args>>{
+            held_as<Context, Args>(args)}...,
         boxes{
             box_of<I, Args>(args)...,
             boxed<Context>(static_cast<const uint64 *>(kinds::row.each)),
@@ -247,7 +248,8 @@ private:
       return detail::put_in_box<Context>(value);
     } else {
       const auto &mine =
-          static_cast<const kept_beside<N, held_as<Context, T>> &>(*this);
+          static_cast<const detail::kept_beside<N, held_as<Context, T>> &>(
+              *this);
       if constexpr (kind == arg_kind::long_real) {
         return boxed<Context>(&mine.held,
                               &detail::write_real<Context, long double>);
