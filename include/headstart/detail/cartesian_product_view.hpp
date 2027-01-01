@@ -225,11 +225,15 @@ class cartesian_product_view<First, V...>::iterator
       at += static_cast<step>(n);
     } else if (n != 0) {
       const auto from = ranges::begin(base<I>());
+      const distance count = size<I>();
+      if (count == 0) {
+        return; // Nobody can take a step in there.
+      }
       const distance there = static_cast<distance>(at - from) + n;
-      const distance rest = there % size<I>();
-      const distance round = rest < 0 ? rest + size<I>() : rest;
+      const distance rest = there % count;
+      const distance round = rest < 0 ? rest + count : rest;
       at = from + static_cast<step>(round);
-      jump<I - 1>((there - round) / size<I>());
+      jump<I - 1>((there - round) / count);
     }
   }
   /// -1 if this place comes before another one, 1 if it comes behind it, and 0
