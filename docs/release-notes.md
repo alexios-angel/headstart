@@ -7,6 +7,8 @@
   [not-constexpr.md](not-constexpr.md) what it can't do in a constant.
 - A loop over `views::cartesian_product` needs nothing but `<headstart/ranges.hpp>`. In 0.1.1 it
   compiles only if the program includes `<headstart/tuple.hpp>` as well.
+- `begin(list)` and `end(list)` without a namespace are the ones of std for a list of Headstart's types.
+  In 0.1.1 they are ambiguous, and Visual Studio 2019 refuses a loop over `{a, b}` for the same reason.
 - A container has no default constructor if its allocator has none, as the one of an arena. In 0.1.1
   it says that it has one, and `vector<vector<int, arena>>` doesn't compile in C++20.
 
