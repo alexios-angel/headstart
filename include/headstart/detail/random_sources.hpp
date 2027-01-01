@@ -78,26 +78,27 @@ public:
 
 private:
   /// The cube of a normal number around 1. Some of them are left out, so that
-  /// the others have the right distribution. The first test is enough for most
-  /// of them, and needs no logarithm.
+  /// the others have the right distribution.
   template <class Random> constexpr T next_cube(Random &random, T shape) {
     const T width = 1 / detail::find_sqrt(9 * shape);
     for (;;) {
       const T x = normal_.next_normal(random);
       const T root = 1 + detail::round_now(width * x);
-      if (root <= 0) {
-        continue;
-      }
       const T cube = detail::round_now(root * root * root);
-      const T square = x * x;
-      const T share = detail::canonical<T>(random);
-      if (share <= 1 - detail::round_now(T(0.0331) * square * square) ||
-          detail::find_log(share) <=
-              (square / 2) + detail::round_now(
-                                 shape * (1 - cube + detail::find_log(cube)))) {
+      // If the shape is no number, the cube is none, and this ends, too.
+      if (!(root <= 0) && stays(random, x * x, cube, shape)) {
         return cube;
       }
     }
+  }
+  /// The first test is enough for most of them, and needs no logarithm.
+  template <class Random>
+  static constexpr bool stays(Random &random, T square, T cube, T shape) {
+    const T share = detail::canonical<T>(random);
+    return share <= 1 - detail::round_now(T(0.0331) * square * square) ||
+           detail::find_log(share) <=
+               (square / 2) + detail::round_now(
+                                  shape * (1 - cube + detail::find_log(cube)));
   }
   normal_source<T> normal_;
 };
