@@ -167,11 +167,19 @@ struct breaks {
   breaks &operator=(const breaks &) = delete;
   ~breaks() { --*alive; }
 };
+// A variable, because Visual Studio warns of what follows a call that never
+// returns.
+volatile bool memory_is_gone = true;
 template <class T> struct has_none {
   using value_type = T;
   has_none() = default;
   template <class U> explicit has_none(const has_none<U> & /*other*/) {}
-  T *allocate(hs::size_t /*count*/) { throw 1; }
+  T *allocate(hs::size_t /*count*/) {
+    if (memory_is_gone) {
+      throw 1;
+    }
+    return nullptr;
+  }
   void deallocate(T * /*place*/, hs::size_t /*count*/) {}
 };
 template <class F> bool throws(F f) {
