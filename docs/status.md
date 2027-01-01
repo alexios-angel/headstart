@@ -72,10 +72,22 @@ Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`
 
 ## What it doesn't reach yet
 
-**Visual Studio can't compile Headstart yet.** The code was written with MSVC 14.28 in mind, and CI
-has tried it with 14.29 and 14.4: most files fail. There are no atomics for it, its name for the
-processor isn't known, and some templates are too much for it. Whoever wants to help can start CI's
-two jobs for it by hand, see [AGENTS.md](../AGENTS.md).
+**Visual Studio isn't ready yet.** It compiles every header but `start.hpp`, and most of the tests. On
+31 December 2026 these files failed, of all that are compiled for the tests:
+
+| | C++17 | C++20 | C++23 |
+|---|---|---|---|
+| Visual Studio 2022, MSVC 14.4 | 54 of 360 | 87 of 428 | 87 of 430 |
+| Visual Studio 2019, MSVC 14.29 | 62 of 360 | 190 of 428 | |
+
+- 30 of them test threads or the files of a system. Headstart doesn't know Windows there: a thread
+  can't begin, and whoever waits looks again and again. With clang it does.
+- In a constant, a container in an array can only change, compare or say that it is empty if it is
+  the first one. `rows[1].push_back(x)` is an error since C++20, where a constant can have memory.
+- In a constant, Visual Studio 2019 can't make anything in memory that it has got.
+- The others are single places, in the tests as well as in the headers.
+
+Whoever wants to help can start CI's two jobs for it by hand, see [AGENTS.md](../AGENTS.md).
 
 Each goal got a limit before the first line was written, and a program outside of this repository
 measures them on Linux. On 30 December 2026 it said that 17 of 28 limits are kept. That was before

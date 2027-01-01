@@ -1,5 +1,13 @@
 # Release notes
 
+## Not released yet
+
+- Visual Studio 2019 and 2022 compile every header but `start.hpp`. It isn't ready: some tests fail,
+  and threads can't begin there. [status.md](status.md) says what is missing, and
+  [not-constexpr.md](not-constexpr.md) what it can't do in a constant.
+- A loop over `views::cartesian_product` needs nothing but `<headstart/ranges.hpp>`. In 0.1.0 it
+  compiles only if the program includes `<headstart/tuple.hpp>` as well.
+
 ## 0.1.0
 
 The first version. [status.md](status.md) lists what it has.

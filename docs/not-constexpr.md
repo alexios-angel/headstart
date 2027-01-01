@@ -9,6 +9,9 @@ in the way. A test notices when one of them becomes possible.
 | what gets memory from the heap: `vector`, `string`, `map`, `function`, `shared_ptr` and all others with something in them | GCC 10 | it takes `new T[n]` for an array of one element if it learns `n` only in the constant. std's containers can't do it there either |
 | `<` and `<=>` with a NaN, and what uses them, such as `partial_order` | GCC 10 and 11 | they refuse every such comparison in a constant but `==` and `!=` |
 | `<`, `<=` and `<=>` with a NaN, in what compares the values of a program, such as `less`, `pair` and `optional` | Visual Studio | its own operators say in a constant that a NaN is less than every number, and every number less than a NaN. That is wrong, and it gives no error. `>` and `>=` are right, and so are all functions of `<cmath>`, `compare_three_way` and `partial_order` |
+| a lambda that has captured an array, if it is copied or moved, as into a `function` | Visual Studio | it refuses that in a constant. A class with the array as a member works |
+| an object of a class without members, handed over as it comes out of a `variant`, an `optional` or an `expected`, as in `f(get<0>(v))`, if `f` takes it by value | Visual Studio | it reads the byte of that object, which nobody has written. `const auto &x = get<0>(v); f(x);` works |
+| `copy_backward` and `move_backward` with pointers to the base of a larger object | Visual Studio | it can't step back from the end of such a base, and may end with an error of its own. `copy` and `move` work |
 | `fdim` and `lerp` of `long double`, if the result has to be rounded | PowerPC | GCC refuses every sum of its two doubles in a constant that isn't exact |
 | `hash` of a pointer | everywhere | a constant can't know where an object will be |
 | changing the key of a node that `extract()` has taken out of a map | everywhere | the key is `const` in its element, and only a running program can write over it |
