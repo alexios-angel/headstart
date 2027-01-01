@@ -237,7 +237,10 @@ template <class T> void compare_with_std(const std::string &text) {
         hs::from_chars(first, last, value, static_cast<chars_format>(format));
     CHECK_EQ(result.ptr - first, end.ptr - first);
     CHECK_EQ(static_cast<int>(result.ec), static_cast<int>(end.ec));
-    CHECK(value == expected || (value != value && expected != expected));
+    // If the number is out of range, the variable has to stay as it was. That
+    // of Visual Studio's std becomes infinity or 0.
+    const T wanted = end.ec == std::errc() ? expected : T(7);
+    CHECK(value == wanted || (value != value && wanted != wanted));
   }
 }
 
