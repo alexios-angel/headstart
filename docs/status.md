@@ -92,6 +92,11 @@ Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`
 
 Whoever wants to help can start CI's two jobs for it by hand, see [AGENTS.md](../AGENTS.md).
 
+**A console of Windows shows all letters but those of ASCII wrong.** `print` and `puts` write UTF-8, and
+a console takes that for its old set of letters: `println("{}", "grün")` shows `gr├╝n`. It shows `grün`
+after `chcp 65001`, or if the program calls `SetConsoleOutputCP(CP_UTF8)` first. Files and pipes get UTF-8
+in any case. Compile with `/utf-8`, so that Visual Studio keeps the texts of your program in UTF-8, too.
+
 Each goal got a limit before the first line was written, and a program outside of this repository
 measures them on Linux. On 30 December 2026 it said that 17 of 28 limits are kept. That was before
 the views of C++23, the flat containers, the distributions of `<random>` and `<thread>` came in.
