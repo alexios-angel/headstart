@@ -1,6 +1,6 @@
 # Release notes
 
-## Not released yet
+## 0.1.1
 
 **Update if your program uses 0.1.0, above all if it reads what other people send it.** Three mistakes
 in 0.1.0 can damage the memory of a program while it runs. Most of the time it just ends then, but

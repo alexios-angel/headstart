@@ -66,7 +66,7 @@ There is nothing to build. Take `headstart.hpp` from the
 file, or get the single headers and tell your compiler where they are:
 
 ```sh
-git clone --branch v0.1.0 https://github.com/alexios-angel/headstart
+git clone --branch v0.1.1 https://github.com/alexios-angel/headstart
 c++ -std=c++17 -I headstart/include main.cpp
 ```
 
@@ -105,7 +105,7 @@ CMake can fetch it for you:
 include(FetchContent)
 FetchContent_Declare(headstart
   GIT_REPOSITORY https://github.com/alexios-angel/headstart
-  GIT_TAG v0.1.0)
+  GIT_TAG v0.1.1)
 FetchContent_MakeAvailable(headstart)
 target_link_libraries(my_program PRIVATE headstart::headstart)
 ```
@@ -360,7 +360,8 @@ as `push_back` and `resize`, and much of `<cmath>` is, see below.
 
 ## Not yet
 
-This is version 0.1.0, the first one.
+This is version 0.1.1. It has what 0.1.0 had, and [17 mistakes less](docs/release-notes.md), some of which
+matter for security. So update if you have that one.
 
 - **Visual Studio can't compile it.** Most files fail there. On Windows only clang was tried, with programs
   that have no library, and they ran in wine.
