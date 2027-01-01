@@ -165,8 +165,9 @@ public:
   constexpr decltype(auto) emplace(Args &&...args) noexcept {
     this->base::reset();
     this->make(in_place, static_cast<Args &&>(args)...);
-    return static_cast<conditional_t<has_no_value, void, value_kind &>>(
-        this->room.value);
+    if constexpr (!has_no_value) {
+      return static_cast<value_kind &>(this->room.value);
+    }
   }
   template <class U, class... Args,
             enable_if_t<is_nothrow_constructible_v<
@@ -221,9 +222,9 @@ public:
   constexpr conditional_t<has_no_value, void, value_kind __VA_ARGS__>          \
   operator*() __VA_ARGS__ noexcept {                                           \
     HEADSTART_EXPECT(this->good, "this expected has an error");                \
-    return static_cast<                                                        \
-        conditional_t<has_no_value, void, value_kind __VA_ARGS__>>(            \
-        this->room.value);                                                     \
+    if constexpr (!has_no_value) {                                             \
+      return static_cast<value_kind __VA_ARGS__>(this->room.value);            \
+    }                                                                          \
   }                                                                            \
   constexpr conditional_t<has_no_value, void, value_kind __VA_ARGS__> value()  \
       __VA_ARGS__ {                                                            \
@@ -233,9 +234,9 @@ public:
                                     const E &, E __VA_ARGS__>>(                \
               this->room.error));                                              \
     }                                                                          \
-    return static_cast<                                                        \
-        conditional_t<has_no_value, void, value_kind __VA_ARGS__>>(            \
-        this->room.value);                                                     \
+    if constexpr (!has_no_value) {                                             \
+      return static_cast<value_kind __VA_ARGS__>(this->room.value);            \
+    }                                                                          \
   }                                                                            \
   [[nodiscard]] constexpr E __VA_ARGS__ error() __VA_ARGS__ noexcept {         \
     HEADSTART_EXPECT(!this->good, "this expected has no error");               \
