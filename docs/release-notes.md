@@ -4,10 +4,11 @@
 
 **Update if your program uses 0.1.0, above all if it reads what other people send it.** Three mistakes
 in 0.1.0 can damage the memory of a program while it runs. Most of the time it just ends then, but
-attackers look for such mistakes, too. Take the new headers and compile your whole program again. Your
-own code can stay as it is, because this version only mends mistakes.
+attackers look for such mistakes, too. A fourth one empties elements that a program wants to keep. Take
+the new headers and compile your whole program again. Your own code can stay as it is, because this
+version only mends mistakes.
 
-The three serious ones:
+The four serious ones:
 
 - **A search can read memory that was given back**, in an `unordered_multiset`. You are hit if you move
   one with strings, or with other keys that a move empties, to one with another allocator, such as
@@ -22,6 +23,11 @@ The three serious ones:
   64-bit numbers, as in `views::iota(0ULL, count) | views::take(1000)`, and `count` comes from outside.
   If it is 2^63 or more, the loop doesn't end after 1000 numbers. Smaller counts and the elements of a
   container are safe.
+- **Erasing nothing can empty what should stay**, in an `inplace_vector`. You are hit if its elements
+  are strings of `std`, vectors or classes with one inside, and if `erase(from, to)` gets the same place
+  twice. Then all elements from there on are empty. Numbers are safe, and so is
+  `erase(remove(...), end())`. Inserting nothing does the same, but only to a class that is empty after
+  a move and has no destructor.
 
 These can stop a program, or give it a wrong answer:
 

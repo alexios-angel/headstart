@@ -8,6 +8,7 @@
 #include <headstart/memory.hpp>
 #include <headstart/span.hpp>
 #include <headstart/type_traits.hpp>
+#include <headstart/vector.hpp>
 
 #include <cstddef>
 #include <iterator>
@@ -49,4 +50,50 @@ CONSTEXPR_20_TEST(inplace_vector, owners_end_with_it) {
     CHECK_EQ(five.use_count(), 2);
   }
   CHECK_EQ(five.use_count(), 1);
+}
+
+namespace {
+/// A number that a move takes away, even a move to itself. Nothing has to end
+/// with it, so the row makes room for several of them at once.
+struct ticket {
+  int number = 0;
+
+  constexpr ticket() = default;
+  constexpr explicit ticket(int value) : number(value) {}
+  constexpr ticket(const ticket &) = default;
+  constexpr ticket(ticket &&other) noexcept : number(other.number) {
+    other.number = 0;
+  }
+  constexpr ticket &operator=(const ticket &) = default;
+  constexpr ticket &operator=(ticket &&other) noexcept {
+    number = other.number;
+    other.number = 0;
+    return *this;
+  }
+  friend constexpr bool operator==(const ticket &a, const ticket &b) {
+    return a.number == b.number;
+  }
+};
+
+/// Erases nothing in front of the first element, and puts nothing there.
+template <class Row> constexpr void stays_as_it_is(const Row &before) {
+  const typename Row::value_type more[1]{};
+  Row row = before;
+  row.erase(row.begin(), row.begin());
+  CHECK(row == before);
+  row = before;
+  row.insert(row.begin(), more, more);
+  CHECK(row == before);
+  row = before;
+  row.insert(row.begin(), 0, more[0]);
+  CHECK(row == before);
+}
+} // namespace
+CONSTEXPR_TEST(inplace_vector, keeps_tickets_if_nothing_changes) {
+  stays_as_it_is(hs::inplace_vector<ticket, 4>{ticket(1), ticket(2)});
+}
+// A vector is empty after a move to itself, too.
+CONSTEXPR_20_TEST(inplace_vector, keeps_vectors_if_nothing_changes) {
+  using numbers = hs::vector<int>;
+  stays_as_it_is(hs::inplace_vector<numbers, 4>{numbers{1}, numbers{2, 3}});
 }
