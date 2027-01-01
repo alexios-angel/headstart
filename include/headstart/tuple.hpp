@@ -44,13 +44,17 @@ constexpr bool less_parts(const tuple_parts<index_sequence<I...>, T...> &a,
 }
 } // namespace detail
 
+// What the parts have to be able to do stands in front of these two and not in
+// the type of their result. Otherwise a lambda that is the first to compare two
+// tuples doesn't find them, in C++17 with Visual Studio.
 template <class... T, class... U,
-          enable_if_t<sizeof...(T) == sizeof...(U), int> = 0>
-[[nodiscard]] constexpr auto operator==([[maybe_unused]] const tuple<T...> &a,
-                                        [[maybe_unused]] const tuple<U...> &b)
-    -> decltype((static_cast<bool>(declval<const T &>() ==
-                                   declval<const U &>()) &&
-                 ... && true)) {
+          enable_if_t<sizeof...(T) == sizeof...(U), int> = 0,
+          class Answer = decltype((static_cast<bool>(declval<const T &>() ==
+                                                     declval<const U &>()) &&
+                                   ... && true))>
+[[nodiscard]] constexpr Answer
+operator==([[maybe_unused]] const tuple<T...> &a,
+           [[maybe_unused]] const tuple<U...> &b) {
   if constexpr (sizeof...(T) == 0) {
     return true;
   } else {
@@ -58,14 +62,15 @@ template <class... T, class... U,
   }
 }
 /// The first parts that differ decide.
-template <class... T, class... U,
-          enable_if_t<sizeof...(T) == sizeof...(U), int> = 0>
-[[nodiscard]] constexpr auto operator<([[maybe_unused]] const tuple<T...> &a,
-                                       [[maybe_unused]] const tuple<U...> &b)
-    -> decltype((
+template <
+    class... T, class... U, enable_if_t<sizeof...(T) == sizeof...(U), int> = 0,
+    class Answer = decltype((
         (static_cast<bool>(declval<const T &>() < declval<const U &>()) &&
          static_cast<bool>(declval<const U &>() < declval<const T &>())) &&
-        ... && true)) {
+        ... && true))>
+[[nodiscard]] constexpr Answer
+operator<([[maybe_unused]] const tuple<T...> &a,
+          [[maybe_unused]] const tuple<U...> &b) {
   if constexpr (sizeof...(T) == 0) {
     return false;
   } else {
