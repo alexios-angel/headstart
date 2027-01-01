@@ -357,22 +357,27 @@ public:
     }                                                                          \
     return static_cast<T __VA_ARGS__>(this->room.value);                       \
   }                                                                            \
+  /* These two don't choose with ?:, out of which Visual Studio moves what a   \
+     function gives. */                                                        \
   /* Calls the function with the value. It has to give an optional. */         \
   template <class F> constexpr auto and_then(F &&f) __VA_ARGS__ {              \
     using result = remove_cvref_t<invoke_result_t<F, T __VA_ARGS__>>;          \
     static_assert(detail::is_optional<result>,                                 \
                   "the function for and_then has to give an optional");        \
-    return this->full                                                          \
-               ? detail::invoke(static_cast<F &&>(f),                          \
-                                static_cast<T __VA_ARGS__>(this->room.value))  \
-               : result();                                                     \
+    if (!this->full) {                                                         \
+      return result();                                                         \
+    }                                                                          \
+    return detail::invoke(static_cast<F &&>(f),                                \
+                          static_cast<T __VA_ARGS__>(this->room.value));       \
   }                                                                            \
   /* Makes an optional of what the function gives for the value. */            \
   template <class F> constexpr auto transform(F &&f) __VA_ARGS__ {             \
     using result = optional<remove_cv_t<invoke_result_t<F, T __VA_ARGS__>>>;   \
-    return this->full ? result(detail::from_call{}, static_cast<F &&>(f),      \
-                               static_cast<T __VA_ARGS__>(this->room.value))   \
-                      : result();                                              \
+    if (!this->full) {                                                         \
+      return result();                                                         \
+    }                                                                          \
+    return result(detail::from_call{}, static_cast<F &&>(f),                   \
+                  static_cast<T __VA_ARGS__>(this->room.value));               \
   }
   HEADSTART_OPTIONAL_ACCESS(&)
   HEADSTART_OPTIONAL_ACCESS(const &)

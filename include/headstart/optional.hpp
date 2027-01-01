@@ -120,14 +120,17 @@ public:
     using result = remove_cvref_t<invoke_result_t<F, T &>>;
     static_assert(detail::is_optional<result>,
                   "the function for and_then has to give an optional");
-    return place_ != nullptr ? detail::invoke(static_cast<F &&>(f), *place_)
-                             : result();
+    if (place_ == nullptr) { // Not with ?:, as in detail/optional.hpp.
+      return result();
+    }
+    return detail::invoke(static_cast<F &&>(f), *place_);
   }
   template <class F> constexpr auto transform(F &&f) const {
     using result = optional<remove_cv_t<invoke_result_t<F, T &>>>;
-    return place_ != nullptr
-               ? result(detail::from_call{}, static_cast<F &&>(f), *place_)
-               : result();
+    if (place_ == nullptr) {
+      return result();
+    }
+    return result(detail::from_call{}, static_cast<F &&>(f), *place_);
   }
   template <class F, enable_if_t<is_invocable_v<F>, int> = 0>
   constexpr optional or_else(F &&f) const {

@@ -242,6 +242,8 @@ public:
     HEADSTART_EXPECT(!this->good, "this expected has no error");               \
     return static_cast<E __VA_ARGS__>(this->room.error);                       \
   }                                                                            \
+  /* The next four don't choose with ?:, out of which Visual Studio moves      \
+     what a function gives. */                                                 \
   /* Calls the function with the value. It has to give an expected. */         \
   template <class F, class G = E,                                              \
             enable_if_t<is_constructible_v<G, G __VA_ARGS__>, int> = 0>        \
@@ -249,11 +251,11 @@ public:
     using result = remove_cvref_t<result_of<F, value_kind __VA_ARGS__>>;       \
     static_assert(detail::is_expected<result>,                                 \
                   "the function for and_then has to give an expected");        \
-    return this->good                                                          \
-               ? call(static_cast<F &&>(f),                                    \
-                      static_cast<value_kind __VA_ARGS__>(this->room.value))   \
-               : result(unexpect,                                              \
-                        static_cast<E __VA_ARGS__>(this->room.error));         \
+    if (!this->good) {                                                         \
+      return result(unexpect, static_cast<E __VA_ARGS__>(this->room.error));   \
+    }                                                                          \
+    return call(static_cast<F &&>(f),                                          \
+                static_cast<value_kind __VA_ARGS__>(this->room.value));        \
   }                                                                            \
   /* Calls the function with the error. It has to give an expected. */         \
   template <class F, class U = value_kind,                                     \
@@ -262,11 +264,12 @@ public:
     using result = remove_cvref_t<invoke_result_t<F, E __VA_ARGS__>>;          \
     static_assert(detail::is_expected<result>,                                 \
                   "the function for or_else has to give an expected");         \
-    return this->good                                                          \
-               ? keep_value<result>(                                           \
-                     static_cast<value_kind __VA_ARGS__>(this->room.value))    \
-               : detail::invoke(static_cast<F &&>(f),                          \
-                                static_cast<E __VA_ARGS__>(this->room.error)); \
+    if (this->good) {                                                          \
+      return keep_value<result>(                                               \
+          static_cast<value_kind __VA_ARGS__>(this->room.value));              \
+    }                                                                          \
+    return detail::invoke(static_cast<F &&>(f),                                \
+                          static_cast<E __VA_ARGS__>(this->room.error));       \
   }                                                                            \
   /* Makes an expected of what the function gives for the value. */            \
   template <class F, class G = E,                                              \
@@ -274,11 +277,12 @@ public:
   constexpr auto transform(F &&f) __VA_ARGS__ {                                \
     using result =                                                             \
         expected<remove_cv_t<result_of<F, value_kind __VA_ARGS__>>, E>;        \
-    return this->good ? make_with<result>(static_cast<F &&>(f),                \
-                                          static_cast<value_kind __VA_ARGS__>( \
-                                              this->room.value))               \
-                      : result(unexpect,                                       \
-                               static_cast<E __VA_ARGS__>(this->room.error));  \
+    if (!this->good) {                                                         \
+      return result(unexpect, static_cast<E __VA_ARGS__>(this->room.error));   \
+    }                                                                          \
+    return make_with<result>(                                                  \
+        static_cast<F &&>(f),                                                  \
+        static_cast<value_kind __VA_ARGS__>(this->room.value));                \
   }                                                                            \
   /* The same for the error. */                                                \
   template <class F, class U = value_kind,                                     \
@@ -286,11 +290,12 @@ public:
   constexpr auto transform_error(F &&f) __VA_ARGS__ {                          \
     using result =                                                             \
         expected<T, remove_cv_t<invoke_result_t<F, E __VA_ARGS__>>>;           \
-    return this->good                                                          \
-               ? keep_value<result>(                                           \
-                     static_cast<value_kind __VA_ARGS__>(this->room.value))    \
-               : result(detail::from_call{}, unexpect, static_cast<F &&>(f),   \
-                        static_cast<E __VA_ARGS__>(this->room.error));         \
+    if (this->good) {                                                          \
+      return keep_value<result>(                                               \
+          static_cast<value_kind __VA_ARGS__>(this->room.value));              \
+    }                                                                          \
+    return result(detail::from_call{}, unexpect, static_cast<F &&>(f),         \
+                  static_cast<E __VA_ARGS__>(this->room.error));               \
   }
   HEADSTART_EXPECTED_ACCESS(&)
   HEADSTART_EXPECTED_ACCESS(const &)
