@@ -34,11 +34,12 @@ constexpr auto ask(const Quick &quick, T... x) {
     return quick(x...);
   }
 }
-/// A function as an object. With -O1, GCC refuses to call one by its address
-/// that has to become a part of its caller.
+/// A function of hs::detail as an object. With -O1, GCC refuses to call one by
+/// its address that has to become a part of its caller. And for the type of the
+/// result, Visual Studio doesn't know which namespaces a test uses.
 #define WAY(...)                                                               \
-  [](const auto &...asked) -> decltype(__VA_ARGS__(asked...)) {                \
-    return __VA_ARGS__(asked...);                                              \
+  [](const auto &...asked) -> decltype(hs::detail::__VA_ARGS__(asked...)) {    \
+    return hs::detail::__VA_ARGS__(asked...);                                  \
   }
 /// Whether a quick number is as close to the exact one as it says.
 inline bool keeps_its_word(const hs::detail::quick_number<double> &quick,
