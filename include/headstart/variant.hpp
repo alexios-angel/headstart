@@ -349,6 +349,8 @@ template <class U, class... T>
 
 // A variant with a smaller index is less, and one without a value is less than
 // all others. Two values of the same type compare as they do by themselves.
+// The values have names, because Visual Studio can't copy an empty one in a
+// constant right out of the function that finds it.
 #define HEADSTART_VARIANT_RELATION(sign)                                       \
   template <class... T>                                                        \
   [[nodiscard]] constexpr auto operator sign(const variant<T...> &a,           \
@@ -361,8 +363,9 @@ template <class U, class... T>
     }                                                                          \
     return detail::at_index<bool, sizeof...(T)>(a.index(), [&](auto at) {      \
       constexpr size_t index = decltype(at)::value;                            \
-      return static_cast<bool>(detail::choice_of<index>(a)                     \
-                                   sign detail::choice_of<index>(b));          \
+      const auto &value_a = detail::choice_of<index>(a);                       \
+      const auto &value_b = detail::choice_of<index>(b);                       \
+      return static_cast<bool>(value_a sign value_b);                          \
     });                                                                        \
   }
 HEADSTART_VARIANT_RELATION(==)
@@ -384,7 +387,9 @@ template <class... T>
   return detail::at_index<order, sizeof...(T)>(
       a.index(), [&](auto at) -> order {
         constexpr size_t index = decltype(at)::value;
-        return detail::choice_of<index>(a) <=> detail::choice_of<index>(b);
+        const auto &value_a = detail::choice_of<index>(a);
+        const auto &value_b = detail::choice_of<index>(b);
+        return value_a <=> value_b;
       });
 }
 #endif
@@ -506,7 +511,8 @@ template <class... T> struct hash_of_variant {
     return detail::at_index<size_t, sizeof...(T)>(v.index(), [&](auto at) {
       constexpr size_t index = decltype(at)::value;
       using type = remove_cv_t<nth_type_t<index, T...>>;
-      return (hash<type>()(detail::choice_of<index>(v)) * 31) + index;
+      const auto &value = detail::choice_of<index>(v);
+      return (hash<type>()(value) * 31) + index;
     });
   }
 };
