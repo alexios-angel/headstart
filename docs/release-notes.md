@@ -29,6 +29,9 @@
 - `>>` of an engine refuses a text with numbers that the engine can't have, and sets `failbit`. In
   0.1.0 it takes them. Then `knuth_b` can read and write far behind its table, and a distribution can
   wait forever for another number than 0.
+- `discrete_distribution` gives no number above `max()` if all weights are 0, and the two piecewise
+  ones don't read behind their points then. `poisson_distribution` and the two binomial ones end if
+  they get NaN. The standard forbids such parameters.
 
 ## 0.1.0
 
