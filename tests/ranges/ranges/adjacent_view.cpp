@@ -29,6 +29,14 @@ CONSTEXPR_TEST(ranges, adjacent_shows_so_many_neighbors) {
   CHECK_EQ((numbers | views::adjacent<9>).size(), 0U);
 }
 
+/// A distance can't say how far it is from the end of this row to its
+/// beginning.
+CONSTEXPR_TEST(ranges, adjacent_goes_back_from_the_end_of_a_long_row) {
+  const auto pairs = views::iota(0ULL, ~0ULL) | views::pairwise;
+  CHECK_EQ(hs::get<0>(pairs.back()), ~0ULL - 2);
+  CHECK_EQ(hs::get<1>(pairs.back()), ~0ULL - 1);
+}
+
 CONSTEXPR_TEST(ranges, adjacent_takes_ranges_of_each_kind) {
   int numbers[] = {1, 2, 3};
   constexpr int pairs[] = {0, 0, 12, 1223};
