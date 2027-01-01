@@ -2,6 +2,8 @@
 #include "say.hpp"
 #include <headstart/array.hpp>
 #include <headstart/optional.hpp>
+#include <headstart/queue.hpp>
+#include <headstart/stack.hpp>
 #include <headstart/tuple.hpp>
 #include <headstart/type_traits.hpp>
 #include <headstart/utility.hpp>
@@ -128,6 +130,7 @@ TEST(format, ranges_without_a_formatter) {
   static_assert(!has_formatter<hs::optional<int>>);
   static_assert(!has_formatter<hs::vector<unknown>>);
   static_assert(!has_formatter<hs::pair<int, unknown>>);
+  static_assert(!has_formatter<hs::stack<unknown>>);
   static_assert(!has_formatter<hs::vector<int>, char16_t>);
   // wchar_t doesn't go into a text of char, and no text of char into one of
   // wchar_t. Single letters do.
@@ -138,4 +141,20 @@ TEST(format, ranges_without_a_formatter) {
   static_assert(has_formatter<hs::vector<char>, wchar_t>);
   static_assert(is_range_of_int<hs::array<int, 2>> && is_range_of_int<int[2]>);
   static_assert(!is_range_of_int<hs::array<long, 2>> && !is_range_of_int<int>);
+}
+
+CONSTEXPR_20_TEST(format, write_stacks_and_queues) {
+  hs::stack<int> pile;
+  hs::queue<char> line;
+  hs::priority_queue<int> sorted;
+  for (const int i : {1, 3, 2}) {
+    pile.push(i);
+    line.push(static_cast<char>('a' + i));
+    sorted.push(i);
+  }
+  CHECK_EQ(say::with("{} {:n} {::02}", pile, pile, pile),
+           "[1, 3, 2] 1, 3, 2 [01, 03, 02]");
+  CHECK_EQ(say::with("{} {:s}", line, line), "['b', 'd', 'c'] bdc");
+  CHECK_EQ(say::with("{}", sorted), "[3, 1, 2]");
+  CHECK_EQ(say::wide(L"{:_>11}", pile), L"__[1, 3, 2]");
 }

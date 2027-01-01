@@ -18,6 +18,9 @@ inline namespace HEADSTART_ABI {
 template <class First, class Second> struct pair;
 template <class... T> class tuple;
 template <class T> class optional;
+template <class T, class Container> class stack;
+template <class T, class Container> class queue;
+template <class T, class Container, class Compare> class priority_queue;
 
 namespace detail {
 
@@ -427,6 +430,28 @@ template <class R, class Char>
 class range_writer<R, Char, range_format::debug_string>
     : public letters_writer<R, Char, true> {};
 
+/// The formatter of a stack or a queue. It writes the container in it.
+template <class Adaptor, class Container, class Char,
+          bool = is_formattable<Container, Char>>
+class adaptor_writer : public no_formatter {};
+template <class Adaptor, class Container, class Char>
+class adaptor_writer<Adaptor, Container, Char, true>
+    : public range_writer<Container, Char, range_format::sequence> {
+  using base = range_writer<Container, Char, range_format::sequence>;
+  using read = read_range<Container, Char>;
+  struct reach : Adaptor {
+    static constexpr auto container() noexcept { return &reach::c; }
+  };
+
+public:
+  template <class Out>
+  constexpr Out
+  format(conditional_t<is_same_v<read, Container>, Adaptor, const Adaptor> &all,
+         basic_format_context<Out, Char> &to) const {
+    return base::format(all.*reach::container(), to);
+  }
+};
+
 namespace named_get {
 // C++17 reads get<N>(x) as a call only where it knows a template of that name.
 template <size_t> void get() = delete;
@@ -504,6 +529,16 @@ struct formatter<pair<T, U>, Char>
 template <class Char, class... T>
 struct formatter<tuple<T...>, Char>
     : detail::formatter_of_parts<Char, tuple<T...>, T...> {};
+template <class Char, class T, class Container>
+struct formatter<stack<T, Container>, Char>
+    : detail::adaptor_writer<stack<T, Container>, Container, Char> {};
+template <class Char, class T, class Container>
+struct formatter<queue<T, Container>, Char>
+    : detail::adaptor_writer<queue<T, Container>, Container, Char> {};
+template <class Char, class T, class Container, class Compare>
+struct formatter<priority_queue<T, Container, Compare>, Char>
+    : detail::adaptor_writer<priority_queue<T, Container, Compare>, Container,
+                             Char> {};
 
 } // namespace HEADSTART_ABI
 } // namespace headstart
