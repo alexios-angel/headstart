@@ -321,8 +321,8 @@ public:
       stop_token &&token,
       Initializer
           &&init) noexcept(is_nothrow_constructible_v<CallbackFn, Initializer>)
-      : stop_entry{run_one}, function_(static_cast<Initializer &&>(init)),
-        token_(static_cast<stop_token &&>(token)) {
+      : stop_entry{run_one}, function_(static_cast<Initializer &&>(init)) {
+    token_.swap(token);
     detail::stop_state *const state = token_.owner_.get();
     if (state != nullptr && !state->add(*this)) {
       token_ = stop_token(); // So the destructor has nothing to wait for.
@@ -344,8 +344,10 @@ private:
         static_cast<stop_callback *>(entry)->function_)();
   }
 
-  HEADSTART_NO_UNIQUE_ADDRESS CallbackFn function_;
+  // Behind an empty member, Visual Studio 2022 would put the token over the
+  // entry of the list.
   stop_token token_;
+  HEADSTART_NO_UNIQUE_ADDRESS CallbackFn function_;
 };
 template <class CallbackFn>
 stop_callback(stop_token, CallbackFn) -> stop_callback<CallbackFn>;
