@@ -37,7 +37,7 @@ constexpr bool is_alone() noexcept {
 
 /// One user more.
 constexpr void count_up(int &users) noexcept {
-  if (detail::is_alone()) {
+  if (__builtin_is_constant_evaluated() || detail::is_alone()) {
     ++users;
     return;
   }
@@ -45,7 +45,7 @@ constexpr void count_up(int &users) noexcept {
 }
 /// One user less. Gives the number that is left.
 constexpr int count_down(int &users) noexcept {
-  if (detail::is_alone()) {
+  if (__builtin_is_constant_evaluated() || detail::is_alone()) {
     return --users;
   }
   return __atomic_sub_fetch(&users, 1, __ATOMIC_ACQ_REL);
@@ -57,10 +57,17 @@ constexpr int count_of(const int &users) noexcept {
   }
   return __atomic_load_n(&users, __ATOMIC_RELAXED);
 }
+/// Whether there is one user. Then everything that the others did is over.
+constexpr bool is_only_one(const int &users) noexcept {
+  if (__builtin_is_constant_evaluated()) {
+    return users == 1;
+  }
+  return __atomic_load_n(&users, __ATOMIC_ACQUIRE) == 1;
+}
 /// One user more, but only if there is one already.
 constexpr bool count_up_if_used(int &users) noexcept {
   int seen = detail::count_of(users);
-  if (detail::is_alone()) {
+  if (__builtin_is_constant_evaluated() || detail::is_alone()) {
     users += seen != 0 ? 1 : 0;
     return seen != 0;
   }

@@ -26,7 +26,8 @@ class shared_count;
 /// functions, because Visual Studio can't end an object in one of its own
 /// virtual functions in a constant.
 struct count_ways {
-  void (*end_object)(shared_count &) noexcept;
+  /// Ends the count as well if nobody watches it.
+  void (*end_object)(shared_count &, bool is_watched) noexcept;
   void (*end_count)(shared_count &) noexcept;
   /// The mark of the deleter's type, if there is a deleter.
   const char *deleter;
@@ -46,8 +47,13 @@ public:
   }
   HEADSTART_CONSTEXPR20 void remove_owner() noexcept {
     if (detail::count_down(owners_) == 0) {
-      ways_->end_object(*this);
-      remove_watcher();
+      // All owners together count as one who watches. If nobody else does, then
+      // nobody can begin to, and the count ends in the same call.
+      const bool is_watched = !detail::is_only_one(watchers_);
+      ways_->end_object(*this, is_watched);
+      if (is_watched) {
+        remove_watcher();
+      }
     }
   }
   HEADSTART_CONSTEXPR20 void add_watcher() noexcept {
@@ -154,9 +160,13 @@ public:
       : count_with_deleter<D>(ways, deleter), object_(object), alloc_(alloc) {}
 
 private:
-  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count) noexcept {
+  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count,
+                                               bool is_watched) noexcept {
     auto &self = static_cast<count_beside &>(count);
     self.deleter()(self.object_);
+    if (!is_watched) {
+      detail::end_count_with(&self, self.alloc_);
+    }
   }
   static HEADSTART_CONSTEXPR20 void end_count(shared_count &count) noexcept {
     auto &self = static_cast<count_beside &>(count);
@@ -253,10 +263,14 @@ public:
   }
 
 private:
-  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count) noexcept {
+  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count,
+                                               bool is_watched) noexcept {
     auto &self = static_cast<count_around &>(count);
     auto maker = detail::maker_from<Maker>(self.alloc_);
     allocator_traits<Maker>::destroy(maker, self.object());
+    if (!is_watched) {
+      detail::end_count_with(&self, self.alloc_);
+    }
   }
   static HEADSTART_CONSTEXPR20 void end_count(shared_count &count) noexcept {
     auto &self = static_cast<count_around &>(count);
@@ -336,10 +350,16 @@ public:
   }
 
 private:
-  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count) noexcept {
+  static HEADSTART_CONSTEXPR20 void end_object(shared_count &count,
+                                               bool is_watched) noexcept {
     auto &self = static_cast<count_of_row &>(count);
     auto maker = detail::maker_from<Maker>(self.alloc_);
-    made_row<Maker, T> made{maker, self.first_, self.count_};
+    {
+      made_row<Maker, T> made{maker, self.first_, self.count_};
+    }
+    if (!is_watched) {
+      end_count(count);
+    }
   }
   static HEADSTART_CONSTEXPR20 void end_count(shared_count &count) noexcept {
     auto &self = static_cast<count_of_row &>(count);
