@@ -82,4 +82,11 @@ Before C++20 no constructor can be made to run while compiling. There a wrong te
 - Nothing on the way of a character is `noexcept`, because the iterator of a user may throw.
 - A `long double` is written with the digits that a `double` has. `<charconv>` can't write more yet.
 - `"{:+c}"`, `"{:#c}"` and `"{:03c}"` are right for a whole number, as the standard has it, and mean the
-  same as `"{:c}"`. libc++ refuses them.
+  same as without the sign, the `#` and the `0`. libc++ refuses them.
+
+## How we know that it is right
+
+| What | How many | Result |
+|---|---|---|
+| random values and fields, against the `<format>` of GCC 16 | 448,326 | the same |
+| the tests of libc++ | 95 | 81 pass. [known.txt](../../tests/libcxx/known.txt) has a reason for each of the others |

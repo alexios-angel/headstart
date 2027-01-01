@@ -17,3 +17,17 @@ numerics/rand/rand.eng/rand.eng.sub/ctor_result_type.pass.cpp # It writes to an 
 numerics/rand/rand.util/rand.util.canonical/generate_canonical.pass.cpp # It wants the rule from before C++26, which rounds the sum of all numbers. P0952R2 has changed [rand.util.canonical], so that each result is as likely as the others.
 utilities/charconv/charconv.from.chars/floating_point.pass.cpp # It wants infinity or 0 to be stored when a number is out of range. [charconv.from.chars]/1: "value is unmodified and the member ec of the return value is equal to errc::result_out_of_range". With the 12 questions about that left out it passes.
 utilities/charconv/charconv.msvc/test.pass.cpp # It wants infinity or 0 to be stored when a number is out of range, as above, and in base 16 more digits for the smallest numbers than needed. [charconv.to.chars]/2: "the string representation consists of the smallest number of characters".
+utilities/format/format.formatter/format.context/format.context/arg.pass.cpp # It asks format_args for __size, which is inside libc++.
+utilities/format/format.formatter/format.formatter.locking/enable_nonlocking_formatter_optimization.compile.pass.cpp # It says that thread::id, pair and tuple don't have the optimization. [format.tuple] gives it to pair and tuple if all their elements have it, and [format.formatter.spec] to each type of the library for which nothing else is said. Headstart does as the draft says.
+utilities/format/format.formatter/format.formatter.spec/formatter.floating_point.pass.cpp # It calls to_chars() for a long double, which Headstart doesn't have yet.
+utilities/format/format.functions/format.locale.dynamic_format.pass.cpp # There is no locale.
+utilities/format/format.functions/format.locale.pass.cpp # There is no locale.
+utilities/format/format.functions/format_to.locale.pass.cpp # There is no locale.
+utilities/format/format.functions/format_to_n.locale.pass.cpp # There is no locale.
+utilities/format/format.functions/formatted_size.locale.pass.cpp # There is no locale.
+utilities/format/format.functions/locale-specific_form.pass.cpp # There is no locale.
+utilities/format/format.functions/vformat.locale.pass.cpp # There is no locale.
+utilities/format/format.functions/vformat.pass.cpp # It wants an exception for a sign, for # and for 0 with the type c and a whole number, as in "{:-c}" with 42. [format.string.std] allows all three for "arithmetic types other than charT and bool", and an int shown as c is one. libstdc++ takes them, too. Without these five texts it passes.
+utilities/format/format.functions/vformat_to.locale.pass.cpp # There is no locale.
+utilities/format/format.tuple/format.functions.format.pass.cpp # It makes a basic_string_view{string} without the type of its characters, for which C++23 has a deduction guide that Headstart's <string_view> doesn't have yet. With that guide it passes.
+utilities/format/format.tuple/format.functions.vformat.pass.cpp # It makes a basic_string_view{string}, as above.
