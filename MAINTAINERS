@@ -443,5 +443,6 @@ FORMAT
 M:	Alexios Angel
 S:	Growing
 F:	include/headstart/detail/format_*.hpp
+F:	include/headstart/detail/text_sink.hpp
 F:	include/headstart/detail/unicode_tables.hpp
 T:	tests/text/format
