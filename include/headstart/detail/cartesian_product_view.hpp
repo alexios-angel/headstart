@@ -2,6 +2,7 @@
 #define HEADSTART_DETAIL_CARTESIAN_PRODUCT_VIEW_HPP
 
 #include "all_view.hpp"
+#include "arithmetic.hpp"
 #include "range_packs.hpp"
 #include "range_steps.hpp"
 #include "sentinels.hpp"
@@ -148,6 +149,8 @@ class cartesian_product_view<First, V...>::iterator
       detail_product::find_strength<first, detail::maybe_const<Const, V>...>();
   using distance =
       detail_product::distance<first, detail::maybe_const<Const, V>...>;
+  // A row of numbers can have more of them than a distance can say.
+  using number = detail::unsigned_of<distance>;
 
   parent *parent_ = nullptr;
   all_places places_ = all_places();
@@ -167,8 +170,8 @@ class cartesian_product_view<First, V...>::iterator
   template <size_t I> constexpr auto &base() const noexcept {
     return headstart::get<I>(parent_->bases_);
   }
-  template <size_t I> constexpr distance size() const {
-    return static_cast<distance>(ranges::size(base<I>()));
+  template <size_t I> constexpr number size() const {
+    return static_cast<number>(ranges::size(base<I>()));
   }
   template <size_t... I>
   constexpr bool is_over(index_sequence<I...> /*some*/) const {
@@ -217,12 +220,23 @@ class cartesian_product_view<First, V...>::iterator
     if constexpr (I == 0) {
       at += static_cast<step>(n);
     } else if (n != 0) {
-      const auto begin = ranges::begin(base<I>());
-      const distance there = static_cast<distance>(at - begin) + n;
-      const distance rest = there % size<I>();
-      const distance round = rest < 0 ? rest + size<I>() : rest;
-      at = begin + static_cast<step>(round);
-      jump<I - 1>((there - round) / size<I>());
+      const bool is_back = n < 0;
+      const auto turned = [is_back](number steps) {
+        return is_back ? number(0) - steps : steps;
+      };
+      const number way = turned(static_cast<number>(n));
+      const number all = size<I>();
+      const auto there = static_cast<number>(at - ranges::begin(base<I>()));
+      const number left = is_back ? there : all - there - 1;
+      number rounds = way / all;
+      number rest = way % all;
+      if (rest > left) {
+        // One more round, and back from there by what was too much.
+        rest = rest - all;
+        ++rounds;
+      }
+      at += static_cast<step>(turned(rest));
+      jump<I - 1>(static_cast<distance>(turned(rounds)));
     }
   }
   /// -1 if this place comes before another one, 1 if it comes behind it, and 0
@@ -246,7 +260,7 @@ class cartesian_product_view<First, V...>::iterator
   template <size_t... I>
   constexpr distance measure(distance n, const all_places &from,
                              index_sequence<I...> /*others*/) const {
-    ((n = (n * size<I + 1>()) +
+    ((n = (n * static_cast<distance>(size<I + 1>())) +
           static_cast<distance>(headstart::get<I + 1>(places_) -
                                 headstart::get<I + 1>(from))),
      ...);

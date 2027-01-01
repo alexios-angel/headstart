@@ -37,6 +37,12 @@ the new headers and compile your whole program again. Your own code can stay as 
   `ends_with` begins to read in front of `ids`, at a place that `count` chooses, and the program most
   likely ends there. The other two read behind the end of `ids` if all of them are the same. Nothing is
   written. Until you update, refuse a `count` of 2^63 or more.
+- **`views::cartesian_product` can step outside of its first range.** You are hit if a range behind it is
+  such a row, as in `views::cartesian_product(names, views::iota(0ULL, count))` with a `count` that comes
+  from outside. A loop is right. But with the largest `count`, `begin() + 1`, `[1]` and `views::drop(1)`
+  go back in `names` instead of on in the numbers. Then a program reads in front of it, or writes there.
+  With a `count` a little below 2^64 it takes longer steps. Until you update, refuse a `count` of 2^63 or
+  more.
 
 ## 0.1.1
 

@@ -6,6 +6,7 @@
 #include "like_std.hpp"
 
 #include <headstart/compare.hpp>
+#include <headstart/limits.hpp>
 #include <headstart/ranges.hpp>
 #include <headstart/utility.hpp>
 
@@ -112,6 +113,30 @@ CONSTEXPR_TEST(ranges, cartesian_product_jumps) {
       CHECK_EQ(it == product.begin() + from, to == from);
     }
   }
+}
+
+// The second range has more elements than a distance can say. The steps in it
+// must not go back in the first one.
+CONSTEXPR_TEST(ranges, cartesian_product_jumps_in_a_long_row) {
+  constexpr unsigned long long many = ~0ULL;
+  constexpr long long far = hs::numeric_limits<long long>::max();
+  const int table[] = {10, 20, 30};
+  const auto all = views::cartesian_product(table, views::iota(0ULL, many));
+  const auto is_at = [](auto at, int a, unsigned long long b) {
+    return hs::get<0>(*at) == a && hs::get<1>(*at) == b;
+  };
+  const auto begin = all.begin();
+  CHECK(is_at(begin + 1, 10, 1));
+  CHECK(is_at(begin + 5 - 3, 10, 2));
+  CHECK_EQ(hs::get<1>(all[7]), 7U);
+  const auto middle = begin + far + 1;
+  CHECK(is_at(middle, 10, 1ULL << 63U));
+  const auto next = middle + far;
+  CHECK(is_at(next, 20, 0));
+  CHECK(is_at(next - 1, 10, many - 1));
+  CHECK(is_at(next + 3 - 5, 10, many - 2));
+  CHECK(is_at(next - 2 + 5, 20, 3));
+  CHECK(next + 3 - far - far - 4 == begin);
 }
 
 // These two ranges have 2^80 combinations, and a distance has only 64 bits.
