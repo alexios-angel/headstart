@@ -102,6 +102,41 @@ template <class C> HEADSTART_CONSTEXPR20 long long digits(const C &all) {
   }
 }
 
+/// Calls the functions of a container for the second one of an array. Visual
+/// Studio can't cast from a base class to such an object in a constant, so the
+/// layers of a container have to do without that.
+template <class C>
+HEADSTART_CONSTEXPR20 void changes_as_the_second(const C & /*none*/) {
+  C both[2];
+  C &one = both[1];
+  CHECK(one.empty());
+  one.insert(element<C>(5));
+  one.emplace_hint(one.begin(), element<C>(1));
+  one.insert({element<C>(3), element<C>(9), element<C>(8)});
+  CHECK_EQ(digits(one), 13589);
+  CHECK(one.contains(8));
+  CHECK_EQ(one.erase(9), 1U);
+  one.erase(one.find(8));
+  CHECK_EQ(one.count(8), 0U);
+  CHECK(one.equal_range(3).first == one.find(3));
+  CHECK(one.cbegin() != one.cend());
+  CHECK(one.max_size() > 1000U);
+
+  both[0] = one;
+  CHECK(one == both[0]);
+  one = {element<C>(7)};
+  CHECK(one != both[0]);
+  one.swap(both[0]);
+  CHECK_EQ(digits(one), 135);
+  one = both[0];
+  CHECK_EQ(digits(one), 7);
+  one.clear();
+  one = static_cast<C &&>(both[0]);
+  CHECK_EQ(digits(one), 7);
+  CHECK_EQ(erase_if(one, [](const auto &) { return true; }), 1U);
+  CHECK(one.empty());
+}
+
 /// Checks a type that the compiler has found.
 template <class Expected, class T> constexpr void is_a(const T & /*value*/) {
   static_assert(headstart::is_same_v<T, Expected>);

@@ -173,7 +173,6 @@ template <class Base> class flat_pairs : public flat_functions<Base> {
 
 public:
   using layers::layers;
-  using layers::operator=;
   using typename layers::iterator;
   using typename layers::key_compare;
   using typename layers::key_type;
@@ -309,11 +308,16 @@ class flat_map
 
 public:
   using layers::layers;
-  using layers::operator=;
   flat_map() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_map{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_map(std::initializer_list<pair<Key, T>> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 flat_map &
+  operator=(std::initializer_list<pair<Key, T>> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
 };
 
 template <class Keys, class Values, class... Rest,
@@ -387,11 +391,16 @@ class flat_multimap
 
 public:
   using layers::layers;
-  using layers::operator=;
   flat_multimap() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_multimap{a, b}` has no type.
   HEADSTART_CONSTEXPR20
   flat_multimap(std::initializer_list<pair<Key, T>> values) : layers(values) {}
+  HEADSTART_CONSTEXPR20 flat_multimap &
+  operator=(std::initializer_list<pair<Key, T>> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
 };
 
 template <class Keys, class Values, class... Rest,

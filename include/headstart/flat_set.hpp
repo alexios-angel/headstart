@@ -97,7 +97,6 @@ template <class Base> class flat_keys : public flat_functions<Base> {
 
 public:
   using layers::layers;
-  using layers::operator=;
   using typename layers::key_compare;
   using container_type = decltype(rows::keys);
 
@@ -161,11 +160,15 @@ class flat_set
 
 public:
   using layers::layers;
-  using layers::operator=;
   flat_set() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_set{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_set(std::initializer_list<Key> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 flat_set &operator=(std::initializer_list<Key> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
 };
 
 template <class Keys, class... Rest,
@@ -220,11 +223,16 @@ class flat_multiset
 
 public:
   using layers::layers;
-  using layers::operator=;
   flat_multiset() noexcept(layers::begins_quietly()) = default;
   // GCC 10 to 12 want it here, or `flat_multiset{a, b}` has no type.
   HEADSTART_CONSTEXPR20 flat_multiset(std::initializer_list<Key> values)
       : layers(values) {}
+  HEADSTART_CONSTEXPR20 flat_multiset &
+  operator=(std::initializer_list<Key> values) {
+    this->clear();
+    this->insert(values);
+    return *this;
+  }
 };
 
 template <class Keys, class... Rest,

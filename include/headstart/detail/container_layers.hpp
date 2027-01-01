@@ -29,18 +29,22 @@
 /// There are so few because a constant walks through all of them whenever it
 /// looks at a member of the lowest class.
 ///
-/// On top is the container. It alone has constructors, a destructor and `=`: in
-/// a constant each of them is a call for each layer that has one. So if one of
-/// them throws, its destructor is the only one that runs, and only when there
-/// is something to give back. `Base` has the names of its types, begin(),
-/// end(), size() and clear(), and a constructor for an allocator. It has for
-/// these layers:
+/// On top is the container. The layers have no constructor, destructor and `=`,
+/// because in a constant each of them is one more call. So if a constructor of
+/// the container throws, its destructor is the only one that runs, and only if
+/// there is something to give back.
+///
+/// `Base` has the names of its types, begin(), end(), size() and clear(), and a
+/// constructor for an allocator. It has for these layers:
 ///
 ///     alloc_                 its allocator
 ///     give_back()            ends all elements and gives the memory back
 ///     swap_elements(other)   exchanges everything but the allocators
 ///     copy_elements(other)   becomes equal to another one
 ///     move_elements(other)   the same, and moves from each element
+///
+/// A flat container has its elements in other containers. It needs none of
+/// these, and brings a swap() and a max_size() of its own.
 ///
 /// So a layer only calls what is below it. A base that casts itself to the
 /// container would be shorter, but Visual Studio refuses that cast in a

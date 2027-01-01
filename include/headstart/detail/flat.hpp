@@ -2,7 +2,7 @@
 #define HEADSTART_DETAIL_FLAT_HPP
 
 #include "bounds.hpp"
-#include "container.hpp"
+#include "container_layers.hpp"
 #include "from_range.hpp"
 #include "keyed_functions.hpp"
 #include "operations.hpp"
@@ -107,13 +107,7 @@ constexpr void move_forward(Row &row, ptrdiff_t from, ptrdiff_t to) {
 /// If a function fails, the elements are as before when only one was to be
 /// added to a vector or a deque, and moves can't fail. Otherwise there are none
 /// afterwards, as the standard allows, because nobody knows their order.
-template <class Self, class Rows, class Less, class Many>
-class flat : public reversible_container<Self, typename Rows::value_type, void,
-                                         typename Rows::iterator,
-                                         typename Rows::const_iterator> {
-  using layers = reversible_container<Self, typename Rows::value_type, void,
-                                      typename Rows::iterator,
-                                      typename Rows::const_iterator>;
+template <class Rows, class Less, class Many> class flat_elements {
   template <class> friend class order_guard;
 
   /// Where an element with some key is, or where it belongs.
@@ -128,7 +122,7 @@ class flat : public reversible_container<Self, typename Rows::value_type, void,
                 "no addresses");
 
 public:
-  using typename layers::value_type;
+  using value_type = typename Rows::value_type;
   using key_type = typename Rows::key_type;
 
 protected:
@@ -154,10 +148,16 @@ protected:
   static constexpr bool fits =
       sizeof...(A) < 2 && (Rows::template takes<A> && ...);
   template <class... A> using if_fits = enable_if_t<fits<A...>, int>;
+  /// Keeps a function out that needs a U of these arguments if there can't be
+  /// one.
+  template <class U, class... Args>
+  using if_makes = enable_if_t<is_constructible_v<U, Args...>, int>;
 
 public:
-  using typename layers::const_iterator;
-  using typename layers::iterator;
+  using iterator = typename Rows::iterator;
+  using const_iterator = typename Rows::const_iterator;
+  using reverse_iterator = headstart::reverse_iterator<iterator>;
+  using const_reverse_iterator = headstart::reverse_iterator<const_iterator>;
   using reference = typename Rows::reference;
   using const_reference = typename Rows::const_reference;
   using size_type = typename Rows::size_type;
@@ -167,120 +167,63 @@ public:
       conditional_t<is_set, Less, pair_compare<const_reference, Less>>;
 
   template <class R = Rows, if_begin<R, Less> = 0>
-  HEADSTART_CONSTEXPR20 flat() noexcept(begins_quietly()) : rows_(), less_() {}
-  explicit HEADSTART_CONSTEXPR20 flat(const Less &less)
+  HEADSTART_CONSTEXPR20 flat_elements() noexcept(begins_quietly())
+      : rows_(), less_() {}
+  HEADSTART_CONSTEXPR20 flat_elements(const Less &less)
       : rows_(), less_(less) {}
-  template <class A, if_fits<A> = 0>
-  explicit HEADSTART_CONSTEXPR20 flat(const A &alloc)
-      : rows_(Rows::none(alloc)), less_() {}
-  template <class A, if_fits<A> = 0>
-  HEADSTART_CONSTEXPR20 flat(const Less &less, const A &alloc)
+  template <class A>
+  HEADSTART_CONSTEXPR20 flat_elements(const Less &less, const A &alloc)
       : rows_(Rows::none(alloc)), less_(less) {}
-  /// Copies of the elements from the first to the last, in any order.
-  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(From first, From last, const Less &less,
-                             const A &...alloc)
-      : flat(less, alloc...) {
-    add_from(first, last);
+  /// Takes the containers themselves.
+  HEADSTART_CONSTEXPR20 flat_elements(Rows &&from, const Less &less,
+                                      bool is_sorted)
+      : rows_(static_cast<Rows &&>(from)), less_(less) {
+    if (!is_sorted) {
+      settle(0);
+    }
   }
-  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(From first, From last, const A &...alloc)
-      : flat(first, last, Less(), alloc...) {}
-  /// The same for elements that are sorted. Nothing is compared then.
-  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(in_order /*tag*/, From first, From last,
-                             const Less &less, const A &...alloc)
-      : flat(less, alloc...) {
-    rows_.append(first, last);
-  }
-  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(in_order tag, From first, From last,
-                             const A &...alloc)
-      : flat(tag, first, last, Less(), alloc...) {}
-  /// Copies of the elements of a range.
-  template <class Range, class... A, if_range_of<Range, value_type> = 0,
-            if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(from_range_t /*tag*/, Range &&range,
-                             const Less &less, const A &...alloc)
-      : flat(less, alloc...) {
-    add_from(headstart::begin(range), headstart::end(range));
-  }
-  template <class Range, class... A, if_range_of<Range, value_type> = 0,
-            if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(from_range_t tag, Range &&range, const A &...alloc)
-      : flat(tag, static_cast<Range &&>(range), Less(), alloc...) {}
-  // `{1, 2, 3}` finds no constructor with a list and a pack.
-  HEADSTART_CONSTEXPR20 flat(std::initializer_list<value_type> values,
-                             const Less &less = Less())
-      : flat(values.begin(), values.end(), less) {}
-  template <class A, if_fits<A> = 0>
-  HEADSTART_CONSTEXPR20 flat(std::initializer_list<value_type> values,
-                             const Less &less, const A &alloc)
-      : flat(values.begin(), values.end(), less, alloc) {}
-  template <class A, if_fits<A> = 0>
-  HEADSTART_CONSTEXPR20 flat(std::initializer_list<value_type> values,
-                             const A &alloc)
-      : flat(values.begin(), values.end(), Less(), alloc) {}
-  template <class... A, if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(in_order tag,
-                             std::initializer_list<value_type> values,
-                             const Less &less, const A &...alloc)
-      : flat(tag, values.begin(), values.end(), less, alloc...) {}
-  template <class... A, if_fits<A...> = 0>
-  HEADSTART_CONSTEXPR20 flat(in_order tag,
-                             std::initializer_list<value_type> values,
-                             const A &...alloc)
-      : flat(tag, values.begin(), values.end(), Less(), alloc...) {}
-
-  flat(const flat &) = default;
-  template <class A, if_fits<A> = 0>
-  HEADSTART_CONSTEXPR20 flat(const flat &other, const A &alloc)
+  flat_elements(const flat_elements &) = default;
+  template <class A>
+  HEADSTART_CONSTEXPR20 flat_elements(const flat_elements &other,
+                                      const A &alloc)
       : rows_(Rows::made_of(other.rows_, alloc)), less_(other.less_) {}
-  /// The other container is empty afterwards.
-  HEADSTART_CONSTEXPR20
-  flat(flat &&other) noexcept(is_nothrow_constructible_v<Rows, Rows> &&
-                              is_nothrow_constructible_v<Less, const Less &>)
+  /// The other one is empty afterwards.
+  HEADSTART_CONSTEXPR20 flat_elements(flat_elements &&other) noexcept(
+      is_nothrow_constructible_v<Rows, Rows> &&
+      is_nothrow_constructible_v<Less, const Less &>)
       : rows_(take_rows(other)), less_(other.less_) {}
-  template <class A, if_fits<A> = 0>
-  HEADSTART_CONSTEXPR20 flat(flat &&other, const A &alloc)
+  template <class A>
+  HEADSTART_CONSTEXPR20 flat_elements(flat_elements &&other, const A &alloc)
       : rows_(take_rows(other, alloc)), less_(other.less_) {}
-  ~flat() = default;
+  ~flat_elements() = default;
 
-  HEADSTART_CONSTEXPR20 flat &operator=(const flat &other) {
-    order_guard<flat> guard(*this);
+  HEADSTART_CONSTEXPR20 flat_elements &operator=(const flat_elements &other) {
+    order_guard<flat_elements> guard(*this);
     rows_ = other.rows_;
     less_ = other.less_;
     guard.leave();
     return *this;
   }
-  HEADSTART_CONSTEXPR20 flat &operator=(flat &&other) noexcept(
+  HEADSTART_CONSTEXPR20 flat_elements &
+  operator=(flat_elements &&other) noexcept(
       detail::assigns_quietly<Rows &, Rows> &&
       detail::assigns_quietly<Less &, const Less &>) {
-    const order_guard<flat> emptied(other);
-    order_guard<flat> guard(*this);
+    const order_guard<flat_elements> emptied(other);
+    order_guard<flat_elements> guard(*this);
     rows_ = static_cast<Rows &&>(other.rows_);
     less_ = other.less_;
     guard.leave();
     return *this;
   }
-  HEADSTART_CONSTEXPR20 Self &
-  operator=(std::initializer_list<value_type> values) {
-    clear();
-    add_from(values.begin(), values.end());
-    return this->self();
-  }
-  HEADSTART_CONSTEXPR20 void swap(Self &other) noexcept(swaps_quietly()) {
-    order_guard<flat> guard(*this);
-    order_guard<flat> other_guard(other);
+  HEADSTART_CONSTEXPR20 void
+  swap_elements(flat_elements &other) noexcept(swaps_quietly()) {
+    order_guard<flat_elements> guard(*this);
+    order_guard<flat_elements> other_guard(other);
     rows_.each([](auto &a, auto &b) { detail::swap_values(a, b); },
                other.rows_);
     detail::swap_values(less_, other.less_);
     guard.leave();
     other_guard.leave();
-  }
-  friend HEADSTART_CONSTEXPR20 void swap(Self &a,
-                                         Self &b) noexcept(swaps_quietly()) {
-    a.swap(b);
   }
 
   [[nodiscard]] HEADSTART_CONSTEXPR20 iterator begin() noexcept {
@@ -298,10 +241,6 @@ public:
   /// How many elements there are.
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_type size() const noexcept {
     return rows_.keys.size();
-  }
-  /// How many elements the containers could hold.
-  [[nodiscard]] HEADSTART_CONSTEXPR20 size_type max_size() const noexcept {
-    return rows_.max_size();
   }
   /// Takes all elements away.
   HEADSTART_CONSTEXPR20 void clear() noexcept {
@@ -347,26 +286,19 @@ public:
   }
 
 protected:
-  /// For the constructors that take the containers themselves.
-  HEADSTART_CONSTEXPR20 flat(Rows &&from, const Less &less, bool is_sorted)
-      : rows_(static_cast<Rows &&>(from)), less_(less) {
-    if (!is_sorted) {
-      settle(0);
-    }
-  }
   [[nodiscard]] constexpr const Rows &get_rows() const noexcept {
     return rows_;
   }
   /// The rows of another container, which has none afterwards.
   template <class... A>
-  [[nodiscard]] static HEADSTART_CONSTEXPR20 Rows take_rows(flat &other,
-                                                            const A &...alloc) {
-    const order_guard<flat> emptied(other);
+  [[nodiscard]] static HEADSTART_CONSTEXPR20 Rows
+  take_rows(flat_elements &other, const A &...alloc) {
+    const order_guard<flat_elements> emptied(other);
     return Rows::made_of(static_cast<Rows &&>(other.rows_), alloc...);
   }
   /// Takes these in place of the old ones. They have to be sorted.
   HEADSTART_CONSTEXPR20 void set_rows(Rows &&sorted) {
-    order_guard<flat> guard(*this);
+    order_guard<flat_elements> guard(*this);
     rows_ = static_cast<Rows &&>(sorted);
     guard.leave();
   }
@@ -433,7 +365,7 @@ protected:
   HEADSTART_CONSTEXPR20 pair<iterator, bool> put(const spot &at,
                                                  Parts &&...parts) {
     if (!at.is_taken) {
-      order_guard<flat> guard(*this, at.number);
+      order_guard<flat_elements> guard(*this, at.number);
       rows_.insert(at.number, static_cast<Parts &&>(parts)...);
       guard.leave();
     }
@@ -467,7 +399,7 @@ protected:
   }
   template <class From, class End>
   HEADSTART_CONSTEXPR20 void add_from(From first, End last) {
-    order_guard<flat> guard(*this);
+    order_guard<flat_elements> guard(*this);
     const ptrdiff_t old = count_all();
     rows_.append(first, last);
     settle(old);
@@ -476,7 +408,7 @@ protected:
 
   /// Takes the elements from one number up to another one away.
   HEADSTART_CONSTEXPR20 void cut(ptrdiff_t from, ptrdiff_t to) {
-    order_guard<flat> guard(*this);
+    order_guard<flat_elements> guard(*this);
     rows_.each(
         [&](auto &row) { row.erase(row.begin() + from, row.begin() + to); });
     guard.leave();
@@ -489,7 +421,7 @@ protected:
   /// Takes all elements away but those for which passes(number, kept) holds,
   /// and says how many there were. `kept` is how many have passed before.
   template <class Test> HEADSTART_CONSTEXPR20 size_type keep_if(Test passes) {
-    order_guard<flat> guard(*this);
+    order_guard<flat_elements> guard(*this);
     const ptrdiff_t all = count_all();
     ptrdiff_t kept = 0;
     while (kept != all && passes(kept, kept)) {
@@ -610,8 +542,118 @@ private:
     clear();
   }
 
+protected:
   Rows rows_;
   HEADSTART_NO_UNIQUE_ADDRESS Less less_;
+};
+
+/// The layer above container_functions for flat containers: they come and go.
+template <class Self, class Rows, class Less, class Many>
+class flat : public container_functions<flat_elements<Rows, Less, Many>, true> {
+  using elements = flat_elements<Rows, Less, Many>;
+  using layers = container_functions<elements, true>;
+
+protected:
+  using typename layers::in_order;
+  template <class... A> using if_fits = typename layers::template if_fits<A...>;
+
+public:
+  using typename layers::size_type;
+  using typename layers::value_type;
+
+  flat() = default;
+  explicit HEADSTART_CONSTEXPR20 flat(const Less &less) : layers{{less}} {}
+  template <class A, if_fits<A> = 0>
+  explicit HEADSTART_CONSTEXPR20 flat(const A &alloc)
+      : layers{{Less(), alloc}} {}
+  template <class A, if_fits<A> = 0>
+  HEADSTART_CONSTEXPR20 flat(const Less &less, const A &alloc)
+      : layers{{less, alloc}} {}
+  /// Copies of the elements from the first to the last, in any order.
+  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(From first, From last, const Less &less,
+                             const A &...alloc)
+      : flat(less, alloc...) {
+    this->add_from(first, last);
+  }
+  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(From first, From last, const A &...alloc)
+      : flat(first, last, Less(), alloc...) {}
+  /// The same for elements that are sorted. Nothing is compared then.
+  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(in_order /*tag*/, From first, From last,
+                             const Less &less, const A &...alloc)
+      : flat(less, alloc...) {
+    this->rows_.append(first, last);
+  }
+  template <class From, class... A, if_reads<From> = 0, if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(in_order tag, From first, From last,
+                             const A &...alloc)
+      : flat(tag, first, last, Less(), alloc...) {}
+  /// Copies of the elements of a range.
+  template <class Range, class... A, if_range_of<Range, value_type> = 0,
+            if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(from_range_t /*tag*/, Range &&range,
+                             const Less &less, const A &...alloc)
+      : flat(less, alloc...) {
+    this->add_from(headstart::begin(range), headstart::end(range));
+  }
+  template <class Range, class... A, if_range_of<Range, value_type> = 0,
+            if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(from_range_t tag, Range &&range, const A &...alloc)
+      : flat(tag, static_cast<Range &&>(range), Less(), alloc...) {}
+  // `{1, 2, 3}` finds no constructor with a list and a pack.
+  HEADSTART_CONSTEXPR20 flat(std::initializer_list<value_type> values,
+                             const Less &less = Less())
+      : flat(values.begin(), values.end(), less) {}
+  template <class A, if_fits<A> = 0>
+  HEADSTART_CONSTEXPR20 flat(std::initializer_list<value_type> values,
+                             const Less &less, const A &alloc)
+      : flat(values.begin(), values.end(), less, alloc) {}
+  template <class A, if_fits<A> = 0>
+  HEADSTART_CONSTEXPR20 flat(std::initializer_list<value_type> values,
+                             const A &alloc)
+      : flat(values.begin(), values.end(), Less(), alloc) {}
+  template <class... A, if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(in_order tag,
+                             std::initializer_list<value_type> values,
+                             const Less &less, const A &...alloc)
+      : flat(tag, values.begin(), values.end(), less, alloc...) {}
+  template <class... A, if_fits<A...> = 0>
+  HEADSTART_CONSTEXPR20 flat(in_order tag,
+                             std::initializer_list<value_type> values,
+                             const A &...alloc)
+      : flat(tag, values.begin(), values.end(), Less(), alloc...) {}
+
+  flat(const flat &) = default;
+  template <class A, if_fits<A> = 0>
+  HEADSTART_CONSTEXPR20 flat(const flat &other, const A &alloc)
+      : layers{{static_cast<const elements &>(other), alloc}} {}
+  flat(flat &&) = default;
+  template <class A, if_fits<A> = 0>
+  HEADSTART_CONSTEXPR20 flat(flat &&other, const A &alloc)
+      : layers{{static_cast<elements &&>(other), alloc}} {}
+  ~flat() = default;
+  flat &operator=(const flat &) = default;
+  flat &operator=(flat &&) = default;
+
+  HEADSTART_CONSTEXPR20 void
+  swap(Self &other) noexcept(elements::swaps_quietly()) {
+    this->swap_elements(other);
+  }
+  friend HEADSTART_CONSTEXPR20 void
+  swap(Self &a, Self &b) noexcept(elements::swaps_quietly()) {
+    a.swap(b);
+  }
+  /// How many elements the containers could hold.
+  [[nodiscard]] HEADSTART_CONSTEXPR20 size_type max_size() const noexcept {
+    return this->rows_.max_size();
+  }
+
+protected:
+  /// For the constructors that take the containers themselves.
+  HEADSTART_CONSTEXPR20 flat(Rows &&from, const Less &less, bool is_sorted)
+      : layers{{static_cast<Rows &&>(from), less, is_sorted}} {}
 };
 
 /// The layer above keyed_functions for flat containers.
@@ -623,11 +665,10 @@ protected:
   using typename layers::in_order;
 
 public:
-  using layers::layers;
-  using layers::operator=;
   using layers::erase;
   using layers::insert;
   using layers::insert_range;
+  using layers::layers;
   using typename layers::const_iterator;
   using typename layers::iterator;
   using typename layers::size_type;
