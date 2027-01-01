@@ -8,6 +8,9 @@ CONSTEXPR_TEST(format, shortest_text_of_a_real_number) {
   CHECK_EQ(say::with("{} {} {}", 0.1, 3.14, 1e100), "0.1 3.14 1e+100");
   CHECK_EQ(say::with("{} {}", 0.1F, 16777216.0F), "0.1 16777216");
   CHECK_EQ(say::with("{} {}", 1e-5, 123456789012.5), "1e-05 123456789012.5");
+  // Zeros for what the fewest digits leave out would make another number.
+  CHECK_EQ(say::with("{} {}", 123456789012.0F, 123456789012.0),
+           "123456790528 123456789012");
   CHECK_EQ(say::with("{}", -2.2250738585072014e-308),
            "-2.2250738585072014e-308");
 }

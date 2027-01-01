@@ -51,11 +51,23 @@ struct real_form {
     }
   }
 };
-/// Writes the digits of a number, or returns nullptr if they don't fit.
-template <class T>
-constexpr char *write_real_digits(char *first, char *last, T value,
+/// Writes the digits of the number in a box, or returns nullptr if they don't
+/// fit. Nothing else here needs to know its type.
+template <class Context>
+using digit_writer = char *(*)(char *first, char *last,
+                               const boxed<Context> &me, const real_form &form);
+template <class Context, class T>
+constexpr char *write_real_digits(char *first, char *last,
+                                  const boxed<Context> &me,
                                   const real_form &form) noexcept {
-  return detail::write_float(first, last, value, form.format, form.precision);
+  if constexpr (is_same_v<T, long double>) {
+    return detail::write_float(first, last,
+                               static_cast<double>(*me.long_real.number),
+                               form.format, form.precision);
+  } else {
+    return detail::write_float(first, last, static_cast<T>(me.real.number),
+                               form.format, form.precision);
+  }
 }
 
 /// How many digits a number has without the zeros in front. 0 has one.
@@ -103,19 +115,21 @@ struct parted_real {
     }
   }
 };
-/// Writes a number into a field, if its digits fit into `text`.
-template <class Char, class T>
-constexpr bool put_real_through(text_sink<Char> &to, T value,
-                                const format_spec<Char> &spec, char *text,
-                                size_t room) {
+/// Writes a number into a field, if its digits fit into the room from `text` to
+/// `last` with one character more.
+template <class Context>
+constexpr bool
+put_real_through(text_sink<typename Context::char_type> &to,
+                 const boxed<Context> &me, digit_writer<Context> write,
+                 const format_spec<typename Context::char_type> &spec,
+                 char *text, char *last) {
   const real_form form(spec.type, spec.precision);
-  const char *const end =
-      detail::write_real_digits(text, text + room - 1, value, form);
+  const char *const end = write(text, last, me, form);
   if (end == nullptr) {
     return false;
   }
   const bool upper = spec.type != 0 && spec.type < 'a';
-  if constexpr (is_same_v<Char, char>) {
+  if constexpr (is_same_v<typename Context::char_type, char>) {
     // Most fields ask for no more than the digits.
     if (spec.width == 0 && !spec.alternate && !upper && form.zeros == 0 &&
         (spec.sign == 0 || spec.sign == '-')) {
@@ -123,7 +137,7 @@ constexpr bool put_real_through(text_sink<Char> &to, T value,
       return true;
     }
   }
-  const bool negative = detail::is_negative(value);
+  const bool negative = *text == '-';
   char *const digits = text + (negative ? 1 : 0);
   const bool finite = *digits <= '9';
   parted_real all;
@@ -142,21 +156,24 @@ constexpr bool put_real_through(text_sink<Char> &to, T value,
   return true;
 }
 /// Writes a number that has more digits than most.
-template <class Char, class T>
+template <class Context>
 HEADSTART_NEVER_INLINE constexpr void
-put_long_real(text_sink<Char> &to, T value, const format_spec<Char> &spec) {
+put_long_real(text_sink<typename Context::char_type> &to,
+              const boxed<Context> &me, digit_writer<Context> write,
+              const format_spec<typename Context::char_type> &spec) {
   // A minus, 309 digits, a point, those behind it, and one more point.
   constexpr size_t room = 1 + 309 + 1 + most_precision + 1;
   char text[room] HEADSTART_NO_VALUES;
-  detail::put_real_through(to, value, spec, text, room);
+  detail::put_real_through(to, me, write, spec, text, text + room - 1);
 }
-template <class Char, class T>
-constexpr void put_real(text_sink<Char> &to, T value,
-                        const format_spec<Char> &spec) {
+template <class Context>
+constexpr void put_real(text_sink<typename Context::char_type> &to,
+                        const boxed<Context> &me, digit_writer<Context> write,
+                        const format_spec<typename Context::char_type> &spec) {
   constexpr size_t room = 64; // is enough for most numbers.
   char text[room] HEADSTART_NO_VALUES;
-  if (!detail::put_real_through(to, value, spec, text, room)) {
-    detail::put_long_real(to, value, spec);
+  if (!detail::put_real_through(to, me, write, spec, text, text + room - 1)) {
+    detail::put_long_real(to, me, write, spec);
   }
 }
 
@@ -164,11 +181,7 @@ template <class Context, class T>
 constexpr void
 write_real(text_sink<typename Context::char_type> &to, const boxed<Context> &me,
            const format_spec<typename Context::char_type> &spec) {
-  if constexpr (is_same_v<T, long double>) {
-    detail::put_real(to, static_cast<double>(*me.long_real.number), spec);
-  } else {
-    detail::put_real(to, static_cast<T>(me.real.number), spec);
-  }
+  detail::put_real(to, me, &detail::write_real_digits<Context, T>, spec);
 }
 
 } // namespace detail

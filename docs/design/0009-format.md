@@ -61,7 +61,7 @@ Before C++20 no constructor can be made to run while compiling. There a wrong te
 | each type of character | reading, writing, and everything else that takes time |
 | each list of types | the boxes, and the kinds |
 | each type of a user | one function that calls `parse` and `format` |
-| `float`, `double` and `long double`, if used | the function that writes them |
+| `float`, `double` and `long double`, if used | the function that finds their digits |
 
 ## What is different
 
