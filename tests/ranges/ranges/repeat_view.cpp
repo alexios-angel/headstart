@@ -107,7 +107,8 @@ CONSTEXPR_TEST(ranges, repeat_has_an_order_of_far_places) {
   constexpr unsigned long long count = (1ULL << 63U) + 5;
   const auto row = views::repeat(1, count + 1) | views::drop(1);
   CHECK(row.begin() < row.end() && !(row.end() < row.begin()));
-#if HEADSTART_SPACESHIP
+  // GCC 10 finds no <=> here, since it calls this iterator private.
+#if HEADSTART_SPACESHIP && HEADSTART_GCC != 10
   CHECK((row.begin() <=> row.end()) < 0 && (row.end() <=> row.begin()) > 0);
 #endif
   CHECK_EQ(static_cast<unsigned long long>(row.end() - row.begin()), count);
