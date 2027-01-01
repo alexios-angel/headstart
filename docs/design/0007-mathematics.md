@@ -66,6 +66,11 @@ second one is what doesn't fit into the first, and a third one says how far off 
 They have the operators of the numbers with 256 bits, so the formula of a function is written once,
 and both kinds go through it.
 
+For a number below 1 / 8, `sin`, `tan`, `asin`, `atan` and `atanh` begin with x + x^3 p(x^2), where p
+has seven numbers. x is exact, and the rest is less than 1 / 2^7.5 of it, so its roundings hardly
+count. A table knows less of a small result than of a large one. Of 1,000,000 such numbers, 8,100 to
+16,800 go on to the next way.
+
 1. **A shorter formula** with two doubles, at run time. It takes about as long as the C library, which
    doesn't promise the nearest number. Some functions don't have one: theirs is short enough. For
    `hypot` the exact way comes next.
@@ -87,7 +92,7 @@ How many of 1,000,000 random numbers a way passes on to the next one:
 | `atanh` | -1 to 1 | | 0 |
 | `sin` `cos` | -100 to 100 | 16,500 to 16,900 | 37 to 63 |
 | `tan` | -100 to 100 | | 92 to 94 |
-| `asin` `acos` | -1 to 1 | 94,000 and 17,000 | 0 to 1 |
+| `asin` `acos` | -1 to 1 | 38,000 and 17,000 | 1 to 3 |
 | `atan` `atan2` | -100 to 100 | 11,900 and 41,700 | 0 to 1 |
 
 Both quick ways have the same ideas and the same four tables:

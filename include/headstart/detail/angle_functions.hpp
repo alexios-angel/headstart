@@ -54,7 +54,8 @@ HEADSTART_ALWAYS_INLINE constexpr bool turn_quickly(Formula formula, T x,
 }
 template <class T> constexpr T find_sin(T x) noexcept {
   T result{};
-  return detail::turn_quickly(sine_formula<0>(), x, result)
+  return detail::round_small(small_sin, x, result) ||
+                 detail::turn_quickly(sine_formula<0>(), x, result)
              ? result
              : detail::find_rare_odd(sine_formula<0>(), detail::is_finite(x)
                                                             ? x
@@ -74,7 +75,8 @@ template <class T> constexpr T find_cos(T x) noexcept {
 }
 template <class T> constexpr T find_tan(T x) noexcept {
   T result{};
-  return detail::turn_quickly(tan_formula(), x, result)
+  return detail::round_small(small_tan, x, result) ||
+                 detail::turn_quickly(tan_formula(), x, result)
              ? result
              : detail::find_rare_odd(
                    tan_formula(), detail::is_finite(x) ? x : not_a_number<T>);
@@ -144,7 +146,10 @@ template <class T> constexpr T find_atan2(T y, T x) noexcept {
              : detail::find_rare_atan2(y, x);
 }
 template <class T> constexpr T find_atan(T x) noexcept {
-  return detail::find_atan2(x, T(1));
+  T result{};
+  return detail::round_small(small_atan, x, result)
+             ? result
+             : detail::find_atan2(x, T(1));
 }
 
 /// The angle beside one of the short sides of a right triangle, whose longest
@@ -185,6 +190,9 @@ fast_asin(Double x, unsigned quarters, bool is_less) noexcept {
 template <class T> constexpr T find_asin(T x) noexcept {
   const T size = detail::absolute(x);
   T result{};
+  if (detail::round_small(small_asin, x, result)) {
+    return result;
+  }
   if (detail::has_first_way<T>() &&
       detail::round_quickly(
           detail::fast_asin(detail::as_double(size), 0, false), result)) {

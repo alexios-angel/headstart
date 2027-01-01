@@ -353,6 +353,33 @@ cube_root(const quick_number<Double> &x) noexcept {
   return root;
 }
 
+/// The functions that quick_series has.
+enum small_function : unsigned char {
+  small_sin,
+  small_tan,
+  small_asin,
+  small_atan,
+  small_atanh,
+};
+/// f(x) for |x| < 1 / 8 as x and x^3 times a polynomial of x^2.
+///
+/// What is added is at most 1 / 2^7.5 of x. It is rounded five times, and the
+/// polynomial lacks 1 / 2^53.3 of it: less than 6 / 2^53.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+find_small(small_function f, Double x) noexcept {
+  const char *p = quick_series<void_t<Double>> + (ptrdiff_t{56} * f);
+  const Double square = x * x;
+  const Double fourth = square * square;
+  Double sum = detail::load_double(p + 48);
+  for (int i = 32; i >= 0; i -= 16) {
+    sum = (sum * fourth) + (detail::load_double(p + i) +
+                            (square * detail::load_double(p + i + 8)));
+  }
+  const Double more = (x * square) * sum;
+  return {x, more, detail::absolute(more) * 0x1.8p-51};
+}
+
 /// An exact x below 1024 as steps of 1 / 256 of a quarter turn, and a rest.
 template <class Double>
 HEADSTART_ALWAYS_INLINE constexpr counted_steps<Double>

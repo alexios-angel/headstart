@@ -526,6 +526,10 @@ struct atanh_formula {
 };
 template <class T> constexpr T find_atanh(T x) noexcept {
   const T size = detail::absolute(x);
+  T result{};
+  if (detail::round_small(small_atanh, x, result)) {
+    return result;
+  }
   if (size == 1) {
     return detail::overflow<T>(true, x < 0);
   }

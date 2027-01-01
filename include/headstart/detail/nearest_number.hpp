@@ -114,6 +114,20 @@ template <class T> constexpr bool has_first_way() noexcept {
          detail::has_plain_doubles();
 }
 
+/// Rounds f(x), if x is so small that there is a short series for it. Most
+/// other ways know a small result less well than a large one.
+template <class T>
+HEADSTART_ALWAYS_INLINE constexpr bool round_small(small_function f, T x,
+                                                   T &result) noexcept {
+  if (!detail::has_first_way<T>() || !(detail::absolute(x) < T(0.125)) ||
+      !detail::round_quickly(detail::find_small(f, detail::as_double(x)),
+                             result)) {
+    return false;
+  }
+  result = detail::with_sign_of(result, x);
+  return true;
+}
+
 template <class Formula, class T, class... More>
 HEADSTART_COLD constexpr T find_exactly(Formula formula, T x,
                                         More... more) noexcept {
