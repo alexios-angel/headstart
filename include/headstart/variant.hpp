@@ -127,6 +127,10 @@ class variant : private detail::special_members<detail::variant_storage<T...>,
   using base = detail::special_members<detail::variant_storage<T...>,
                                        detail::members_of<T...>>;
   template <size_t Index> using type_at = detail::nth_type_t<Index, T...>;
+  /// Which of the types a value becomes. It has a name here, because Visual
+  /// Studio loses a constructor with this pack in its conditions on the way to
+  /// a class that inherits it.
+  template <class From> using chosen = detail::chosen_type<From, T...>;
   friend struct detail::variant_access;
 
 public:
@@ -141,7 +145,7 @@ public:
       class From, class Plain = remove_cvref_t<From>,
       enable_if_t<!is_same_v<Plain, variant> && !detail::is_in_place<Plain>,
                   int> = 0,
-      size_t Index = detail::chosen_type<From, T...>::value,
+      size_t Index = chosen<From>::value,
       enable_if_t<is_constructible_v<type_at<Index>, From>, int> = 0>
   constexpr variant(From &&from) noexcept(
       is_nothrow_constructible_v<type_at<Index>, From>)
@@ -181,7 +185,7 @@ public:
   variant &operator=(variant &&) = default;
   template <class From,
             enable_if_t<!is_same_v<remove_cvref_t<From>, variant>, int> = 0,
-            size_t Index = detail::chosen_type<From, T...>::value,
+            size_t Index = chosen<From>::value,
             bool Yes = is_constructible_v<type_at<Index>, From> &&
                        __is_assignable(type_at<Index> &, From),
             enable_if_t<Yes, int> = 0>
@@ -445,9 +449,9 @@ constexpr R visit_values(index_sequence<Place...>, F &&f, Variants &&...v) {
     static_assert(
         !SameType ||
             is_same_v<R, decltype(detail::invoke(
-                             static_cast<F &&>(f),
+                             declval<F>(),
                              detail::choice_of<mixed::digit(all, Place)>(
-                                 static_cast<Variants &&>(v))...))>,
+                                 declval<Variants>())...))>,
         "the function has to give the same type for every value");
     return detail::invoke_as<R>(static_cast<F &&>(f),
                                 detail::choice_of<mixed::digit(all, Place)>(
