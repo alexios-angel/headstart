@@ -55,18 +55,16 @@ public:
   constexpr explicit(
       !is_convertible_v<const detail::value_or_none<U> &, value_kind> ||
       !is_convertible_v<const G &, E>) expected(const expected<U, G> &other)
-      : base(detail::unmade{}) {
-    take_other(other);
-  }
+      : base(detail::from_other{},
+             static_cast<const typename expected<U, G>::base &>(other)) {}
   template <class U, class G,
             enable_if_t<detail::expected_takes_other<
                             T, E, U, G, detail::value_or_none<U>, G>,
                         int> = 0>
   constexpr explicit(!is_convertible_v<detail::value_or_none<U>, value_kind> ||
                      !is_convertible_v<G, E>) expected(expected<U, G> &&other)
-      : base(detail::unmade{}) {
-    take_other(static_cast<expected<U, G> &&>(other));
-  }
+      : base(detail::from_other{},
+             static_cast<typename expected<U, G>::base &&>(other)) {}
 
   template <class G, enable_if_t<is_constructible_v<E, const G &>, int> = 0>
   constexpr explicit(!is_convertible_v<const G &, E>)
@@ -352,13 +350,6 @@ private:
       return Result();
     } else {
       return Result(in_place, static_cast<Value &&>(value));
-    }
-  }
-  template <class Other> constexpr void take_other(Other &&other) {
-    if (other.good) {
-      this->make(in_place, static_cast<Other &&>(other).room.value);
-    } else {
-      this->make(unexpect, static_cast<Other &&>(other).room.error);
     }
   }
 };

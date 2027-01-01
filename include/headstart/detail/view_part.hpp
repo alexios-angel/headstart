@@ -20,11 +20,16 @@ namespace ranges {
 
 namespace detail_view {
 
-/// So many elements, or all if the range has fewer.
+/// So many elements, or all if the range has fewer. A row of numbers can have
+/// more of them than a distance can say, so this compares without a sign. Then
+/// a number below 0 counts as more than all.
 template <class R>
 constexpr range_difference_t<R> at_most(R &range, range_difference_t<R> n) {
-  const range_difference_t<R> all = ranges::distance(range);
-  return n < all ? n : all;
+  const auto all =
+      static_cast<detail::unsigned_of<range_size_t<R>>>(ranges::size(range));
+  return static_cast<detail::unsigned_of<range_difference_t<R>>>(n) < all
+             ? n
+             : static_cast<range_difference_t<R>>(all);
 }
 
 /// How to take the first elements of a view, or all but these. A view that can

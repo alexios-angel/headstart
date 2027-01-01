@@ -49,6 +49,14 @@ template <class Char> constexpr unsigned digit_value(Char letter) noexcept {
   }
   return static_cast<unsigned>(digit_values[code]);
 }
+/// Whether a character is this small letter, or the same as a large one. A wide
+/// character is looked at as a whole: many have a letter in their lowest byte.
+template <class Char>
+constexpr bool is_letter(Char letter, char small) noexcept {
+  const auto code =
+      static_cast<typename sized_integer<sizeof(Char)>::without_sign>(letter);
+  return (code | 32U) == static_cast<unsigned char>(small);
+}
 
 } // namespace detail
 } // namespace HEADSTART_ABI

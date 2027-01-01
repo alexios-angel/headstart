@@ -29,6 +29,51 @@ struct at_zero {
   friend constexpr bool operator==(const int *it, at_zero) { return *it == 0; }
 };
 
+/// The only one that reads a row of numbers. After a move the old one has none
+/// left.
+struct reader {
+  using value_type = int;
+  using difference_type = hs::ptrdiff_t;
+  using iterator_concept = hs::input_iterator_tag;
+
+  constexpr reader(const int *first, hs::ptrdiff_t count)
+      : at(first), left(count) {}
+  constexpr reader(reader &&other) noexcept : at(other.at), left(other.left) {
+    other.left = 0;
+  }
+  constexpr reader &operator=(reader &&other) noexcept {
+    at = other.at;
+    left = other.left;
+    other.left = 0;
+    return *this;
+  }
+  ~reader() = default;
+
+  constexpr const int &operator*() const { return *at; }
+  constexpr reader &operator++() {
+    ++at;
+    --left;
+    return *this;
+  }
+  constexpr void operator++(int) { ++*this; }
+  [[maybe_unused]] friend constexpr bool operator==(const reader &it,
+                                                    hs::default_sentinel_t) {
+    return it.left == 0;
+  }
+  [[maybe_unused]] friend constexpr hs::ptrdiff_t
+  operator-(const reader &it, hs::default_sentinel_t) {
+    return -it.left;
+  }
+  friend constexpr hs::ptrdiff_t operator-(hs::default_sentinel_t,
+                                           const reader &it) {
+    return it.left;
+  }
+
+private:
+  const int *at;
+  hs::ptrdiff_t left;
+};
+
 template <class Range> constexpr bool shows(Range &&range, auto... wanted) {
   const int all[] = {wanted..., 0};
   const int *next = all;
@@ -56,6 +101,16 @@ CONSTEXPR_TEST(ranges, take_shows_the_first_elements) {
   const auto until_zero = hs::ranges::subrange(
       kinds::walker<int, hs::forward_iterator_tag>{numbers}, at_zero());
   CHECK(shows(until_zero | views::take(9), 1, 2, 3, 4));
+}
+
+CONSTEXPR_TEST(ranges, take_asks_for_the_size_before_it_reads) {
+  const int numbers[] = {1, 2, 3, 4};
+  const auto row = [&] {
+    return hs::ranges::subrange(reader(numbers, 4), hs::default_sentinel);
+  };
+  CHECK(shows(row() | views::take(3), 1, 2, 3));
+  CHECK(shows(row() | views::take(4), 1, 2, 3, 4));
+  CHECK(shows(row() | views::take(9), 1, 2, 3, 4));
 }
 
 CONSTEXPR_TEST(ranges, drop_shows_the_others) {

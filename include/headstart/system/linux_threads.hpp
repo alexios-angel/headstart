@@ -42,7 +42,11 @@ inline thread_state *make_thread() {
   if (memory == nullptr) {
     return nullptr;
   }
-  system::call(system::calls.mprotect, memory, gap_size, 0);
+  // A stack without its gap could grow into other memory.
+  if (system::call(system::calls.mprotect, memory, gap_size, 0) < 0) {
+    system::give_pages_back(memory, start::memory_size());
+    return nullptr;
+  }
   auto *const made = detail::make(
       reinterpret_cast<thread_state *>(memory + gap_size + stack_size));
   made->pointer = thread_variables.make(made + 1, stack_guard);

@@ -472,14 +472,52 @@ private:
     links *const equal = find_equal(key).equal;
     return equal != nullptr ? equal : end_place();
   }
+  /// The first element below `at` that isn't smaller than the key, all of them
+  /// to the left of it, or the first greater one to the right. If there is none
+  /// it is `found`.
+  template <bool Behind, class K>
+  [[nodiscard]] HEADSTART_CONSTEXPR20 links *find_edge(links *at, links *found,
+                                                       const K &key) const {
+    int side = Behind ? 1 : 0;
+    while (goes_down(at, side)) {
+      side = side_for<Behind>(at, key);
+      found = side == 0 ? at : found;
+    }
+    return found;
+  }
+  /// Searches both ends below one element with this key, each on its own side.
+  /// So the second one never comes before the first one, not even with a
+  /// comparison that is no order, such as <=.
+  template <class K>
+  [[nodiscard]] HEADSTART_CONSTEXPR20 pair<links *, links *>
+  find_edges(const K &key) const {
+    links *greater = end_place();
+    links *at = greater->parent;
+    while (at != nullptr) {
+      const int side = side_for<false>(at, key);
+      if (side == 0 && side_for<true>(at, key) != 0) {
+        return {
+            find_edge<false>(at, at, key),
+            find_edge<true>(at, greater, key),
+        };
+      }
+      greater = side == 0 ? at : greater;
+      at = at->thread[side] ? nullptr : at->child[side];
+    }
+    return {greater, greater};
+  }
   template <class K>
   [[nodiscard]] HEADSTART_CONSTEXPR20 pair<links *, links *>
   places_of(const K &key) const {
-    links *const first = lower_place(key);
     if constexpr (is_unique && is_same_v<K, Key>) {
+      links *const first = lower_place(key);
       return {first, is_equal(first, key) ? first->step_forward() : first};
+    } else if constexpr (is_quick<K>) {
+      // Of two numbers never each is less than the other, with NaN neither, so
+      // these ends are in order. A processor looks for both at the same time.
+      return {lower_place(key), upper_place(key)};
     } else {
-      return {first, upper_place(key)};
+      return find_edges(key);
     }
   }
 

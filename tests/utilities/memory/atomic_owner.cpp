@@ -112,6 +112,11 @@ TEST(memory, old_object_ends_outside_of_the_lock) {
   place = headstart::make_shared<looks_back>(place);
   place = headstart::make_shared<looks_back>(place);
   CHECK_EQ(looks_back::alive, 1);
+  headstart::shared_ptr<looks_back> nothing;
+  CHECK(!place.compare_exchange_strong(
+      nothing, headstart::make_shared<looks_back>(place)));
+  nothing = nullptr;
+  CHECK_EQ(looks_back::alive, 1);
   place = nullptr;
   CHECK_EQ(looks_back::alive, 0);
 }

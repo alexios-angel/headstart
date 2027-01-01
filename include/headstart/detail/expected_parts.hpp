@@ -223,6 +223,15 @@ template <class T, class E> struct expected_storage {
   constexpr expected_storage(from_call, Which which, Args &&...args)
       : room(from_call{}, which, static_cast<Args &&>(args)...),
         good(is_same_v<Which, in_place_t>) {}
+  /// With the content of an expected of other types.
+  template <class Other>
+  constexpr expected_storage(from_other, Other &&other) : room(unmade{}) {
+    if (other.good) {
+      make(in_place, static_cast<Other &&>(other).room.value);
+    } else {
+      make(unexpect, static_cast<Other &&>(other).room.error);
+    }
+  }
 
   /// Begins a value or an error in a room that is empty.
   template <class Which, class... Args>
