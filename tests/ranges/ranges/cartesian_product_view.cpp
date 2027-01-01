@@ -5,6 +5,7 @@
 #include "digits_of_tuples.hpp"
 #include "like_std.hpp"
 
+#include <headstart/compare.hpp>
 #include <headstart/ranges.hpp>
 #include <headstart/utility.hpp>
 
@@ -111,6 +112,26 @@ CONSTEXPR_TEST(ranges, cartesian_product_jumps) {
       CHECK_EQ(it == product.begin() + from, to == from);
     }
   }
+}
+
+// These two ranges have 2^80 combinations, and a distance has only 64 bits.
+CONSTEXPR_TEST(ranges, cartesian_product_has_an_order_of_far_places) {
+  constexpr long long size = 1LL << 40U;
+  const auto product =
+      views::cartesian_product(views::iota(0LL, size), views::iota(0LL, size));
+  const auto here = product.begin() + 5;
+  auto there = here;
+  for (int i = 0; i < 4; ++i) {
+    there += 1LL << 62U;
+  }
+  CHECK(here < there);
+  CHECK(!(there < here));
+#if HEADSTART_SPACESHIP
+  CHECK((here <=> there) < 0);
+  CHECK((there <=> here) > 0);
+  CHECK((here <=> here) == 0);
+  CHECK((here <=> here + 1) < 0);
+#endif
 }
 
 CONSTEXPR_TEST(ranges, cartesian_product_can_be_without_an_end) {

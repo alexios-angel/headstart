@@ -17,6 +17,8 @@
   instead of 1.
 - `stod("0xinf")` and `stod("0xnan")` are 0, because only the zero is a number there. In 0.1.0 they are
   infinity and NaN.
+- Two iterators of a `cartesian_product` with more than 2^63 elements have the right order with `<=>`,
+  too. In 0.1.0 it compares their distance, which doesn't fit into its type there.
 
 ## 0.1.0
 

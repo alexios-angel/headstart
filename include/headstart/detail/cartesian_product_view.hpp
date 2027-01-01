@@ -225,6 +225,22 @@ class cartesian_product_view<First, V...>::iterator
       jump<I - 1>((there - round) / size<I>());
     }
   }
+  /// -1 if this place comes before another one, 1 if it comes behind it, and 0
+  /// if it is the same. How far they are from each other may be more than a
+  /// distance can say.
+  template <size_t... I>
+  constexpr int order(const iterator &other,
+                      index_sequence<I...> /*all*/) const {
+    int result = 0;
+    const auto decides = [&result](const auto &a, const auto &b) {
+      result = a < b ? -1 : b < a ? 1 : 0;
+      return result != 0;
+    };
+    static_cast<void>((
+        decides(headstart::get<I>(places_), headstart::get<I>(other.places_)) ||
+        ...));
+    return result;
+  }
   /// How many elements lie between two places that are so far from each other
   /// in the first range.
   template <size_t... I>
@@ -331,7 +347,7 @@ public:
     requires(strength == level::random_access)
   [[nodiscard]] friend constexpr auto operator<=>(const It &a, const It &b)
       -> detail::three_way_of<iter_difference_t<It>, iter_difference_t<It>> {
-    return (a - b) <=> iter_difference_t<It>(0);
+    return a.order(b, all()) <=> 0;
   }
 #endif
 
