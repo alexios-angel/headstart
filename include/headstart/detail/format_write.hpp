@@ -202,104 +202,82 @@ constexpr void put_digits(text_sink<Char> &to, Number size, bool negative,
   detail::put_pieces(to, number, spec, spec.zeros);
 }
 
-/// Gives a text to `to` as "{:?}" has it: in quotes, and with an escape for
-/// each character that nobody could see.
-template <class Char, class To>
-constexpr void escape_text(To &to, const Char *text, size_t size, char quote) {
-  const auto add_code = [&to](char letter, unsigned code) {
-    char escape[12]{'\\', letter, '{'};
-    char *const end = detail::write_hex(escape + 3, code);
-    *end = '}';
-    to.add_ascii(escape, static_cast<size_t>(end - escape) + 1);
-  };
-  to.add_ascii(&quote, 1);
-  const Char *const end = text + size;
-  for (bool escaped = true; text != end;) {
-    const letter_read letter = detail::read_letter(text, end);
-    const bool is_ascii = letter.code < 0x7f && letter.code >= ' ';
-    const letter_kind kind =
-        !letter.good || is_ascii
-            ? letter_kind{cluster_part::other, 1, true, false}
-            : detail::find_letter_kind(letter.code);
-    const char simple = detail::simple_escape(letter.code, quote);
-    if (!letter.good) {
-      add_code('x', letter.code);
-    } else if (simple != 0) {
-      const char escape[]{'\\', simple};
-      to.add_ascii(escape, 2);
-    } else if (!kind.is_printable || (kind.extends && escaped)) {
-      add_code('u', letter.code);
-    } else {
-      to.add_letter(text, static_cast<size_t>(letter.units), kind);
+/// Writes a text as "{:?}" has it: in quotes, and with an escape for each
+/// character that nobody could see. It ends where the text would get wider than
+/// `most`. Without a place to write to, it only measures.
+template <class Char> class escaper {
+public:
+  constexpr escaper(text_sink<Char> *to, size_t most) noexcept
+      : to_(to), most_(most) {}
+
+  /// Gives the width of what is written.
+  constexpr size_t run(const Char *text, size_t size, char quote) {
+    add_ascii(&quote, 1);
+    const Char *const end = text + size;
+    for (bool escaped = true; text != end;) {
+      const letter_read letter = detail::read_letter(text, end);
+      const letter_kind kind = look_at(letter);
+      const char simple = detail::simple_escape(letter.code, quote);
+      const bool hidden = !kind.is_printable || (kind.extends && escaped);
+      escaped = !letter.good || simple != 0 || hidden;
+      if (simple != 0) {
+        const char escape[]{'\\', simple};
+        add_ascii(escape, 2);
+      } else if (escaped) {
+        add_code(letter);
+      } else if (takes(clusters_.joins(kind.part) ? 0 : kind.width)) {
+        to_->append(text, static_cast<size_t>(letter.units));
+      }
+      text += letter.units;
     }
-    escaped = !letter.good || simple != 0 || !kind.is_printable ||
-              (kind.extends && escaped);
-    text += letter.units;
-  }
-  to.add_ascii(&quote, 1);
-}
-/// Writes an escaped text, or only its first units.
-template <class Char> struct escape_writer {
-  text_sink<Char> &to;
-  size_t left;
-
-  constexpr void add_ascii(const char *text, size_t count) {
-    count = count < left ? count : left;
-    left -= count;
-    detail::put_ascii(to, text, count);
-  }
-  constexpr void add_letter(const Char *text, size_t count,
-                            const letter_kind & /*kind*/) {
-    count = count < left ? count : left;
-    left -= count;
-    to.append(text, count);
-  }
-};
-/// Finds how much of an escaped text isn't wider than `most`.
-struct escape_measure {
-  text_measure all{0, 0};
-  size_t most;
-  cluster_reader clusters;
-  bool is_full = false;
-
-  constexpr explicit escape_measure(size_t limit) noexcept : most(limit) {}
-
-  constexpr void add_ascii(const char * /*text*/, size_t count) noexcept {
-    clusters.joins(cluster_part::control); // No cluster goes on behind it.
-    for (; count != 0; --count) {
-      add(1, 1);
-    }
-  }
-  template <class Char>
-  constexpr void add_letter(const Char * /*text*/, size_t count,
-                            const letter_kind &kind) noexcept {
-    add(count, clusters.joins(kind.part) ? 0 : kind.width);
+    add_ascii(&quote, 1);
+    return width_;
   }
 
 private:
-  constexpr void add(size_t units, size_t width) noexcept {
-    is_full = is_full || most - all.width < width;
-    if (!is_full) {
-      all.size += units;
-      all.width += width;
+  static constexpr letter_kind look_at(const letter_read &letter) noexcept {
+    const bool is_ascii = letter.code < 0x7f && letter.code >= ' ';
+    return !letter.good || is_ascii
+               ? letter_kind{cluster_part::other, 1, true, false}
+               : detail::find_letter_kind(letter.code);
+  }
+  /// Whether something so wide still fits, and is to be written.
+  constexpr bool takes(size_t width) noexcept {
+    is_full_ = is_full_ || most_ - width_ < width;
+    width_ += is_full_ ? 0 : width;
+    return !is_full_ && to_ != nullptr;
+  }
+  constexpr void add_ascii(const char *text, size_t count) {
+    clusters_.joins(cluster_part::control); // No cluster goes on behind it.
+    for (size_t i = 0; i < count; ++i) {
+      if (takes(1)) {
+        to_->push_back(static_cast<Char>(text[i]));
+      }
     }
   }
+  constexpr void add_code(const letter_read &letter) {
+    char escape[12]{'\\', letter.good ? 'u' : 'x', '{'};
+    char *const end = detail::write_hex(escape + 3, letter.code);
+    *end = '}';
+    add_ascii(escape, static_cast<size_t>(end - escape) + 1);
+  }
+
+  text_sink<Char> *to_;
+  size_t most_;
+  size_t width_ = 0;
+  cluster_reader clusters_;
+  bool is_full_ = false;
 };
 /// Writes an escaped text into a field.
 template <class Char>
 constexpr void put_escaped(text_sink<Char> &to, const Char *text, size_t size,
                            char quote, const format_spec<Char> &spec) {
-  if (spec.width == 0 && spec.precision < 0) {
-    escape_writer<Char> all{to, ~size_t{0}};
-    detail::escape_text(all, text, size, quote);
-    return;
-  }
-  escape_measure measure(detail::text_limit(spec));
-  detail::escape_text(measure, text, size, quote);
-  const gaps around = detail::split_gap(spec, measure.all.width, '<');
+  const size_t most = detail::text_limit(spec);
+  const size_t width =
+      spec.width == 0 ? 0 : escaper<Char>(nullptr, most).run(text, size, quote);
+  const gaps around = detail::split_gap(spec, width, '<');
   detail::put_fill(to, spec, around.before);
-  escape_writer<Char> first{to, measure.all.size};
-  detail::escape_text(first, text, size, quote);
+  escaper<Char>(&to, most).run(text, size, quote);
   detail::put_fill(to, spec, around.behind);
 }
 
