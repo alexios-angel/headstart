@@ -86,8 +86,8 @@ template <class T, size_t Extent> struct simpler<span<T, Extent>> {
 template <class R>
   requires constant_range<const R>
 struct simpler<ref_view<R>> {
-  static constexpr ref_view<const R> of(ref_view<R> view) {
-    return ref_view<const R>(view.base());
+  static constexpr ref_view<const R> of(ref_view<R> from) {
+    return ref_view<const R>(from.base());
   }
 };
 template <class V>

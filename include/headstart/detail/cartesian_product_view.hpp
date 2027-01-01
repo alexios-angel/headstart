@@ -157,13 +157,13 @@ class cartesian_product_view<First, V...>::iterator
   friend class iterator<!Const>;
 
   template <size_t... I>
-  static constexpr all_places begins(parent &view,
+  static constexpr all_places begins(parent &from,
                                      index_sequence<I...> /*all*/) {
-    return all_places(ranges::begin(headstart::get<I>(view.bases_))...);
+    return all_places(ranges::begin(headstart::get<I>(from.bases_))...);
   }
-  constexpr explicit iterator(parent &view)
-      : parent_(__builtin_addressof(view)),
-        places_(iterator::begins(view, all())) {}
+  constexpr explicit iterator(parent &from)
+      : parent_(__builtin_addressof(from)),
+        places_(iterator::begins(from, all())) {}
 
   template <size_t I> constexpr auto &base() const noexcept {
     return headstart::get<I>(parent_->bases_);

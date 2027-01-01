@@ -154,8 +154,8 @@ public:
   using value_type = part;
 
   iterator() = default;
-  constexpr iterator(split_view &view, iterator_t<V> current, part mark)
-      : parent_(__builtin_addressof(view)),
+  constexpr iterator(split_view &from, iterator_t<V> current, part mark)
+      : parent_(__builtin_addressof(from)),
         current_(static_cast<iterator_t<V> &&>(current)),
         next_mark_(static_cast<part &&>(mark)) {}
 

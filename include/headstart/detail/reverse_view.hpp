@@ -102,12 +102,12 @@ template <class V> struct turned_back<reverse_view<V>> {
 template <class It, subrange_kind Kind>
 struct turned_back<subrange<reverse_iterator<It>, reverse_iterator<It>, Kind>> {
   using part = subrange<reverse_iterator<It>, reverse_iterator<It>, Kind>;
-  [[nodiscard]] static constexpr subrange<It, It, Kind> of(part range) {
+  [[nodiscard]] static constexpr subrange<It, It, Kind> of(part from) {
     using result = subrange<It, It, Kind>;
     if constexpr (Kind == subrange_kind::sized) {
-      return result(range.end().base(), range.begin().base(), range.size());
+      return result(from.end().base(), from.begin().base(), from.size());
     } else {
-      return result(range.end().base(), range.begin().base());
+      return result(from.end().base(), from.begin().base());
     }
   }
 };

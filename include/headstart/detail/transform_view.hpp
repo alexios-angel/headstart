@@ -121,9 +121,9 @@ public:
   iterator()
     requires default_initializable<iterator_t<below>>
   = default;
-  constexpr iterator(parent &view, iterator_t<below> inner)
+  constexpr iterator(parent &from, iterator_t<below> inner)
       : iterator::along(static_cast<iterator_t<below> &&>(inner)),
-        parent_(__builtin_addressof(view)) {}
+        parent_(__builtin_addressof(from)) {}
   constexpr iterator(iterator<!Const> other)
     requires Const && convertible_to<iterator_t<V>, iterator_t<below>>
       : iterator::along(static_cast<iterator_t<V> &&>(other.current)),

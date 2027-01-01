@@ -294,14 +294,14 @@ struct part_of<iota_view<W, Bound>> {
   using view_type = iota_view<W, Bound>;
   using distance = range_difference_t<view_type>;
 
-  [[nodiscard]] static constexpr iota_view<W, W> first(const view_type &view,
+  [[nodiscard]] static constexpr iota_view<W, W> first(const view_type &from,
                                                        distance n) {
-    const auto first = view.begin();
-    return iota_view<W, W>(*first, *(first + detail_view::at_most(view, n)));
+    const auto first = from.begin();
+    return iota_view<W, W>(*first, *(first + detail_view::at_most(from, n)));
   }
-  [[nodiscard]] static constexpr view_type rest(const view_type &view,
+  [[nodiscard]] static constexpr view_type rest(const view_type &from,
                                                 distance n) {
-    return view_type(view.begin() + detail_view::at_most(view, n), view.end());
+    return view_type(from.begin() + detail_view::at_most(from, n), from.end());
   }
 };
 } // namespace detail_view

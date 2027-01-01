@@ -41,15 +41,15 @@ template <class V> struct part_of {};
 
 /// For a view that is made of its two ends.
 template <class V, class Part = V> struct part_between_ends {
-  [[nodiscard]] static constexpr Part first(const V &view,
+  [[nodiscard]] static constexpr Part first(const V &from,
                                             range_difference_t<V> n) {
-    return Part(ranges::begin(view),
-                ranges::begin(view) + detail_view::at_most(view, n));
+    return Part(ranges::begin(from),
+                ranges::begin(from) + detail_view::at_most(from, n));
   }
-  [[nodiscard]] static constexpr Part rest(const V &view,
+  [[nodiscard]] static constexpr Part rest(const V &from,
                                            range_difference_t<V> n) {
-    return Part(ranges::begin(view) + detail_view::at_most(view, n),
-                ranges::end(view));
+    return Part(ranges::begin(from) + detail_view::at_most(from, n),
+                ranges::end(from));
   }
 };
 
@@ -66,22 +66,22 @@ struct part_of<subrange<It, S, subrange_kind::sized>> {
   using view_type = subrange<It, S, subrange_kind::sized>;
   using count_type = iter_difference_t<It>;
 
-  [[nodiscard]] static constexpr subrange<It> first(const view_type &view,
+  [[nodiscard]] static constexpr subrange<It> first(const view_type &from,
                                                     count_type n) {
-    return subrange<It>(view.begin(),
-                        view.begin() + detail_view::at_most(view, n));
+    return subrange<It>(from.begin(),
+                        from.begin() + detail_view::at_most(from, n));
   }
   /// The kind says that the size is known. It is only told where the two ends
   /// don't know it themselves.
-  [[nodiscard]] static constexpr view_type rest(const view_type &view,
+  [[nodiscard]] static constexpr view_type rest(const view_type &from,
                                                 count_type n) {
-    const count_type gone = detail_view::at_most(view, n);
+    const count_type gone = detail_view::at_most(from, n);
     if constexpr (sized_sentinel_for<S, It>) {
-      return view_type(view.begin() + gone, view.end());
+      return view_type(from.begin() + gone, from.end());
     } else {
-      using size_type = decltype(view.size());
-      return view_type(view.begin() + gone, view.end(),
-                       view.size() - static_cast<size_type>(gone));
+      using size_type = decltype(from.size());
+      return view_type(from.begin() + gone, from.end(),
+                       from.size() - static_cast<size_type>(gone));
     }
   }
 };

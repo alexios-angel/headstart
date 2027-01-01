@@ -178,12 +178,12 @@ public:
   using value_type = part<Const>;
 
   iterator() = default;
-  constexpr explicit iterator(parent &view)
+  constexpr explicit iterator(parent &from)
     requires(!forward_range<V>)
-      : parent_(__builtin_addressof(view)) {}
-  constexpr iterator(parent &view, iterator_t<below> place)
+      : parent_(__builtin_addressof(from)) {}
+  constexpr iterator(parent &from, iterator_t<below> place)
     requires forward_range<V>
-      : parent_(__builtin_addressof(view)),
+      : parent_(__builtin_addressof(from)),
         place_(static_cast<iterator_t<below> &&>(place)) {}
   constexpr iterator(iterator<!Const> other)
     requires Const && convertible_to<iterator_t<V>, iterator_t<below>>

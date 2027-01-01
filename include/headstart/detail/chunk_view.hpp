@@ -94,8 +94,8 @@ class chunk_view<V>::iterator
   chunk_view *parent_;
 
   friend chunk_view;
-  constexpr explicit iterator(chunk_view &view)
-      : parent_(__builtin_addressof(view)) {}
+  constexpr explicit iterator(chunk_view &from)
+      : parent_(__builtin_addressof(from)) {}
 
   // Whoever has read the last part is still in it.
   [[nodiscard]] constexpr bool is_over() const {
@@ -152,8 +152,8 @@ class chunk_view<V>::part : public view_interface<part> {
   chunk_view *parent_;
 
   friend iterator;
-  constexpr explicit part(chunk_view &view)
-      : parent_(__builtin_addressof(view)) {}
+  constexpr explicit part(chunk_view &from)
+      : parent_(__builtin_addressof(from)) {}
 
 public:
   [[nodiscard]] constexpr part_iterator begin() const noexcept {
@@ -176,8 +176,8 @@ class chunk_view<V>::part_iterator
   chunk_view *parent_;
 
   friend part;
-  constexpr explicit part_iterator(chunk_view &view) noexcept
-      : parent_(__builtin_addressof(view)) {}
+  constexpr explicit part_iterator(chunk_view &from) noexcept
+      : parent_(__builtin_addressof(from)) {}
 
   [[nodiscard]] constexpr bool is_over() const { return parent_->rest_ == 0; }
   [[nodiscard]] constexpr distance count_rest() const {

@@ -82,8 +82,8 @@ public:
   owning_view()
     requires default_initializable<R>
   = default;
-  constexpr owning_view(R &&range) noexcept(is_nothrow_constructible_v<R, R>)
-      : range_(static_cast<R &&>(range)) {}
+  constexpr owning_view(R &&from) noexcept(is_nothrow_constructible_v<R, R>)
+      : range_(static_cast<R &&>(from)) {}
   owning_view(owning_view &&) = default;
   owning_view &operator=(owning_view &&) = default;
   owning_view(const owning_view &) = delete;

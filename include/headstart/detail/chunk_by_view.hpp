@@ -110,8 +110,8 @@ class chunk_by_view<V, Pred>::iterator
   place end_ = place();
 
   friend chunk_by_view;
-  constexpr iterator(chunk_by_view &view, place first, place last)
-      : parent_(__builtin_addressof(view)),
+  constexpr iterator(chunk_by_view &from, place first, place last)
+      : parent_(__builtin_addressof(from)),
         begin_(static_cast<place &&>(first)),
         end_(static_cast<place &&>(last)) {}
 

@@ -179,18 +179,18 @@ template <class T, class Bound> struct part_of<repeat_view<T, Bound>> {
   static constexpr bool has_end = sized_range<view_type>;
 
   [[nodiscard]] static constexpr repeat_view<T, distance>
-  first(const view_type &view, distance n) {
+  first(const view_type &from, distance n) {
     if constexpr (has_end) {
-      n = detail_view::at_most(view, n);
+      n = detail_view::at_most(from, n);
     }
-    return repeat_view<T, distance>(*view.value_, n);
+    return repeat_view<T, distance>(*from.value_, n);
   }
-  [[nodiscard]] static constexpr auto rest(const view_type &view, distance n) {
+  [[nodiscard]] static constexpr auto rest(const view_type &from, distance n) {
     if constexpr (has_end) {
       return repeat_view<T, distance>(
-          *view.value_, ranges::distance(view) - detail_view::at_most(view, n));
+          *from.value_, ranges::distance(from) - detail_view::at_most(from, n));
     } else {
-      return view;
+      return from;
     }
   }
 };
