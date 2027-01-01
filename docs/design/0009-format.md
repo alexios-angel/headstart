@@ -44,6 +44,18 @@ What writes a number needs to know nothing about the place where the text will e
 The iterator of the context that a user's `formatter` gets writes to the sink. `format_to()` with that
 iterator finds the sink again, and needs no buffer of its own.
 
+## What has parts
+
+The formatter of a range holds one formatter for all of its parts, and that of a tuple holds one for
+each. They write the brackets and the commas, and call the formatters of the parts with a context that
+writes to the same sink.
+
+A width is for the whole text. So with a width, and for `"{:?s}"`, the text goes into a string first and
+from there to the sink. That needs memory, so in C++17 it can't be in a constant.
+
+A range is what a loop can walk over. Its elements don't need to be there twice, and the range may
+change while somebody walks over it. `<ranges>` isn't needed for that, nor is `<tuple>`.
+
 ## Where a mistake is found
 
 `basic_format_string` reads the text while the program compiles, with the same functions that read it

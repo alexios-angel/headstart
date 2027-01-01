@@ -132,6 +132,7 @@ C++17, too. A type of your own needs a `formatter`.
 ```cpp
 #include <cstdio>
 #include <headstart/format.hpp>
+#include <headstart/vector.hpp>
 
 namespace hs = headstart;
 
@@ -157,6 +158,8 @@ int main() {
   std::puts(hs::format("{:>6}|{:<6}|{:^6}|{:06}", 42, 42, 42, 42).c_str());
   std::puts(hs::format("{0:#x} {0:#b} {1:?}", 10, "a\tb").c_str());
   std::puts(hs::format("{} {:+}", point{3, -4}, point{3, -4}).c_str());
+  const hs::vector<hs::string> names{"Ada", "Alan"}; // as in C++23
+  std::puts(hs::format("{} {:n:} {::>5}", names, names, names).c_str());
 
   char text[20];
   *hs::format_to(text, "{:e}", 1234.5) = '\0'; // no memory from the heap
@@ -169,6 +172,7 @@ int main() {
     42|42    |  42  |000042
 0xa 0b1010 "a\tb"
 (3, -4) (+3, -4)
+["Ada", "Alan"] Ada, Alan [  Ada,  Alan]
 1.234500e+03
 ```
 

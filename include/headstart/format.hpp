@@ -1,8 +1,8 @@
 #ifndef HEADSTART_FORMAT_HPP
 #define HEADSTART_FORMAT_HPP
 
+#include "detail/format_ranges.hpp"
 #include "detail/format_real.hpp"
-#include "string.hpp"
 
 #if HEADSTART_SYSTEM_HEADER
 #pragma GCC system_header
@@ -61,14 +61,10 @@ public:
 private:
   format_spec<Char> spec_;
 };
-/// No other type has one, unless somebody writes it.
+/// Of all other types only ranges have one, unless somebody writes it.
 template <class T, class Char>
-class usual_formatter<T, Char, arg_kind::object> {
-public:
-  usual_formatter() = delete;
-  usual_formatter(const usual_formatter &) = delete;
-  usual_formatter &operator=(const usual_formatter &) = delete;
-};
+class usual_formatter<T, Char, arg_kind::object>
+    : public range_writer<T, Char> {};
 
 } // namespace detail
 
@@ -80,11 +76,11 @@ struct formatter : detail::usual_formatter<T, Char> {};
 template <class Char>
 struct formatter<detail::int128, Char>
     : detail::usual_formatter<detail::int128, Char,
-                              detail::arg_kind::long_whole> {};
+                              detail::kind_of<long long, Char>()> {};
 template <class Char>
 struct formatter<detail::uint128, Char>
     : detail::usual_formatter<detail::uint128, Char,
-                              detail::arg_kind::long_natural> {};
+                              detail::kind_of<unsigned long long, Char>()> {};
 #endif
 
 namespace detail {
@@ -211,41 +207,15 @@ template <class Out> struct format_to_n_result {
 
 namespace detail {
 
-/// Text for a string. A short one is made at once with its size.
-template <class Char> class string_sink : public text_sink<Char> {
-  static constexpr size_t room = 500;
-
-public:
-  HEADSTART_CONSTEXPR20 string_sink()
-      : text_sink<Char>(buffer_, room, &string_sink::pass_on) {}
-  [[nodiscard]] HEADSTART_CONSTEXPR20 basic_string<Char> finish() {
-    if (all_.empty()) {
-      return basic_string<Char>(static_cast<const Char *>(buffer_), this->size);
-    }
-    pass_on(*this);
-    return static_cast<basic_string<Char> &&>(all_);
-  }
-
-private:
-  static HEADSTART_CONSTEXPR20 void pass_on(text_sink<Char> &me) {
-    auto &self = static_cast<string_sink &>(me);
-    self.all_.append(static_cast<const Char *>(self.buffer_), self.size);
-    self.size = 0;
-  }
-
-  basic_string<Char> all_;
-  Char buffer_[room];
-};
-
 // These stay out of line, so that one more call of format() adds no more than
 // its arguments to a program.
 template <class Char>
 HEADSTART_NEVER_INLINE HEADSTART_CONSTEXPR20 basic_string<Char>
 write_string(basic_string_view<Char> text,
              basic_format_args<sink_context<Char>> args) {
-  string_sink<Char> sink;
-  detail::write_fields<Char>(sink, text, args);
-  return sink.finish();
+  text_keeper<Char> all;
+  detail::write_fields<Char>(all, text, args);
+  return all.finish();
 }
 template <class Char, class Out>
 HEADSTART_NEVER_INLINE constexpr Out

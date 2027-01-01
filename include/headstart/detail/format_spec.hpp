@@ -119,7 +119,9 @@ template <class T> constexpr arg_kind kind_of_whole() noexcept {
 template <class T, class Char> constexpr arg_kind kind_of() noexcept {
   using bare = without_const<T>;
   using plain = decay_t<T>;
-  if constexpr (is_same_v<bare, bool>) {
+  if constexpr (!is_same_v<Char, char> && !is_same_v<Char, wchar_t>) {
+    return arg_kind::object; // Nobody writes text of other characters yet.
+  } else if constexpr (is_same_v<bare, bool>) {
     return arg_kind::boolean;
   } else if constexpr (is_same_v<bare, char> || is_same_v<bare, Char>) {
     return arg_kind::letter;
@@ -170,6 +172,14 @@ template <class Char> struct format_spec {
   /// The arguments that say the width and the precision, or -1.
   int width_from = -1;
   int precision_from = -1;
+};
+
+/// What can stand behind the width of something that has parts.
+struct frame_letters {
+  bool bare;          ///< "n": it can go without brackets.
+  bool pair;          ///< "m": it is a pair, or its parts are.
+  bool text;          ///< "s" and "?s": its parts are the letters of a text.
+  bool field_of_part; ///< A colon, and then what a field says about each part.
 };
 
 /// A bit for each letter that a field can end with.
@@ -347,6 +357,26 @@ public:
     context_.begin_ = at_;
   }
 
+  /// Reads what a field says about a range or a tuple as a whole: the fill, the
+  /// align, the width and a letter. Gives whether it goes without brackets.
+  constexpr bool read_frame(format_spec<Char> &spec, frame_letters known) {
+    bool bare = false;
+    if (at_ != end_ && *at_ != '}' && *at_ != ':') {
+      read_fill(spec);
+      if (at_ != end_ && *at_ != '0') {
+        read_amount(spec.width, spec.width_from);
+      }
+      bare = known.bare && take('n');
+      spec.type = read_frame_type(known, bare);
+    }
+    const bool is_text = spec.type == 's' || spec.type == '?';
+    need(at_ == end_ || *at_ == '}' ||
+             (*at_ == ':' && known.field_of_part && !is_text),
+         this_letter_is_for_other_arguments);
+    context_.begin_ = at_;
+    return bare;
+  }
+
 private:
   constexpr void need(bool good, mistake what) const {
     if (!good) {
@@ -434,6 +464,19 @@ private:
     ++at_;
     need(at_ == end_ || *at_ == '}', this_letter_is_for_other_arguments);
     return static_cast<char>(unit);
+  }
+  /// The letter of a range or a tuple, '?' for "?s", or 0.
+  constexpr char read_frame_type(frame_letters known, bool bare) {
+    if (known.pair && (!bare || known.field_of_part) && take('m')) {
+      return 'm';
+    }
+    if (!known.text || bare) {
+      return 0;
+    }
+    const bool escaped = take('?');
+    const bool is_text = take('s');
+    need(is_text || !escaped, this_letter_is_for_other_arguments);
+    return escaped ? '?' : is_text ? 's' : '\0';
   }
   static constexpr bool is_align(Char letter) noexcept {
     return letter == '<' || letter == '>' || letter == '^';
