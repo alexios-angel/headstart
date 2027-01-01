@@ -361,9 +361,9 @@ as `push_back` and `resize`, and much of `<cmath>` is, see below.
 
 ## Not yet
 
-This is version 0.2.0. [New in it](docs/release-notes.md) are `<format>`, 18 quick functions in `<cmath>` and
-Visual Studio, as far as it goes. It also has ten mistakes less, some of which matter for security. So update
-if you have an older one.
+This is version 0.2.0. [New in it](docs/release-notes.md) are `<format>`, `<print>`, 18 quick functions in
+`<cmath>` and Visual Studio, as far as it goes. It also has ten mistakes less, some of which matter for
+security. So update if you have an older one.
 
 - **Visual Studio isn't ready.** It compiles every header but `start.hpp`. But 34 of the 392 files that are
   compiled for the tests fail with Visual Studio 2022 in C++17, and 56 of 460 in C++20. Threads can't begin
