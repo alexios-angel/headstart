@@ -57,8 +57,7 @@ rounding, which makes exact again what was exact.
 ### The quick ways
 
 The exact way takes 0.6 to 23 microseconds. So these functions of a `float` or `double` have quicker
-ones in front of it: `exp` and `log` and their relatives, all hyperbolic functions, `sin`, `cos`, `pow`,
-`cbrt` and `hypot`. Each knows how far off it can be.
+ones in front of it: all but `erf`, `erfc`, `tgamma` and `lgamma`. Each knows how far off it can be.
 If every number within that distance rounds to the same result, that is the right one, and else the
 next way has to decide (Ziv).
 
@@ -87,8 +86,11 @@ How many of 1,000,000 random numbers a way passes on to the next one:
 | `asinh` `acosh` | -100 to 100, 1 to 1,000 | 16 to 35 | 0 |
 | `atanh` | -1 to 1 | | 0 |
 | `sin` `cos` | -100 to 100 | 16,500 to 16,900 | 37 to 63 |
+| `tan` | -100 to 100 | | 92 to 94 |
+| `asin` `acos` | -1 to 1 | 94,000 and 17,000 | 0 to 1 |
+| `atan` `atan2` | -100 to 100 | 11,900 and 41,700 | 0 to 1 |
 
-Both quick ways have the same ideas and the same three tables:
+Both quick ways have the same ideas and the same four tables:
 
 - **exp.** x is n / 256 of ln(2) and a rest. The power of two for n comes from a table, that of the rest
   from a polynomial. Off by less than 1.4 / 2^61 of the result in the shorter formula, and 1.6 / 2^69
@@ -109,6 +111,10 @@ Both quick ways have the same ideas and the same three tables:
   to the other one. That is off by less than 3 / 2^68 of the result and 1 / 2^113. From 1.5 on it takes
   the quarters out with the bits of 2 / pi, as the exact way does. So it also knows the sine of a
   double that is next to pi.
+  `tan` divides one by the other.
+- **atan.** A table has the angles of the slopes i / 128. Seen from the nearest one, the slope is at most
+  1 / 256, and a short series gives its angle. Off by less than 1 / 2^50 of that angle in the shorter
+  formula, and 1.5 / 2^68 in the other. `asin` and `acos` are angles between x and sqrt(1 - x^2).
 - **pow** is exp(y log(x)), where the logarithm and the product have two doubles, too.
 
 A power can be too large for a `double`, or so small that a part of its bits is missing. Then it keeps
@@ -130,17 +136,44 @@ and else the next way has to decide.
 
 ### What has no quick way yet
 
-Nine functions work out the exact result each time, and so do all functions of
+Four functions work out the exact result each time, and so do all functions of
 a `long double`. This is the time for one random `double`, with GCC 16 and clang 23 on an AMD EPYC
 9R14, beside glibc 2.39:
 
 | | ours | glibc |
 |---|---|---|
-| `tan` `asin` `acos` `atan` `atan2` | 4.3 to 7.0 µs | 0.006 to 0.013 µs |
 | `erf` `erfc` | 9.6 to 11.4 µs | 0.012 to 0.013 µs |
 | `tgamma` `lgamma` | 10.9 to 14.0 µs | 0.010 to 0.068 µs |
 
 A `float` takes them as long.
+
+The others, in nanoseconds, with GCC 14 and clang 18 on an AMD EPYC 7763:
+
+| | GCC | clang | glibc |
+|---|---|---|---|
+| `cbrt` | 11.3 | 10.4 | 13.8 |
+| `hypot` | 6.2 | 7.0 | 18.5 |
+| `exp` | 4.7 | 4.7 | 5.9 |
+| `exp2` | 4.3 | 4.5 | 3.9 |
+| `expm1` | 11.1 | 11.0 | 13.2 |
+| `sinh` | 22.1 | 22.4 | 21.1 |
+| `cosh` | 7.0 | 7.6 | 7.9 |
+| `tanh` | 20.4 | 19.6 | 18.3 |
+| `log` | 5.1 | 5.3 | 5.2 |
+| `log2` | 6.4 | 6.7 | 4.2 |
+| `log10` | 6.5 | 6.7 | 8.7 |
+| `log1p` | 6.9 | 7.1 | 12.2 |
+| `asinh` | 12.9 | 12.4 | 10.2 |
+| `acosh` | 12.4 | 12.3 | 8.9 |
+| `atanh` | 26.6 | 27.6 | 23.9 |
+| `pow` | 14.2 | 15.8 | 13.5 |
+| `sin` | 8.9 | 8.7 | 20.1 |
+| `cos` | 8.6 | 8.5 | 20.1 |
+| `tan` | 24.8 | 22.7 | 27.0 |
+| `asin` | 21.4 | 22.1 | 16.4 |
+| `acos` | 22.4 | 23.9 | 16.4 |
+| `atan` | 11.9 | 13.5 | 12.4 |
+| `atan2` | 17.8 | 13.7 | 28.2 |
 
 `sqrt` and `fma` are one instruction at run time where the processor has it (x86-64 and 64-bit ARM,
 `fma` with FMA3).
@@ -157,8 +190,8 @@ GNU MPFR rounds every function to the nearest number, too. No result of `float`,
 | each function with a quick way, for a `double`: random numbers of all sizes and those near a multiple of pi / 2, near 1, below the normal ones, and next to the border between two rows of a table | 200,000,000 each | 0 |
 | the same functions where the exact result is very close to the middle between two numbers, from the lists of [CORE-MATH](https://core-math.gitlabpages.inria.fr/) | 0.06 to 4 million each | 0 |
 | each of them for a `float`: every one that there is | 4,294,967,296 each | 0 |
-| `hypot` and `pow` of two random ones | 25,000,000 each | 0 |
-| `sin` and `cos` of each multiple of pi / 2 up to 2^20 and its neighbours, `double` and `float` | 14,680,064 each | 0 |
+| `hypot`, `atan2` and `pow` of two random ones | 25,000,000 each | 0 |
+| `sin`, `cos` and `tan` of each multiple of pi / 2 up to 2^20 and its neighbours, `double` and `float` | 14,680,064 each | 0 |
 
 The two are `fmin` of 0 and -0, which may give either. The C library itself isn't always at the
 nearest number: its `cbrt`, `sinh`, `tanh`, `lgamma` and others are off by one unit or more at times.

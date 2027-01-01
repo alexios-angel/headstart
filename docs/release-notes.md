@@ -2,10 +2,10 @@
 
 ## Not released yet
 
-- 13 more functions of `<cmath>` are quick at run time: `cbrt`, `hypot`, `exp2`, `expm1`, `sinh`,
-  `cosh`, `tanh`, `log2`, `log10`, `log1p`, `asinh`, `acosh` and `atanh`. For a random `double`,
-  none of them takes twice as long as in glibc now. In 0.1.0 and 0.1.1 they take 40 to 1,000 times
-  as long. The results are the same.
+- 18 more functions of `<cmath>` are quick at run time: `cbrt`, `hypot`, `exp2`, `expm1`, `sinh`,
+  `cosh`, `tanh`, `log2`, `log10`, `log1p`, `asinh`, `acosh`, `atanh`, `tan`, `asin`, `acos`, `atan`
+  and `atan2`. For a random `double`, none of them takes twice as long as in glibc now. In 0.1.0 and
+  0.1.1 they take 40 to 1,000 times as long. The results are the same.
   - In a program that sets another direction of rounding, they can give the number beside the
     nearest one.
   - `sin` and `cos` of a random `double` take up to a tenth longer than in 0.1.1, and next to a

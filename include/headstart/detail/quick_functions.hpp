@@ -510,6 +510,151 @@ constexpr quick_number<Double> sine_of(const quick_number<Double> &x,
                          quarters);
 }
 
+/// (a - c b) / (b + c a), where c is so short that a - c b is exact.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+turn_back(const quick_number<Double> &a, const quick_number<Double> &b,
+          Double c) noexcept {
+  const Double x = detail::upper_half(a.high);
+  const Double y = detail::upper_half(b.high);
+  const auto sum = detail::add_less(b.high, c * x);
+  return detail::tidy<Double>({
+             detail::finish(detail::finish(a.high - (c * y)) -
+                            (c * (b.high - y))),
+             a.low - (c * b.low),
+             a.error + (c * b.error),
+         }) /
+         detail::tidy<Double>({
+             sum.high,
+             sum.low + ((c * (a.high - x)) + (b.low + (c * a.low))),
+             a.error + b.error,
+         });
+}
+/// The i / 128 next to a slope from 0 to 1, and its angle from a table.
+template <class Double> struct known_slope {
+  Double slope;
+  quick_number<Double> angle;
+};
+/// Half a step is added, and what is behind a step is cut off. A rounding would
+/// follow the direction that a program has set, and then a small slope could
+/// get the angle of a larger one, which hides its last bits.
+///
+/// The half lacks 1 / 2^50, which is more than the sum and the slope are off.
+/// So a slope below half a step never gets the first one. There a - c b would
+/// need one bit more than a double has.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr known_slope<Double>
+slope_near(Double x) noexcept {
+  const auto bits = detail::raw_bits<uint64>(x + 0x1.007fffffffffep+1);
+  return {
+      detail::raw_bits<double>(bits & (~uint64{0} << 44U)) - 2,
+      detail::load_number<Double>(quick_angles<void_t<Double>>,
+                                  (bits >> 44U) & 255U, 0),
+  };
+}
+/// atan(up / along) for two numbers from 0 on, of which one isn't 0.
+///
+/// A table has atan(c), where c = i / 128 is next to the quotient. Seen from
+/// there the angle is atan(q) = q - q^3 / 3 + ... with the q of turn_back(),
+/// which is at most 1 / 2^8. The third power is at most 1 / 2^17.5 of q and
+/// rounded up to eight times. With what the polynomial lacks that is 1.4 / 2^68
+/// of q. The table lacks 1 / 2^75 of its angle.
+template <class Double>
+HEADSTART_ALWAYS_INLINE constexpr quick_number<Double>
+angle(const quick_number<Double> &up,
+      const quick_number<Double> &along) noexcept {
+  const bool is_steep = along.high < up.high;
+  const quick_number<Double> a = is_steep ? along : up;
+  const quick_number<Double> b = is_steep ? up : along;
+  // The products of other numbers aren't exact, or not finite.
+  if (!(b.high > 0x1p-450 && b.high < 0x1p+450)) {
+    return hopeless<Double>;
+  }
+  const Double slope = a.high / b.high;
+  if (slope < 0x1p-450 && a.high != 0) {
+    return hopeless<Double>;
+  }
+  const auto known = detail::slope_near(slope);
+  const auto q = detail::turn_back(a, b, known.slope);
+  const Double square = q.high * q.high;
+  auto result = known.angle + q;
+  result.low +=
+      (q.high * square) *
+      (-0x1.5555555555555p-2 +
+       (square * (0x1.9999999918934p-3 - (square * 0x1.2490f27299affp-3))));
+  result.error +=
+      (detail::absolute(q.high) * 0x1.8p-68) + (known.angle.high * 0x1p-75);
+  // pi / 2 lacks less than 1 / 2^108 here. The two last sums are less than 1 /
+  // 2^53 and 1 / 2^52, and round away 1.5 / 2^106.
+  const quick_number<Double> quarter = {
+      0x1.921fb54442d18p+0,
+      0x1.1a62633145c07p-54,
+      0x1p-105,
+  };
+  return is_steep ? quarter - result : result;
+}
+
+/// The smaller angle beside the longer side of a right triangle. `is_steep`
+/// says that it isn't the one between `along` and the longest side.
+template <class Double> struct small_angle {
+  quick_number<Double> angle;
+  unsigned is_steep;
+};
+/// That of angle() with a quotient q that is only rounded: its divisor by 1.5 /
+/// 2^53 of it, q itself, the sum with the rest, that in add_quarters() and that
+/// with the error by 1 / 2^53 each. The sides have to be from 1 / 2^900 to
+/// 2^900. If they aren't `Exact`, `low` belongs to `along`, which is off by
+/// less than 1 / 2^69 of the longer side. Then the dividend is rounded once,
+/// too, and the divisor lacks that part, which is less than 1.5 / 2^53 of it.
+///
+/// There are no branches, because nobody can guess which side is the longer
+/// one.
+template <bool Exact, class Double>
+HEADSTART_ALWAYS_INLINE small_angle<Double>
+fast_angle(Double up, Double along, [[maybe_unused]] Double low) noexcept {
+  const Double a = along < up ? along : up;
+  const Double b = along < up ? up : along;
+  const unsigned is_steep = along < up ? 1 : 0;
+  const auto known = detail::slope_near(a / b);
+  const Double c = known.slope;
+  const Double y = detail::upper_half(b);
+  Double rest = detail::finish(a - (c * y)) - (c * (b - y));
+  if constexpr (!Exact) {
+    // a has the low part, or b.
+    rest += (detail::raw_bits<double>(detail::raw_bits<uint64>(low) &
+                                      (uint64{0} - is_steep)) *
+             (1 + c)) -
+            (low * c);
+  }
+  const Double q = rest / (b + (c * a));
+  const Double square = q * q;
+  return {
+      {
+          known.angle.high,
+          q + (known.angle.low +
+               ((q * square) *
+                (-1.0 / 3 + (square * (1.0 / 5 - (square * (1.0 / 7))))))),
+          (detail::absolute(q) * (Exact ? 0x1.6p-51 : 0x1p-50)) + 0x1p-68,
+      },
+      is_steep,
+  };
+}
+/// Some quarter turns and an angle, or without it.
+template <class Double>
+HEADSTART_ALWAYS_INLINE quick_number<Double>
+add_quarters(unsigned quarters, bool is_less,
+             const quick_number<Double> &angle) noexcept {
+  const auto whole = static_cast<Double>(static_cast<int>(quarters));
+  const auto sign = static_cast<Double>(is_less ? -1 : 1);
+  const auto sum =
+      detail::add_less(whole * 0x1.921fb54442d18p+0, sign * angle.high);
+  return {
+      sum.high,
+      (sum.low + (whole * 0x1.1a62633145c07p-54)) + (sign * angle.low),
+      angle.error,
+  };
+}
+
 } // namespace detail
 } // namespace HEADSTART_ABI
 } // namespace headstart
