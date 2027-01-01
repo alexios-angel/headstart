@@ -339,7 +339,7 @@ thirds with `-O2`.
 
 **It runs about as fast, or faster.** Copying, comparing, searching, sorting, hashing and reading numbers
 were 1.35 times as fast on average as with the faster one of libstdc++ and libc++, on 30 December 2026. Some things are slower, such
-as `push_back` and `resize`, and much of `<cmath>` is, see below.
+as `push_back` and `resize`, and four functions of `<cmath>` are, see below.
 
 **It isn't the same in everything:**
 
@@ -372,9 +372,9 @@ if you have an older one.
 - **These are missing:** streams, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`, `regex`
   and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite`
   is there. A program counts [which names exist](docs/status.md), header by header.
-- **`erf`, `erfc`, `tgamma` and `lgamma` are slow at run time.** They need 11 to 20 microseconds, your libc
-  less than 0.1. Every function of a `long double` is slow, too. The other 23, such as `sin`, `exp` and
-  `cbrt`, are quick. [This table](docs/design/0007-mathematics.md) shows each of them.
+- **`erf`, `erfc`, `tgamma` and `lgamma` are slow at run time.** They need 10 to 14 microseconds, your libc
+  less than 0.1. Every function of a `long double` is slow, too. 23 others, from `cbrt` to `atan2`, are quick
+  for a `float` and a `double`. [This table](docs/design/0007-mathematics.md) shows each of them.
 - **Before 1.0, a new second number in the version may break your code.**
 
 The [status page](docs/status.md) also has the goals that it misses, with figures, and the faults that are
