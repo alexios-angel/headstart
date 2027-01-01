@@ -28,6 +28,7 @@ from the code.
 | `<expected>` |  |  | 5 of 5 |  |  |
 | `<flat_map>` |  |  | 8 of 8 |  |  |
 | `<flat_set>` |  |  | 8 of 8 |  |  |
+| `<format>` |  | 25 of 25 | 5 of 5 | 1 of 1 |  |
 | `<forward_list>` | 3 of 3 | 2 of 2 |  |  |  |
 | `<functional>` | 47 of 47 | 9 of 10 | 2 of 2 |  | `compare_three_way` |
 | `<initializer_list>` | 3 of 3 |  |  |  |  |
@@ -58,7 +59,7 @@ from the code.
 | `<string>` | 22 of 24 | 4 of 4 |  |  | `getline`, `stold` |
 | `<string_view>` | 6 of 6 | 1 of 3 |  |  | `ranges::enable_borrowed_range`, `ranges::enable_view` |
 | `<system_error>` | 14 of 14 |  |  |  |  |
-| `<thread>` | 7 of 7 | 1 of 1 | 0 of 1 |  | `formatter` |
+| `<thread>` | 7 of 7 | 1 of 1 | 1 of 1 |  |  |
 | `<tuple>` | 15 of 16 | 0 of 1 |  |  | `basic_common_reference`, `common_type` |
 | `<type_traits>` | 205 of 205 | 18 of 18 | 8 of 8 | 2 of 3 | `is_within_lifetime` |
 | `<typeindex>` | 2 of 2 |  |  |  |  |
@@ -68,7 +69,7 @@ from the code.
 | `<variant>` | 14 of 14 |  |  |  |  |
 | `<vector>` | 3 of 4 | 2 of 2 | 0 of 1 |  | `formatter`, `hash` |
 
-Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<format>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<typeinfo>`, `<valarray>`.
+Not begun yet: `<cfenv>`, `<cinttypes>`, `<complex>`, `<coroutine>`, `<cstdlib>`, `<ctime>`, `<cuchar>`, `<cwchar>`, `<cwctype>`, `<filesystem>`, `<fstream>`, `<future>`, `<iomanip>`, `<ios>`, `<iosfwd>`, `<iostream>`, `<istream>`, `<mdspan>`, `<ostream>`, `<print>`, `<regex>`, `<scoped_allocator>`, `<sstream>`, `<streambuf>`, `<text_encoding>`, `<typeinfo>`, `<valarray>`.
 
 ## What it doesn't reach yet
 

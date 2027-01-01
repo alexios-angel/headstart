@@ -89,8 +89,10 @@ template <view V> class take_view : public view_interface<take_view<V>> {
     if constexpr (jumps<R>) {
       return ranges::begin(base);
     } else if constexpr (sized_range<R>) {
-      return counted_iterator(ranges::begin(base),
-                              detail_view::at_most(base, n));
+      // A range that is read once may give away its only iterator here, and
+      // then it doesn't know its size any more.
+      n = detail_view::at_most(base, n);
+      return counted_iterator(ranges::begin(base), n);
     } else {
       auto it = ranges::begin(base);
       if constexpr (counts<R>) {

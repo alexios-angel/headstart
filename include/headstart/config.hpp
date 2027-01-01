@@ -146,6 +146,14 @@
 #define HEADSTART_IN_CONSTANT20 false
 #endif
 
+// For a function that only runs while compiling. Where there is no such thing
+// it runs then if it is in a constant.
+#ifdef __cpp_consteval
+#define HEADSTART_CONSTEVAL consteval
+#else
+#define HEADSTART_CONSTEVAL constexpr
+#endif
+
 // Since C++26 a constant can throw and catch.
 #if defined(__cpp_constexpr_exceptions) && HEADSTART_EXCEPTIONS
 #define HEADSTART_CONSTEXPR_THROW constexpr

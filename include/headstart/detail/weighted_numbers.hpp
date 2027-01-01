@@ -53,6 +53,9 @@ public:
     for (T &end : ends_) {
       end = end == last ? T(1) : end;
     }
+    // Weights that add up to 0 make it NaN, which equals nothing. Then a search
+    // would end behind the last part.
+    ends_.back() = T(1);
   }
   /// The part that a number falls into.
   [[nodiscard]] HEADSTART_CONSTEXPR20 size_t find(T share) const {

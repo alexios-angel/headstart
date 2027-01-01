@@ -184,6 +184,66 @@ TEST(string, is_as_before_when_there_is_no_memory) {
   fails_well(
       [](auto &text) { text = "a text that is longer than 31 letters"; });
 }
+namespace {
+/// 26 times an x, but number 20 can't be read.
+template <class Kind> struct unreadable {
+  using iterator_category = Kind;
+  using value_type = char;
+  using difference_type = hs::ptrdiff_t;
+  using pointer = void;
+  using reference = char;
+
+  int at = 0;
+
+  char operator*() const {
+    if (at == 20) {
+      throw no_more();
+    }
+    return 'x';
+  }
+  unreadable &operator++() {
+    ++at;
+    return *this;
+  }
+  unreadable operator++(int) {
+    const unreadable old = *this;
+    ++at;
+    return old;
+  }
+  friend bool operator==(unreadable a, unreadable b) { return a.at == b.at; }
+  friend bool operator!=(unreadable a, unreadable b) { return a.at != b.at; }
+};
+template <class Kind> struct unreadable_range {
+  unreadable<Kind> begin() const { return {}; }
+  unreadable<Kind> end() const { return {26}; }
+};
+template <class Make> void gives_its_block_back(Make make) {
+  blocks all;
+  bool thrown = false;
+  try {
+    make(counting_allocator<char>(all));
+  } catch (const no_more &) {
+    thrown = true;
+  }
+  CHECK(thrown);
+  CHECK_EQ(all.made, 1);
+  CHECK_EQ(all.living, 0);
+}
+template <class Kind> void gives_its_block_back_for() {
+  const unreadable_range<Kind> range{};
+  gives_its_block_back([&](const auto &alloc) {
+    const counted text(range.begin(), range.end(), alloc);
+  });
+  gives_its_block_back([&](const auto &alloc) {
+    const counted text(hs::from_range, range, alloc);
+  });
+}
+} // namespace
+
+TEST(string, gives_its_block_back_when_an_iterator_throws) {
+  gives_its_block_back_for<hs::input_iterator_tag>();
+  gives_its_block_back_for<hs::forward_iterator_tag>();
+}
 // A copy needs the memory of the other one's allocator.
 TEST(string, is_as_before_when_a_copy_with_its_allocator_fails) {
   using copied = hs::basic_string<char, hs::char_traits<char>,

@@ -147,6 +147,7 @@ private:
     show(engine_);
     show(used_);
   }
+  [[nodiscard]] constexpr bool is_state() const { return used_ <= R; }
   Engine engine_{};
   size_t used_ = 0;
 };
@@ -348,6 +349,21 @@ private:
       show(number);
     }
     show(last_);
+  }
+  /// Each number will be the last one some day, and then it says where the next
+  /// one is. So all of them have to be from the engine.
+  [[nodiscard]] constexpr bool is_state() const {
+    for (const result_type number : row_) {
+      if (!can_be_last(number)) {
+        return false;
+      }
+    }
+    return can_be_last(last_);
+  }
+  [[nodiscard]] static constexpr bool can_be_last(result_type number) {
+    return static_cast<unsigned long long>(number) -
+               static_cast<unsigned long long>((Engine::min)()) <=
+           detail::engine_range<Engine>;
   }
   Engine engine_{};
   result_type row_[K]{};

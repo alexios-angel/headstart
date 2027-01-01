@@ -123,14 +123,15 @@ constexpr T guess_events(Random &random, T mean) {
     }
   }
 }
-/// How often something happens that happens `mean` times on average.
+/// How often something happens that happens `mean` times on average. NaN makes
+/// 0, because no guess would ever be right.
 template <class T, class Random>
 constexpr T count_events(Random &random, T mean) {
-  if (mean < 10) {
-    return detail::pick_by_chances(random, detail::find_exp(-mean), 100,
-                                   [mean](T k) { return mean / k; });
+  if (mean >= 10) {
+    return detail::guess_events(random, mean);
   }
-  return detail::guess_events(random, mean);
+  return detail::pick_by_chances(random, detail::find_exp(-mean), 100,
+                                 [mean](T k) { return mean / k; });
 }
 
 /// The logarithm of the chance of k successes in some tries, without what is
@@ -176,18 +177,18 @@ constexpr T guess_successes(Random &random, T tries, T chance) {
   }
 }
 /// How many of some tries succeed, where the chance of each is a half at most.
+/// With a chance of NaN it is none of them.
 template <class T, class Random>
 constexpr T count_successes(Random &random, T tries, T chance) {
-  if (tries * chance < 10) {
-    const T odds = chance / (1 - chance);
-    return detail::pick_by_chances(
-        random,
-        detail::find_exp(
-            detail::round_now(tries * detail::log_of_rest(chance))),
-        tries < 100 ? static_cast<int>(tries) : 100,
-        [tries, odds](T k) { return (tries - k + 1) / k * odds; });
+  if (tries * chance >= 10) {
+    return detail::guess_successes(random, tries, chance);
   }
-  return detail::guess_successes(random, tries, chance);
+  const T odds = chance / (1 - chance);
+  return detail::pick_by_chances(
+      random,
+      detail::find_exp(detail::round_now(tries * detail::log_of_rest(chance))),
+      tries < 100 ? static_cast<int>(tries) : 100,
+      [tries, odds](T k) { return (tries - k + 1) / k * odds; });
 }
 
 } // namespace detail

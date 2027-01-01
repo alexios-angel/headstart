@@ -55,6 +55,10 @@ template <class Derived, class Base = Derived> class has_text {
   friend Base;
   has_text() = default;
 
+  /// Whether the state can be one after its parts were read. A class for which
+  /// that isn't sure has such a function of its own.
+  [[nodiscard]] static constexpr bool is_state() { return true; }
+
   template <class Stream>
   static HEADSTART_CONSTEXPR20 void write(Stream &to, Derived copy) {
     const plain_numbers<Stream> format(to);
@@ -77,6 +81,9 @@ template <class Derived, class Base = Derived> class has_text {
       from >> part;
       return !from.fail();
     });
+    if (!from.fail() && !copy.is_state()) {
+      from.setstate(Stream::failbit);
+    }
     if (!from.fail()) {
       object = copy;
     }

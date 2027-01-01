@@ -14,6 +14,9 @@ from pathlib import Path
 from compiling import compiler
 
 ROOT = Path(__file__).resolve().parent.parent
+HEADERS = ROOT / "include/headstart"
+# What is in another folder comes from somewhere else, and has its LICENSE beside it.
+OURS = {HEADERS, HEADERS / "arch", HEADERS / "detail", HEADERS / "system"}
 RESULT = ROOT / "build/single/headstart.hpp"
 PROGRAM = '#include "headstart.hpp"\nint main() { return headstart::is_same_v<int, int> ? 0 : 1; }\n'
 
@@ -54,10 +57,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     chosen = parser.parse_args()
+    seen = {}
+    text = inlined(HEADERS / "headstart.hpp", seen)
     licence = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    for folder in sorted({path.parent for path in seen} - OURS):
+        licence += (f"\n\nWhat comes from {folder.relative_to(ROOT)} has this licence:\n\n"
+                    + (folder / "LICENSE").read_text(encoding="utf-8"))
     RESULT.parent.mkdir(parents=True, exist_ok=True)
     RESULT.write_text(f"/* Headstart in one file, made by tools/single_header.py.\n\n{licence}*/\n"
-                      + inlined(ROOT / "include/headstart/headstart.hpp", {}), encoding="utf-8")
+                      + text, encoding="utf-8")
     if chosen.check:
         source = RESULT.with_name("try.cpp")
         source.write_text(PROGRAM)

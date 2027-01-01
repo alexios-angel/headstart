@@ -108,7 +108,7 @@ HEADSTART_UNGUARDED HEADSTART_KEPT void begin(long *stack) {
     }
   }
   if (facts[25] != nullptr) {
-    stack_guard = *reinterpret_cast<const size_t *>(facts[25]);
+    stack_guard = *reinterpret_cast<const size_t *>(facts[25]) & guard_mask;
   }
   if (facts[7] == nullptr) { // There is no loader, which would have done this.
     first_area[2 + guard_place] = stack_guard;

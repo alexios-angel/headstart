@@ -77,6 +77,13 @@ TEST(timed_mutex, looks_at_the_clock_of_the_moment) {
 }
 
 namespace dt = headstart::detail;
+// From the first moment of a clock until now it can be more nanoseconds than
+// their number can say. The difference would be a wait of centuries then. This
+// only runs, because no clock runs in a constant.
+TEST(timed_mutex, no_wait_for_what_is_long_over) {
+  const check::clock::time_point first{-0x7fffffffffffffff - 1};
+  CHECK_EQ(dt::deadline_at(first).left(), 0LL);
+}
 CONSTEXPR_TEST(timed_mutex, no_wait_is_shorter_than_it_says) {
   CHECK_EQ(dt::nanoseconds_of(check::milliseconds{3}), 3000000LL);
   CHECK_EQ(dt::nanoseconds_of(check::milliseconds{-3}), 0LL);

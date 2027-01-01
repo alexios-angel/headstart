@@ -66,7 +66,7 @@ There is nothing to build. Take `headstart.hpp` from the
 file, or get the single headers and tell your compiler where they are:
 
 ```sh
-git clone --branch v0.1.0 https://github.com/alexios-angel/headstart
+git clone --branch v0.1.1 https://github.com/alexios-angel/headstart
 c++ -std=c++17 -I headstart/include main.cpp
 ```
 
@@ -105,7 +105,7 @@ CMake can fetch it for you:
 include(FetchContent)
 FetchContent_Declare(headstart
   GIT_REPOSITORY https://github.com/alexios-angel/headstart
-  GIT_TAG v0.1.0)
+  GIT_TAG v0.1.1)
 FetchContent_MakeAvailable(headstart)
 target_link_libraries(my_program PRIVATE headstart::headstart)
 ```
@@ -117,7 +117,8 @@ The `.deb` and the archives of a release also work with `find_package(headstart 
 ## Take a tour
 
 Open what you like. CI compiles and runs each program on this page, and compares what it prints with what
-stands below it. The [long tour](docs/tour.md) has many more.
+stands below it. The [long tour](docs/tour.md) has many more, and [one page](docs/format.md) shows all that
+`format` can do.
 
 <details>
 <summary><b>Tests that run while you compile</b></summary>
@@ -360,13 +361,14 @@ as `push_back` and `resize`, and much of `<cmath>` is, see below.
 
 ## Not yet
 
-This is version 0.1.0, the first one.
+This is version 0.1.1. It has what 0.1.0 had, and [17 mistakes less](docs/release-notes.md), some of which
+matter for security. So update if you have that one.
 
 - **Visual Studio can't compile it.** Most files fail there. On Windows only clang was tried, with programs
   that have no library, and they ran in wine.
-- **These are missing:** streams, `format`, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`,
-  `regex` and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only
-  `hermite` is there. A program counts [which names exist](docs/status.md), header by header.
+- **These are missing:** streams, `print`, `chrono`, `future`, `complex`, `filesystem`, `mdspan`, `regex`
+  and `locale`. Of the special functions in `<cmath>`, such as `beta` and `riemann_zeta`, only `hermite`
+  is there. A program counts [which names exist](docs/status.md), header by header.
 - **`tan`, `cbrt`, `tgamma` and 19 other functions are slow at run time.** They need 0.7 to 14
   microseconds, your libc about 0.01. `exp`, `log`, `sin`, `cos` and `pow` are quick.
   [This table](docs/design/0007-mathematics.md) shows each of them.
@@ -387,6 +389,8 @@ tools/new_header.py stack containers "A stack on top of another container."
 A new processor is one file, and [its page](docs/new-processor.md) says what goes in.
 [docs/development.md](docs/development.md) has the map, the rules, and the traps of compilers that have
 cost others an hour.
+
+You found a mistake that could harm somebody? [Report it in private](SECURITY.md).
 
 ## Licence
 

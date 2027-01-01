@@ -35,6 +35,41 @@ CONSTEXPR_20_TEST(unordered_map, moves_elements_to_another_allocator) {
 TEST(unordered_map, moves_keys_to_another_allocator) {
   moves_keys_to_another_allocator<pairs<hs::unique_ptr<int>, int>>();
 }
+// Each ticket changes when it is moved away, and the next one is equal to what
+// it was before. Both have to be found, and neither when they are gone.
+namespace {
+template <class Table, class... Value>
+HEADSTART_CONSTEXPR20 void keeps_equal_keys_together(Value... value) {
+  using alloc = typename Table::allocator_type;
+  book in;
+  {
+    Table from(alloc(in, 1));
+    for (const int number : {1, 1, 1, 2}) {
+      from.emplace(ticket(number), value...);
+    }
+    Table to(hs::move(from), alloc(in, 2));
+    CHECK_EQ(to.count(ticket(1)), 3U);
+    for (int left = 3; left > 0; --left) {
+      to.erase(to.find(ticket(1)));
+    }
+    CHECK(to.find(ticket(1)) == to.end());
+    CHECK_EQ(to.size(), 1U);
+  }
+  CHECK_EQ(in.all_blocks(), 0);
+  CHECK_EQ(in.all_living(), 0);
+}
+} // namespace
+CONSTEXPR_20_TEST(unordered_map, moves_equal_keys_together) {
+  keeps_equal_keys_together<
+      hs::unordered_multiset<ticket, hs::hash<ticket>, hs::equal_to<ticket>,
+                             booking_allocator<ticket>>>();
+}
+// Such a key is const in its element, so this can't be a constant.
+TEST(unordered_map, moves_equal_keys_of_pairs_together) {
+  keeps_equal_keys_together<hs::unordered_multimap<
+      ticket, int, hs::hash<ticket>, hs::equal_to<ticket>,
+      booking_allocator<hs::pair<const ticket, int>>>>(0);
+}
 CONSTEXPR_20_TEST(unordered_map, gives_a_node_back_to_its_allocator) {
   gives_a_node_back_to_its_allocator<table<never>>();
 }
