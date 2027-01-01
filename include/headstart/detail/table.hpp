@@ -827,8 +827,10 @@ private:
     swap_elements(made);
   }
   HEADSTART_CONSTEXPR20 void move_elements(table &other) {
-    table made(other.hash_, other.equal_, this->get_allocator(),
-               other.max_load_);
+    // Not with the private constructor: if Visual Studio calls this in a
+    // constant, it forgets whose function it is.
+    table made(0, other.hash_, other.equal_, this->get_allocator());
+    made.max_load_ = other.max_load_;
     made.add_copies(other, [&](T &value) {
       if constexpr (is_set || __is_constructible(T, T)) {
         return detail::make_node(alloc_, static_cast<T &&>(value));
