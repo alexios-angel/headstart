@@ -388,6 +388,8 @@ A new processor is one file, and [its page](docs/new-processor.md) says what goe
 [docs/development.md](docs/development.md) has the map, the rules, and the traps of compilers that have
 cost others an hour.
 
+You found a mistake that could harm somebody? [Report it in private](SECURITY.md).
+
 ## Licence
 
 Apache License 2.0 with LLVM Exceptions, see [LICENSE](LICENSE). A program that is built with it doesn't
