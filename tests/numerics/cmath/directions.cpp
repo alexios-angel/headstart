@@ -46,11 +46,59 @@ void compare_gamma(const gamma_row<T> (&rows)[Count]) {
   }
 }
 
+constexpr int directions[] = {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD,
+                              FE_TOWARDZERO};
+
+/// The functions that have a quick way.
+template <class T> struct quick_results {
+  T each[23];
+};
+template <class T> quick_results<T> ask_all(T x, T y) {
+  return {{hs::exp(x),   hs::exp2(x),  hs::expm1(x), hs::log(x),
+           hs::log2(x),  hs::log10(x), hs::log1p(x), hs::pow(x, y),
+           hs::cbrt(x),  hs::sinh(x),  hs::cosh(x),  hs::tanh(x),
+           hs::asinh(x), hs::acosh(x), hs::atanh(x), hs::hypot(x, y),
+           hs::sin(x),   hs::cos(x),   hs::tan(x),   hs::atan2(x, y),
+           hs::asin(x),  hs::acos(x),  hs::atan(x)}};
+}
+/// Whether there is no number between two of them. They may also be the same.
+template <class T> bool are_next(T a, T b) {
+  return is_same_number(a, b) || a == hs::nextafter(b, T(inf)) ||
+         a == hs::nextafter(b, T(-inf));
+}
+/// Asks for all results in each direction.
+template <class T> void compare_directions(double number) {
+  const volatile T x = static_cast<T>(number);
+  const volatile T y = T(1.7);
+  const auto nearest = ask_all(T(x), T(y));
+  for (const int direction : directions) {
+    std::fesetround(direction);
+    const auto now = ask_all(T(x), T(y));
+    for (int i = 0; i < 23; ++i) {
+      CHECK(are_next(now.each[i], nearest.each[i]));
+    }
+  }
+  std::fesetround(FE_TONEAREST);
+}
+
 } // namespace
 
+TEST(cmath, quick_ways_in_each_direction) {
+  // Small numbers, those next to 1 and to a multiple of pi, and large ones.
+  for (const double number :
+       {1e-30,       1e-10, 1e-5,  0.01,   0.1,  0.3,     0.7,         0.999,
+        0.999999999, 1.0,   1.001, 2.0,    3.0,  half_pi, 2 * half_pi, 12.5,
+        100.3,       1e10,  1e30,  -1e-10, -0.3, -2.0,    -12.5}) {
+    compare_directions<double>(number);
+    compare_directions<float>(number);
+  }
+  // The cosine of the first one and the sine of the second one are almost
+  // 1 / 2^7. The product with the rest of the angle can lose most there.
+  compare_directions<double>(0x1.2e0803b750929p+2);
+  compare_directions<double>(0x1.2d5d45845da79p+3);
+}
 TEST(cmath, gamma_in_each_direction) {
-  for (const int direction :
-       {FE_TONEAREST, FE_DOWNWARD, FE_UPWARD, FE_TOWARDZERO}) {
+  for (const int direction : directions) {
     std::fesetround(direction);
     compare_gamma(doubles);
     compare_gamma(floats);

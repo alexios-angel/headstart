@@ -197,6 +197,7 @@ GNU MPFR rounds every function to the nearest number, too. No result of `float`,
 | each of them for a `float`: every one that there is | 4,294,967,296 each | 0 |
 | `hypot`, `atan2` and `pow` of two random ones | 25,000,000 each | 0 |
 | `sin`, `cos` and `tan` of each multiple of pi / 2 up to 2^20 and its neighbours, `double` and `float` | 14,680,064 each | 0 |
+| each function with a quick way while the program rounds up, down or towards 0, `double` and `float`: more than one number beside the nearest | 20,000,000 each | 0 |
 
 The two are `fmin` of 0 and -0, which may give either. The C library itself isn't always at the
 nearest number: its `cbrt`, `sinh`, `tanh`, `lgamma` and others are off by one unit or more at times.
