@@ -1,5 +1,8 @@
 <h1 align="center">
-  <img src=".github/banner.svg" width="100%" alt="Headstart: a C++ standard library whose work is done before your program runs">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/banner.png">
+    <img src=".github/banner.gif" width="100%" alt="Headstart: a C++ standard library whose work is done before your program runs. Two runners have to work out 91 sines. One does it while the program compiles, and is at the finish when main() begins. The other one only starts then.">
+  </picture>
 </h1>
 
 <p align="center">
