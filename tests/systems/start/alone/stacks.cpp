@@ -17,6 +17,14 @@ void wait_for(const int &number, int wanted) {
   }
 }
 
+/// The number that guards a stack begins with 0, and the rest is chance.
+void a_stack_has_a_guard() {
+  const auto *const bytes =
+      reinterpret_cast<const unsigned char *>(&start::stack_guard);
+  CHECK(bytes[0] == 0);
+  CHECK(start::stack_guard != 0);
+}
+
 /// This needs 7.7 of its 8 MiB.
 void a_stack_is_large() {
   hs::thread([] { CHECK(alone::deep(115) == 115); }).join();
@@ -137,6 +145,7 @@ void a_stack_needs_its_end() {
 } // namespace
 
 int main() {
+  a_stack_has_a_guard();
   a_stack_is_large();
   a_stack_has_an_end();
   files_are_shared();

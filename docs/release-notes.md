@@ -10,6 +10,8 @@
 - In a program without a C library on Linux, a thread doesn't begin if the system has no memory to
   close the place below its stack. In 0.1.0 it begins without that, and a stack that gets full runs
   into other memory.
+- In a program without a C library, the number that guards the stack begins with a zero byte, as with
+  glibc. So a text that goes too far can neither show that number nor write it.
 
 ## 0.1.0
 

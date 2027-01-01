@@ -20,6 +20,10 @@ namespace detail::start {
 /// The number that guards the stack. Some processors have it beside the
 /// thread-local variables, and compilers look for it there.
 HEADSTART_KEPT size_t stack_guard __asm__("__stack_chk_guard");
+/// Takes the first byte of the guard away, as glibc does. A text that goes too
+/// far ends at this 0, so it can't show the number or write it once more.
+inline constexpr size_t guard_mask =
+    HEADSTART_BIG_ENDIAN != 0 ? ~size_t{0} >> 8U : ~size_t{0xff};
 /// For a function that sets the pointer to these variables.
 #if HEADSTART_GCC == 10
 #define HEADSTART_UNGUARDED __attribute__((__optimize__("no-stack-protector")))
